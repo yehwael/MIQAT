@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ميقات | MIQAT — نظام إدارة الوقت والإنتاجية</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #F4F3EF;
+      --bg-surface: #FCFBF9;
+      --bg-elevated: #FFFFFF;
+      --bg-subtle: #EAE8E1;
+      --bg-hover: #E1DED5;
+
+      --text-primary: #16181D;
+      --text-secondary: #4E5461;
+      --text-muted: #787F8E;
+
+      --border-subtle: #E0DDD4;
+      --border-strong: #C9C4B8;
+
+      --accent-primary: #3730A3;
+      --accent-hover: #2E278C;
+      --accent-soft: #EEF2FF;
+      --accent-text: #3730A3;
+
+      --success: #0D9488;
+      --success-soft: #CCFBF1;
+      --warning: #D97706;
+      --warning-soft: #FEF3C7;
+      --danger: #DC2626;
+      --danger-soft: #FEE2E2;
+
+      --shadow-xs: 0 1px 3px rgba(22, 24, 29, 0.04);
+      --shadow-sm: 0 6px 16px -4px rgba(22, 24, 29, 0.07);
+      --shadow-md: 0 16px 32px -8px rgba(22, 24, 29, 0.1);
+      --shadow-lg: 0 28px 56px -12px rgba(22, 24, 29, 0.16);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-xl: 24px;
+
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --font-ar-head: 'Cairo', sans-serif;
+      --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+      --font-en-head: 'Plus Jakarta Sans', sans-serif;
+      --font-en-body: 'Plus Jakarta Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0A0D13;
+      --bg-surface: #111621;
+      --bg-elevated: #171E2C;
+      --bg-subtle: #1D2536;
+      --bg-hover: #253045;
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --border-subtle: #1E283A;
+      --border-strong: #2D3B54;
+
+      --accent-primary: #6366F1;
+      --accent-hover: #818CF8;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --accent-text: #A5B4FC;
+
+      --success: #14B8A6;
+      --success-soft: rgba(20, 184, 166, 0.16);
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+
+      --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-sm: 0 6px 16px -4px rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 16px 32px -8px rgba(0, 0, 0, 0.5);
+      --shadow-lg: 0 28px 56px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html[dir="rtl"] body { font-family: var(--font-ar-body); }
+    html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3, html[dir="rtl"] .brand-name {
+      font-family: var(--font-ar-head);
+    }
+
+    html[dir="ltr"] body { font-family: var(--font-en-body); }
+    html[dir="ltr"] h1, html[dir="ltr"] h2, html[dir="ltr"] h3, html[dir="ltr"] .brand-name {
+      font-family: var(--font-en-head);
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 0.55; }
+      50% { transform: scale(1.08); opacity: 0.85; }
+    }
+
+    .miqat-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      user-select: none;
+    }
+
+    .miqat-svg-mark {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 14px rgba(79, 70, 229, 0.28));
+      transition: transform 0.35s var(--ease-out-expo);
+    }
+
+    .miqat-logo-wrap:hover .miqat-svg-mark {
+      transform: rotate(-6deg) scale(1.05);
+    }
+
+    .auth-portal {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      background: var(--bg-canvas);
+    }
+
+    @media (max-width: 980px) {
+      .auth-portal { grid-template-columns: 1fr; }
+      .auth-visual-pane { display: none !important; }
+    }
+
+    .auth-visual-pane {
+      background: linear-gradient(150deg, #1E1B4B 0%, #2E2A85 52%, #0F172A 100%);
+      color: #F8FAFC;
+      padding: 3.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-orb-1 {
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99,102,241,0.38) 0%, transparent 70%);
+      top: -100px;
+      inset-inline-end: -100px;
+      animation: pulseGlow 7s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .auth-orb-2 {
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(20,184,166,0.22) 0%, transparent 70%);
+      bottom: -80px;
+      inset-inline-start: -60px;
+      pointer-events: none;
+    }
+
+    .visual-feature-stack {
+      display: grid;
+      gap: 1rem;
+      margin-top: 2.25rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .visual-glass-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem 1.35rem;
+      backdrop-filter: blur(12px);
+      transition: transform 0.3s var(--ease-out-expo), background 0.3s;
+    }
+
+    .visual-glass-card:hover {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .auth-form-pane {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 4.5rem 1.5rem 2rem;
+      position: relative;
+    }
+
+    .auth-floating-bar {
+      position: absolute;
+      top: 1.35rem;
+      inset-inline-end: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      z-index: 10;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 2.15rem;
+      box-shadow: var(--shadow-md);
+      animation: slideUpFade 0.5s var(--ease-out-expo);
+    }
+
+    .auth-segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      margin-bottom: 1.5rem;
+    }
+
+    .auth-seg-btn {
+      padding: 0.62rem;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      transition: all 0.25s var(--ease-out-expo);
+    }
+
+    .auth-seg-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .auth-forms-stage {
+      min-height: 275px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .form-group { margin-bottom: 1rem; }
+
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.38rem;
+    }
+
+    .input-icon-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon-box .field-icon {
+      position: absolute;
+      inset-inline-start: 14px;
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+      pointer-events: none;
+      transition: color 0.2s;
+    }
+
+    .form-control {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.72rem 1rem;
+      padding-inline-start: 2.85rem;
+      font-size: 0.94rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-control.plain {
+      padding-inline-start: 1rem;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .input-icon-box:focus-within .field-icon {
+      color: var(--accent-primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0.7rem 1.2rem;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: transform 0.18s var(--ease-out-expo), background-color 0.2s, box-shadow 0.2s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(55, 48, 163, 0.24);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+    .btn-secondary:hover { background: var(--bg-hover); }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+      padding: 0.5rem 0.75rem;
+    }
+    .btn-ghost:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-full { width: 100%; }
+
+    .support-strip {
+      margin-top: 1.35rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .workspace-shell {
+      display: none;
+      min-height: 100vh;
+      grid-template-columns: 268px minmax(0, 1fr);
+    }
+
+    .workspace-shell.active { display: grid; }
+
+    .sidebar-panel {
+      background: var(--bg-surface);
+      border-inline-end: 1px solid var(--border-subtle);
+      padding: 1.35rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .mobile-drawer-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 13, 19, 0.55);
+      backdrop-filter: blur(3px);
+      z-index: 90;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace-shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar-panel {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        inset-inline-start: 0;
+        width: 275px;
+        z-index: 100;
+        transform: translateX(105%);
+        transition: transform 0.3s var(--ease-out-expo);
+      }
+      html[dir="ltr"] .sidebar-panel { transform: translateX(-105%); }
+      .sidebar-panel.drawer-open { transform: translateX(0) !important; }
+      .mobile-drawer-overlay.drawer-open { display: block; }
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 1.35rem;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.72rem 0.9rem;
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.91rem;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      transform: translateX(-2px);
+    }
+    html[dir="ltr"] .nav-link:hover { transform: translateX(2px); }
+
+    .nav-link.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .nav-link-main {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .nav-counter {
+      background: var(--accent-primary);
+      color: #fff;
+      font-size: 0.73rem;
+      padding: 1px 8px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+    }
+
+    .workspace-content-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .workspace-topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .topbar-start {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .topbar-end {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-shrink: 0;
+    }
+
+    .mobile-burger { display: none; }
+    @media (max-width: 1024px) { .mobile-burger { display: inline-flex; } }
+
+    .page-stage {
+      padding: 1.75rem;
+      max-width: 1420px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .view-pane { display: none; }
+    .view-pane.active {
+      display: block;
+      animation: slideUpFade 0.35s var(--ease-out-expo);
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.15rem;
+      margin-bottom: 1.65rem;
+    }
+
+    @media (max-width: 1150px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .kpi-row { grid-template-columns: 1fr; } }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-xs);
+      transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.55rem;
+    }
+
+    .stat-icon-pill {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+    }
+
+    .stat-number {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1050px) { .split-grid { grid-template-columns: 1fr; } }
+
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.15rem;
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .agenda-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .agenda-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.1rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-inline-start-width: 4px;
+      border-radius: var(--radius-md);
+      transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s;
+    }
+
+    .agenda-row:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .agenda-row.is-done { opacity: 0.58; }
+    .agenda-row.is-done .agenda-name { text-decoration: line-through; }
+
+    .check-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: all 0.2s;
+    }
+
+    .check-circle.checked {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .agenda-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.45rem;
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .cal-matrix {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid var(--border-subtle);
+      border-inline-start: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .cal-head-cell {
+      background: var(--bg-subtle);
+      padding: 0.65rem 0.4rem;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      border-inline-end: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .cal-day-box {
+      min-height: 114px;
+      background: var(--bg-elevated);
+      border-inline-end: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.45rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .cal-day-box:hover { background: var(--bg-subtle); }
+    .cal-day-box.muted { opacity: 0.38; pointer-events: none; }
+    .cal-day-box.is-today { background: var(--accent-soft); }
+
+    .cal-num {
+      font-weight: 700;
+      font-size: 0.82rem;
+      width: 25px;
+      height: 25px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+    }
+    .cal-day-box.is-today .cal-num {
+      background: var(--accent-primary);
+      color: #fff;
+    }
+
+    .cal-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .focus-stage {
+      text-align: center;
+      padding: 2.25rem 1rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      margin-bottom: 1.25rem;
+    }
+
+    .focus-clock {
+      font-size: 4.1rem;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      color: var(--accent-primary);
+      margin: 0.5rem 0;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 13, 19, 0.65);
+      backdrop-filter: blur(5px);
+      z-index: 200;
+      place-items: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal-dialog {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.75rem;
+      box-shadow: var(--shadow-lg);
+      animation: slideUpFade 0.28s var(--ease-out-expo);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+    }
+    @media (max-width: 520px) { .two-col { grid-template-columns: 1fr; } }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 1.5rem;
+      inset-inline-end: 1.5rem;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .toast-msg {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-inline-start: 4px solid var(--accent-primary);
+      padding: 0.85rem 1.15rem;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      animation: slideUpFade 0.25s var(--ease-out-expo);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="authPortal" class="auth-portal">
+    <div class="auth-visual-pane">
+      <div class="auth-orb-1"></div>
+      <div class="auth-orb-2"></div>
+
+      <div style="position:relative; z-index:2;">
+        <div class="miqat-logo-wrap" style="margin-bottom:2rem;">
+          <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="14" fill="url(#miqatGrad1)"/>
+            <circle cx="24" cy="24" r="13" stroke="white" stroke-width="2.6" stroke-opacity="0.9"/>
+            <path d="M24 16V24L29.5 27.5" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="24" r="2.2" fill="white"/>
+            <defs>
+              <linearGradient id="miqatGrad1" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F46E5"/>
+                <stop offset="1" stop-color="#1E1B4B"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <div class="brand-name" style="font-size:1.35rem; font-weight:800; color:#fff;" data-i18n="appName">ميقات | MIQAT</div>
+            <div style="font-size:0.78rem; color:#A5B4FC;">Time & Focus Architecture</div>
+          </div>
+        </div>
+
+        <h1 style="font-size: 2.35rem; font-weight: 800; line-height: 1.28;" data-i18n="heroTitle">
+          مساحتك التنفيذية لإدارة الوقت، الدراسة، والمشاريع.
+        </h1>
+        <p style="margin-top: 0.9rem; color: #CBD5E1; font-size: 1.02rem; max-width: 470px;" data-i18n="heroSub">
+          تقويم تفاعلي ذكي، مؤقتات تركيز تحسب كل دقيقة، تنبيهات صوتية دقيقة، وحساب سحابي خاص يحفظ جدولك أينما كنت.
+        </p>
+
+        <div class="visual-feature-stack">
+          <div class="visual-glass-card">
+            <div style="font-weight:700; display:flex; align-items:center; gap:9px;">
+              <i data-lucide="calendar-check" style="width:18px;height:18px;color:#818CF8;"></i>
+              <span data-i18n="feat1Title">تقويم وجدول أسبوعي متكامل</span>
+            </div>
+            <p style="font-size:0.86rem; color:#CBD5E1; margin-top:4px;" data-i18n="feat1Desc">
+              صنّف محاضراتك، كويزاتك، ومهام عملك بألوان واضحة مع عرض فوري لمهام اليوم وغداً.
+            </p>
+          </div>
+          <div class="visual-glass-card">
+            <div style="font-weight:700; display:flex; align-items:center; gap:9px;">
+              <i data-lucide="timer" style="width:18px;height:18px;color:#34D399;"></i>
+              <span data-i18n="feat2Title">استوديو التركيز وحساب الدقائق</span>
+            </div>
+            <p style="font-size:0.86rem; color:#CBD5E1; margin-top:4px;" data-i18n="feat2Desc">
+              مؤقت بومودورو وساعة إيقاف تسجل عدد الدقائق الفعلية لكل مادة وتنبهك تلقائياً.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div style="position:relative; z-index:2; font-size:0.82rem; color:#94A3B8; display:flex; justify-content:space-between;">
+        <span>MIQAT Workspace</span>
+        <span>v3.0 Edition</span>
+      </div>
+    </div>
+
+    <div class="auth-form-pane">
+      <div class="auth-floating-bar">
+        <button type="button" class="btn btn-secondary" style="padding:0.5rem 0.85rem;" onclick="toggleLanguage()">
+          <i data-lucide="languages" style="width:16px;height:16px;"></i>
+          <span id="authLangBtnText">English</span>
+        </button>
+        <button type="button" class="btn btn-secondary" style="padding:0.5rem 0.75rem;" onclick="toggleTheme()" aria-label="Toggle Theme">
+          <i data-lucide="moon" id="authThemeIcon" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+
+      <div class="auth-card">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:1.4rem;">
+          <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="14" fill="url(#miqatGrad2)"/>
+            <circle cx="24" cy="24" r="13" stroke="white" stroke-width="2.6"/>
+            <path d="M24 16V24L29.5 27.5" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="24" r="2.2" fill="white"/>
+            <defs>
+              <linearGradient id="miqatGrad2" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F46E5"/>
+                <stop offset="1" stop-color="#312E81"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <h2 class="brand-name" style="font-size:1.3rem; font-weight:800;" data-i18n="appName">ميقات | MIQAT</h2>
+            <p style="font-size:0.82rem; color:var(--text-secondary);" data-i18n="authSub">سجّل دخولك للوصول إلى جدولك الشخصي</p>
+          </div>
+        </div>
+
+        <div class="auth-segmented">
+          <button type="button" class="auth-seg-btn active" id="tabLogin" onclick="switchAuthMode('login')" data-i18n="loginTab">تسجيل الدخول</button>
+          <button type="button" class="auth-seg-btn" id="tabRegister" onclick="switchAuthMode('register')" data-i18n="registerTab">إنشاء حساب</button>
+        </div>
+
+        <div class="auth-forms-stage">
+          <form id="loginForm" onsubmit="handleAuthSubmit(event, 'login')">
+            <div class="form-group">
+              <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
+              <div class="input-icon-box">
+                <i data-lucide="phone" class="field-icon"></i>
+                <input type="tel" id="loginPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
+              <div class="input-icon-box">
+                <i data-lucide="lock" class="field-icon"></i>
+                <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required />
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; margin-bottom:1.25rem;">
+              <button type="button" style="font-size:0.83rem; color:var(--accent-text); font-weight:600;" onclick="openForgotModal()" data-i18n="forgotPass">
+                نسيت كلمة المرور؟
+              </button>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+              <i data-lucide="arrow-left" id="loginArrowIcon" style="width:17px;height:17px;"></i>
+              <span data-i18n="loginBtn">دخول إلى مساحتي</span>
+            </button>
+          </form>
+
+          <form id="registerForm" style="display:none;" onsubmit="handleAuthSubmit(event, 'register')">
+            <div class="form-group">
+              <label class="form-label" data-i18n="nameLabel">الاسم الكامل</label>
+              <div class="input-icon-box">
+                <i data-lucide="user" class="field-icon"></i>
+                <input type="text" id="regName" class="form-control" placeholder="مثال: أحمد محمود" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
+              <div class="input-icon-box">
+                <i data-lucide="phone" class="field-icon"></i>
+                <input type="tel" id="regPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
+              <div class="input-icon-box">
+                <i data-lucide="lock" class="field-icon"></i>
+                <input type="password" id="regPassword" class="form-control" placeholder="••••••••" minlength="6" required />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full" id="regBtn" style="margin-top:0.4rem;">
+              <i data-lucide="user-plus" style="width:17px;height:17px;"></i>
+              <span data-i18n="registerBtn">إنشاء حسابي الآن</span>
+            </button>
+          </form>
+
+          <div class="support-strip">
+            <span data-i18n="needHelp">تحتاج مساعدة في الدخول؟</span>
+            <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
+              <i data-lucide="headphones" style="width:15px;height:15px;"></i>
+              <span data-i18n="contactSupport">الدعم الفني</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="workspaceShell" class="workspace-shell">
+    <div id="mobileDrawerOverlay" class="mobile-drawer-overlay" onclick="toggleDrawer(false)"></div>
+
+    <aside id="sidebarPanel" class="sidebar-panel">
+      <div>
+        <div style="padding: 0 0.4rem 1.25rem; border-bottom: 1px solid var(--border-subtle);">
+          <div class="miqat-logo-wrap">
+            <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="48" height="48" rx="14" fill="url(#miqatGrad3)"/>
+              <circle cx="24" cy="24" r="13" stroke="white" stroke-width="2.6"/>
+              <path d="M24 16V24L29.5 27.5" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="24" cy="24" r="2.2" fill="white"/>
+              <defs>
+                <linearGradient id="miqatGrad3" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#4F46E5"/>
+                  <stop offset="1" stop-color="#312E81"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div>
+              <div class="brand-name" style="font-weight:800; font-size:1.12rem;" data-i18n="appName">ميقات | MIQAT</div>
+              <div style="font-size:0.74rem; color:var(--text-muted);" id="sidebarRoleSubtitle">Personal Workspace</div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="nav-menu">
+          <button type="button" class="nav-link active" data-view="dashboard" onclick="switchView('dashboard')">
+            <span class="nav-link-main">
+              <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i>
+              <span data-i18n="navDashboard">لوحة القيادة واليوم</span>
+            </span>
+            <span class="nav-counter" id="navTodayBadge">0</span>
+          </button>
+
+          <button type="button" class="nav-link" data-view="calendar" onclick="switchView('calendar')">
+            <span class="nav-link-main">
+              <i data-lucide="calendar-days" style="width:18px;height:18px;"></i>
+              <span data-i18n="navCalendar">التقويم والجدول</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link" data-view="tasks" onclick="switchView('tasks')">
+            <span class="nav-link-main">
+              <i data-lucide="check-square" style="width:18px;height:18px;"></i>
+              <span data-i18n="navTasks">المهام والكويزات</span>
+            </span>
+            <span class="nav-counter" id="navPendingBadge">0</span>
+          </button>
+
+          <button type="button" class="nav-link" data-view="focus" onclick="switchView('focus')">
+            <span class="nav-link-main">
+              <i data-lucide="timer" style="width:18px;height:18px;"></i>
+              <span data-i18n="navFocus">المؤقت والتركيز</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link" data-view="categories" onclick="switchView('categories')">
+            <span class="nav-link-main">
+              <i data-lucide="folder-kanban" style="width:18px;height:18px;"></i>
+              <span data-i18n="navCategories">التصنيفات والمواد</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link" data-view="profile" onclick="switchView('profile')">
+            <span class="nav-link-main">
+              <i data-lucide="user-cog" style="width:18px;height:18px;"></i>
+              <span data-i18n="navProfile">حسابي والإعدادات</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:0.8rem; cursor:pointer;" onclick="switchView('profile')">
+          <div style="width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:800;" id="avatarInitial">M</div>
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:700; font-size:0.89rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="sidebarUserName">User</div>
+            <div class="mono" style="font-size:0.75rem; color:var(--text-muted);" id="sidebarUserPhone">01000000000</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-full" style="font-size:0.83rem; padding:0.55rem;" onclick="logoutUser()">
+          <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+          <span data-i18n="logoutBtn">تسجيل الخروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="workspace-content-col">
+      <header class="workspace-topbar">
+        <div class="topbar-start">
+          <button type="button" class="btn btn-secondary mobile-burger" style="padding:0.5rem;" onclick="toggleDrawer(true)">
+            <i data-lucide="menu" style="width:19px;height:19px;"></i>
+          </button>
+          <div>
+            <h2 id="activeViewTitle" style="font-size:1.12rem; font-weight:800;" data-i18n="navDashboard">لوحة القيادة واليوم</h2>
+            <div style="font-size:0.78rem; color:var(--text-secondary);" id="liveHeaderClock"></div>
+          </div>
+        </div>
+
+        <div class="topbar-end">
+          <button type="button" class="btn btn-primary" style="padding:0.58rem 1rem;" onclick="openTaskModal()">
+            <i data-lucide="plus" style="width:17px;height:17px;"></i>
+            <span data-i18n="addTaskBtn">إضافة موعد</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" style="padding:0.58rem 0.85rem;" onclick="toggleLanguage()" title="Switch Language">
+            <i data-lucide="languages" style="width:16px;height:16px;"></i>
+            <span id="topLangBtnText">EN</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" style="padding:0.58rem 0.75rem;" onclick="toggleTheme()" title="Toggle Dark/Light">
+            <i data-lucide="moon" id="topThemeIcon" style="width:16px;height:16px;"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="page-stage">
+        <section id="view-dashboard" class="view-pane active">
+          <div class="kpi-row">
+            <div class="stat-card">
+              <div class="stat-card-head">
+                <span data-i18n="kpiToday">مهام ومواعيد اليوم</span>
+                <div class="stat-icon-pill" style="background:var(--accent-soft);color:var(--accent-text);">
+                  <i data-lucide="calendar" style="width:18px;height:18px;"></i>
+                </div>
+              </div>
+              <div class="stat-number mono" id="kpiTodayCount">0</div>
+              <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;" id="kpiTomorrowHint">غداً: 0 مهام</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-card-head">
+                <span data-i18n="kpiQuizzes">كويزات وعروض قادمة</span>
+                <div class="stat-icon-pill" style="background:var(--danger-soft);color:var(--danger);">
+                  <i data-lucide="flame" style="width:18px;height:18px;"></i>
+                </div>
+              </div>
+              <div class="stat-number mono" id="kpiQuizCount">0</div>
+              <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;" data-i18n="kpiQuizzesSub">تحتاج مراجعة واستعداد</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-card-head">
+                <span data-i18n="kpiCompletion">معدل الإنجاز</span>
+                <div class="stat-icon-pill" style="background:var(--success-soft);color:var(--success);">
+                  <i data-lucide="check-circle-2" style="width:18px;height:18px;"></i>
+                </div>
+              </div>
+              <div class="stat-number mono" id="kpiDonePercent">0%</div>
+              <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;" id="kpiDoneRatio">0 من 0 مكتمل</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-card-head">
+                <span data-i18n="kpiFocus">دقائق التركيز</span>
+                <div class="stat-icon-pill" style="background:var(--warning-soft);color:var(--warning);">
+                  <i data-lucide="clock" style="width:18px;height:18px;"></i>
+                </div>
+              </div>
+              <div class="stat-number mono" id="kpiFocusMins">0m</div>
+              <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;" data-i18n="kpiFocusSub">إجمالي الجلسات المسجلة</div>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="surface-card">
+              <div class="card-header">
+                <h3 class="card-title">
+                  <i data-lucide="list-todo" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                  <span data-i18n="upcomingAgenda">جدولك القادم (اليوم، غداً، والأسبوع)</span>
+                </h3>
+                <div style="display:flex; gap:5px;">
+                  <button type="button" class="btn btn-secondary" style="padding:0.38rem 0.72rem; font-size:0.8rem;" id="btnAgAll" onclick="setAgendaFilter('all')" data-i18n="filterAll">الكل</button>
+                  <button type="button" class="btn btn-ghost" style="padding:0.38rem 0.72rem; font-size:0.8rem;" id="btnAgToday" onclick="setAgendaFilter('today')" data-i18n="filterToday">اليوم</button>
+                  <button type="button" class="btn btn-ghost" style="padding:0.38rem 0.72rem; font-size:0.8rem;" id="btnAgTomorrow" onclick="setAgendaFilter('tomorrow')" data-i18n="filterTomorrow">غداً</button>
+                </div>
+              </div>
+              <div id="dashboardAgendaContainer" class="agenda-stack"></div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:1.4rem;">
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="play-circle" style="width:19px;height:19px;color:var(--success);"></i>
+                    <span data-i18n="quickFocusTitle">مؤقت التركيز السريع</span>
+                  </h3>
+                  <button type="button" class="btn btn-ghost" style="font-size:0.8rem;" onclick="switchView('focus')" data-i18n="openStudio">الاستوديو</button>
+                </div>
+                <div style="text-align:center; padding:1.1rem; background:var(--bg-subtle); border-radius:var(--radius-md);">
+                  <div class="mono" style="font-size:2.4rem; font-weight:800; color:var(--accent-primary);" id="dashMiniClock">25:00</div>
+                  <div style="display:flex; justify-content:center; gap:0.5rem; margin-top:0.75rem;">
+                    <button type="button" class="btn btn-primary" style="padding:0.48rem 1rem;" onclick="startFocusTimer()">
+                      <i data-lucide="play" style="width:15px;height:15px;"></i>
+                      <span data-i18n="start">ابدأ</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" style="padding:0.48rem 0.85rem;" onclick="pauseFocusTimer()">
+                      <i data-lucide="pause" style="width:15px;height:15px;"></i>
+                    </button>
+                    <button type="button" class="btn btn-secondary" style="padding:0.48rem 0.85rem;" onclick="resetFocusTimer()">
+                      <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="pie-chart" style="width:19px;height:19px;color:var(--warning);"></i>
+                    <span data-i18n="catBreakdown">توزيع المهام حسب التصنيف</span>
+                  </h3>
+                </div>
+                <div id="dashCategoryBars" style="display:flex; flex-direction:column; gap:0.85rem;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-calendar" class="view-pane">
+          <div class="surface-card">
+            <div class="card-header">
+              <div style="display:flex; align-items:center; gap:0.65rem;">
+                <button type="button" class="btn btn-secondary" style="padding:0.5rem;" onclick="stepCalendarMonth(-1)">
+                  <i data-lucide="chevron-right" id="calPrevArrow" style="width:18px;height:18px;"></i>
+                </button>
+                <h3 id="calMonthHeading" style="font-size:1.2rem; font-weight:800; min-width:165px; text-align:center;">December 2026</h3>
+                <button type="button" class="btn btn-secondary" style="padding:0.5rem;" onclick="stepCalendarMonth(1)">
+                  <i data-lucide="chevron-left" id="calNextArrow" style="width:18px;height:18px;"></i>
+                </button>
+                <button type="button" class="btn btn-ghost" onclick="jumpCalendarToday()" data-i18n="todayBtn">اليوم</button>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="openTaskModal()">
+                <i data-lucide="plus" style="width:17px;height:17px;"></i>
+                <span data-i18n="newEventBtn">حدث جديد</span>
+              </button>
+            </div>
+            <div class="cal-matrix" id="calendarMatrix"></div>
+          </div>
+        </section>
+
+        <section id="view-tasks" class="view-pane">
+          <div class="surface-card">
+            <div class="card-header">
+              <div style="display:flex; flex-wrap:wrap; gap:0.65rem; flex:1;">
+                <input type="text" id="searchTaskInput" class="form-control plain" style="max-width:250px;" placeholder="ابحث عن مهمة أو مادة..." oninput="renderTasksPane()" />
+                <select id="filterCatSelect" class="form-control plain" style="max-width:200px;" onchange="renderTasksPane()"></select>
+                <select id="filterTypeSelect" class="form-control plain" style="max-width:175px;" onchange="renderTasksPane()">
+                  <option value="all" data-i18n="allTypes">كل الأنواع</option>
+                  <option value="quiz" data-i18n="typeQuiz">كويز / عرض</option>
+                  <option value="assignment" data-i18n="typeAssignment">أساينمنت / تاسك</option>
+                  <option value="study" data-i18n="typeStudy">مذاكرة</option>
+                  <option value="meeting" data-i18n="typeMeeting">اجتماع / عمل</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="openTaskModal()">
+                <i data-lucide="plus" style="width:17px;height:17px;"></i>
+                <span data-i18n="addTaskBtn">إضافة موعد</span>
+              </button>
+            </div>
+            <div id="allTasksContainer" class="agenda-stack"></div>
+          </div>
+        </section>
+
+        <section id="view-focus" class="view-pane">
+          <div class="split-grid">
+            <div class="surface-card">
+              <div class="card-header">
+                <h3 class="card-title">
+                  <i data-lucide="timer" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                  <span data-i18n="focusStudioTitle">مؤقت التركيز وساعة حساب الوقت</span>
+                </h3>
+                <div style="display:flex; gap:5px;">
+                  <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.82rem;" id="btnModePomo" onclick="switchTimerMode('pomodoro')" data-i18n="pomoMode">مؤقت تنازلي</button>
+                  <button type="button" class="btn btn-ghost" style="padding:0.42rem 0.8rem; font-size:0.82rem;" id="btnModeStop" onclick="switchTimerMode('stopwatch')" data-i18n="stopwatchMode">ساعة تصاعدية</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" data-i18n="selectTaskForFocus">المادة أو المهمة الحالية:</label>
+                <select id="focusTaskDropdown" class="form-control plain"></select>
+              </div>
+
+              <div id="presetRow" style="display:flex; gap:0.5rem; justify-content:center; margin-bottom:1rem; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem;" onclick="applyTimerPreset(25)">25 <span data-i18n="mins">دقيقة</span></button>
+                <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem;" onclick="applyTimerPreset(45)">45 <span data-i18n="mins">دقيقة</span></button>
+                <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem;" onclick="applyTimerPreset(60)">60 <span data-i18n="mins">دقيقة</span></button>
+                <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem;" onclick="applyTimerPreset(10)">10 <span data-i18n="minsBreak">دقائق راحة</span></button>
+              </div>
+
+              <div class="focus-stage">
+                <div style="font-size:0.88rem; font-weight:600; color:var(--text-secondary);" id="focusStateText">جاهز للبدء</div>
+                <div class="focus-clock mono" id="studioMainClock">25:00</div>
+                <div style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary" onclick="startFocusTimer()">
+                    <i data-lucide="play" style="width:17px;height:17px;"></i>
+                    <span data-i18n="startFocus">بدء الجلسة</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" onclick="pauseFocusTimer()">
+                    <i data-lucide="pause" style="width:17px;height:17px;"></i>
+                    <span data-i18n="pause">إيقاف مؤقت</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" onclick="recordFocusSession()">
+                    <i data-lucide="check-circle" style="width:17px;height:17px;color:var(--success);"></i>
+                    <span data-i18n="logSessionBtn">حفظ الدقائق</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost" onclick="resetFocusTimer()">
+                    <i data-lucide="rotate-ccw" style="width:17px;height:17px;"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:1.4rem;">
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="bell-ring" style="width:19px;height:19px;color:var(--danger);"></i>
+                    <span data-i18n="quickAlarmTitle">منبه تنبيه سريع</span>
+                  </h3>
+                  <button type="button" class="btn btn-ghost" style="font-size:0.8rem;" onclick="triggerChimeSound()" data-i18n="testSound">تجربة النغمة</button>
+                </div>
+                <div class="two-col">
+                  <input type="time" id="alarmTimeField" class="form-control plain mono" />
+                  <input type="text" id="alarmNoteField" class="form-control plain" placeholder="عنوان التنبيه..." />
+                </div>
+                <button type="button" class="btn btn-primary btn-full" style="margin-top:0.75rem;" onclick="createCustomAlarm()">
+                  <i data-lucide="alarm-clock" style="width:16px;height:16px;"></i>
+                  <span data-i18n="setAlarmBtn">ضبط المنبه</span>
+                </button>
+                <div id="alarmsListBox" style="margin-top:0.85rem; display:flex; flex-direction:column; gap:0.5rem;"></div>
+              </div>
+
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="history" style="width:19px;height:19px;color:var(--success);"></i>
+                    <span data-i18n="focusLogsTitle">سجل جلسات التركيز</span>
+                  </h3>
+                </div>
+                <div id="focusLogsBox" style="display:flex; flex-direction:column; gap:0.55rem; max-height:260px; overflow-y:auto;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-categories" class="view-pane">
+          <div class="split-grid">
+            <div class="surface-card">
+              <div class="card-header">
+                <h3 class="card-title" data-i18n="addCategoryTitle">إضافة تصنيف أو مادة جديدة</h3>
+              </div>
+              <form onsubmit="handleCreateCategory(event)">
+                <div class="form-group">
+                  <label class="form-label" data-i18n="catNameAr">اسم التصنيف بالعربية</label>
+                  <input type="text" id="catArField" class="form-control plain" placeholder="مثال: برمجة الحاسب" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" data-i18n="catNameEn">اسم التصنيف بالإنجليزية</label>
+                  <input type="text" id="catEnField" class="form-control plain" placeholder="e.g. Computer Programming" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" data-i18n="catColor">لون التمييز</label>
+                  <input type="color" id="catColorField" value="#4F46E5" style="width:100%; height:44px; border:none; border-radius:10px; cursor:pointer;" />
+                </div>
+                <button type="submit" class="btn btn-primary btn-full" data-i18n="saveCatBtn">حفظ التصنيف</button>
+              </form>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-header">
+                <h3 class="card-title" data-i18n="existingCatsTitle">التصنيفات النشطة</h3>
+              </div>
+              <div id="categoriesListBox" style="display:flex; flex-direction:column; gap:0.7rem;"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-profile" class="view-pane">
+          <div class="split-grid">
+            <div class="surface-card">
+              <div class="card-header">
+                <h3 class="card-title">
+                  <i data-lucide="user-check" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                  <span data-i18n="profileInfoTitle">البيانات الشخصية وتفضيلات العمل</span>
+                </h3>
+              </div>
+              <form onsubmit="handleSaveProfilePrefs(event)">
+                <div class="form-group">
+                  <label class="form-label" data-i18n="displayNameLabel">الاسم المعروض في الحساب</label>
+                  <input type="text" id="profNameInput" class="form-control plain" required />
+                </div>
+
+                <div class="two-col">
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="userRoleTrackLabel">المسار / التخصص</label>
+                    <select id="profTrackSelect" class="form-control plain">
+                      <option value="student" data-i18n="trackStudent">طالب جامعي / دراسات</option>
+                      <option value="engineer" data-i18n="trackEngineer">مهندس / تقني</option>
+                      <option value="business" data-i18n="trackBusiness">رائد أعمال / مدير</option>
+                      <option value="general" data-i18n="trackGeneral">تنظيم شخصي عام</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="defaultFocusLenLabel">مدة جلسة التركيز الافتراضية (دقيقة)</label>
+                    <input type="number" id="profFocusDefaultInput" class="form-control plain mono" min="5" max="180" value="25" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" data-i18n="personalGoalLabel">هدفي الرئيسي هذا الأسبوع</label>
+                  <input type="text" id="profGoalInput" class="form-control plain" placeholder="مثال: إنهاء جميع الكويزات والأساينمنتات بتفوق" />
+                </div>
+
+                <button type="submit" class="btn btn-primary" data-i18n="saveProfileBtn">حفظ التعديلات</button>
+              </form>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-header">
+                <h3 class="card-title">
+                  <i data-lucide="shield-check" style="width:19px;height:19px;color:var(--success);"></i>
+                  <span data-i18n="securityTitle">أمان الحساب وكلمة المرور</span>
+                </h3>
+              </div>
+              <form onsubmit="handleChangePassword(event)">
+                <div class="form-group">
+                  <label class="form-label" data-i18n="oldPassLabel">كلمة المرور الحالية</label>
+                  <input type="password" id="currPassField" class="form-control plain" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" data-i18n="newPassLabel">كلمة المرور الجديدة</label>
+                  <input type="password" id="newPassField" class="form-control plain" minlength="6" required />
+                </div>
+                <button type="submit" class="btn btn-secondary btn-full" data-i18n="updatePassBtn">تحديث كلمة المرور</button>
+              </form>
+
+              <div class="support-strip" style="margin-top:1.35rem;">
+                <span data-i18n="needHelp">تحتاج مساعدة في حسابك؟</span>
+                <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
+                  <i data-lucide="headphones" style="width:15px;height:15px;"></i>
+                  <span data-i18n="contactSupport">تواصل مع الدعم</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="taskModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="card-header">
+        <h3 class="card-title" data-i18n="modalTaskHeading">إضافة / تعديل موعد أو مهمة</h3>
+        <button type="button" class="btn btn-ghost" style="padding:0.4rem;" onclick="closeTaskModal()">
+          <i data-lucide="x" style="width:19px;height:19px;"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveTask(event)">
+        <input type="hidden" id="editTaskIdField" />
+        <div class="form-group">
+          <label class="form-label" data-i18n="taskTitleLabel">العنوان</label>
+          <input type="text" id="mTitleInput" class="form-control plain" required />
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label class="form-label" data-i18n="taskCatLabel">التصنيف / المادة</label>
+            <select id="mCatSelect" class="form-control plain" required></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="taskTypeLabel">النوع</label>
+            <select id="mTypeSelect" class="form-control plain">
+              <option value="quiz">كويز / عرض (Quiz)</option>
+              <option value="assignment">أساينمنت / تاسك (Assignment)</option>
+              <option value="study">مذاكرة (Study)</option>
+              <option value="meeting">اجتماع / عمل (Work)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label class="form-label" data-i18n="taskDateLabel">التاريخ</label>
+            <input type="date" id="mDateInput" class="form-control plain mono" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="taskTimeLabel">الساعة (التنبيه)</label>
+            <input type="time" id="mTimeInput" class="form-control plain mono" value="10:30" required />
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label class="form-label" data-i18n="taskDurationLabel">المدة المقدرة (دقيقة)</label>
+            <input type="number" id="mDurationInput" class="form-control plain mono" value="60" min="5" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="taskPriorityLabel">الأولوية</label>
+            <select id="mPrioritySelect" class="form-control plain">
+              <option value="urgent">عاجل جداً (Urgent)</option>
+              <option value="high" selected>مرتفعة (High)</option>
+              <option value="medium">متوسطة (Medium)</option>
+              <option value="low">عادية (Low)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" data-i18n="taskNotesLabel">ملاحظات وتفاصيل</label>
+          <textarea id="mNotesInput" class="form-control plain" rows="2"></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:1.25rem;">
+          <button type="button" class="btn btn-secondary" onclick="closeTaskModal()" data-i18n="cancelBtn">إلغاء</button>
+          <button type="submit" class="btn btn-primary" data-i18n="saveTaskBtn">حفظ في الجدول</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="forgotModal" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width:410px; text-align:center;">
+      <div style="width:52px;height:52px;border-radius:14px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;margin:0 auto 1rem;">
+        <i data-lucide="headphones" style="width:25px;height:25px;"></i>
+      </div>
+      <h3 style="font-size:1.2rem; font-weight:800;" data-i18n="forgotTitle">استعادة كلمة المرور</h3>
+      <p style="font-size:0.88rem; color:var(--text-secondary); margin:0.7rem 0 1.25rem;" data-i18n="forgotDesc">
+        لحماية خصوصية حسابك، يمكنك طلب إعادة تعيين كلمة المرور مباشرة عبر فريق الدعم وسيتم الرد خلال 24 ساعة.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:0.6rem;">
+        <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9%20%D9%81%D9%8A%20%D8%A7%D8%B3%D8%AA%D8%B9%D8%A7%D8%AF%D8%A9%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D9%88%D8%B1%20%D9%81%D9%8A%20%D9%85%D9%8A%D9%82%D8%A7%D8%AA" target="_blank" class="btn btn-primary btn-full">
+          <i data-lucide="message-circle" style="width:17px;height:17px;"></i>
+          <span data-i18n="whatsappSupportBtn">مراسلة الدعم عبر واتساب</span>
+        </a>
+        <button type="button" class="btn btn-ghost btn-full" onclick="document.getElementById('forgotModal').classList.remove('open')" data-i18n="closeBtn">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script>
+    const CLOUD_ENDPOINT = "https://script.google.com/macros/s/AKfycbyge-pFE6YMaZdThihtXBKzd9zfT1zdYGYUf0UrhzOJRCFSHsQjVUsQrwDWNsR7bTJ-sg/exec";
+    const ADMIN_PHONE = "01155102419";
+    const ADMIN_PASS = "Admin@2026";
+
+    const DICT = {
+      ar: {
+        appName: "ميقات | MIQAT",
+        heroTitle: "مساحتك التنفيذية لإدارة الوقت، الدراسة، والمشاريع.",
+        heroSub: "تقويم تفاعلي ذكي، مؤقتات تركيز تحسب كل دقيقة، تنبيهات صوتية دقيقة، وحساب سحابي خاص يحفظ جدولك أينما كنت.",
+        feat1Title: "تقويم وجدول أسبوعي متكامل",
+        feat1Desc: "صنّف محاضراتك، كويزاتك، ومهام عملك بألوان واضحة مع عرض فوري لمهام اليوم وغداً.",
+        feat2Title: "استوديو التركيز وحساب الدقائق",
+        feat2Desc: "مؤقت بومودورو وساعة إيقاف تسجل عدد الدقائق الفعلية لكل مادة وتنبهك تلقائياً.",
+        authSub: "سجّل دخولك للوصول إلى جدولك الشخصي",
+        loginTab: "تسجيل الدخول",
+        registerTab: "إنشاء حساب",
+        phoneLabel: "رقم الهاتف",
+        passLabel: "كلمة المرور",
+        nameLabel: "الاسم الكامل",
+        forgotPass: "نسيت كلمة المرور؟",
+        loginBtn: "دخول إلى مساحتي",
+        registerBtn: "إنشاء حسابي الآن",
+        needHelp: "تحتاج مساعدة في الدخول؟",
+        contactSupport: "الدعم الفني",
+        navDashboard: "لوحة القيادة واليوم",
+        navCalendar: "التقويم والجدول",
+        navTasks: "المهام والكويزات",
+        navFocus: "المؤقت والتركيز",
+        navCategories: "التصنيفات والمواد",
+        navProfile: "حسابي والإعدادات",
+        logoutBtn: "تسجيل الخروج",
+        addTaskBtn: "إضافة موعد",
+        kpiToday: "مهام ومواعيد اليوم",
+        kpiQuizzes: "كويزات وعروض قادمة",
+        kpiQuizzesSub: "تحتاج مراجعة واستعداد",
+        kpiCompletion: "معدل الإنجاز",
+        kpiFocus: "دقائق التركيز",
+        kpiFocusSub: "إجمالي الجلسات المسجلة",
+        upcomingAgenda: "جدولك القادم (اليوم، غداً، والأسبوع)",
+        filterAll: "الكل",
+        filterToday: "اليوم",
+        filterTomorrow: "غداً",
+        quickFocusTitle: "مؤقت التركيز السريع",
+        openStudio: "الاستوديو",
+        start: "ابدأ",
+        catBreakdown: "توزيع المهام حسب التصنيف",
+        todayBtn: "اليوم",
+        newEventBtn: "حدث جديد",
+        allTypes: "كل الأنواع",
+        typeQuiz: "كويز / عرض",
+        typeAssignment: "أساينمنت / تاسك",
+        typeStudy: "مذاكرة",
+        typeMeeting: "اجتماع / عمل",
+        focusStudioTitle: "مؤقت التركيز وساعة حساب الوقت",
+        pomoMode: "مؤقت تنازلي",
+        stopwatchMode: "ساعة تصاعدية",
+        selectTaskForFocus: "المادة أو المهمة الحالية:",
+        mins: "دقيقة",
+        minsBreak: "دقائق راحة",
+        startFocus: "بدء الجلسة",
+        pause: "إيقاف مؤقت",
+        logSessionBtn: "حفظ الدقائق",
+        quickAlarmTitle: "منبه تنبيه سريع",
+        testSound: "تجربة النغمة",
+        setAlarmBtn: "ضبط المنبه",
+        focusLogsTitle: "سجل جلسات التركيز",
+        addCategoryTitle: "إضافة تصنيف أو مادة جديدة",
+        catNameAr: "اسم التصنيف بالعربية",
+        catNameEn: "اسم التصنيف بالإنجليزية",
+        catColor: "لون التمييز",
+        saveCatBtn: "حفظ التصنيف",
+        existingCatsTitle: "التصنيفات النشطة",
+        profileInfoTitle: "البيانات الشخصية وتفضيلات العمل",
+        displayNameLabel: "الاسم المعروض في الحساب",
+        userRoleTrackLabel: "المسار / التخصص",
+        trackStudent: "طالب جامعي / دراسات",
+        trackEngineer: "مهندس / تقني",
+        trackBusiness: "رائد أعمال / مدير",
+        trackGeneral: "تنظيم شخصي عام",
+        defaultFocusLenLabel: "مدة جلسة التركيز الافتراضية (دقيقة)",
+        personalGoalLabel: "هدفي الرئيسي هذا الأسبوع",
+        saveProfileBtn: "حفظ التعديلات",
+        securityTitle: "أمان الحساب وكلمة المرور",
+        oldPassLabel: "كلمة المرور الحالية",
+        newPassLabel: "كلمة المرور الجديدة",
+        updatePassBtn: "تحديث كلمة المرور",
+        modalTaskHeading: "إضافة / تعديل موعد أو مهمة",
+        taskTitleLabel: "العنوان",
+        taskCatLabel: "التصنيف / المادة",
+        taskTypeLabel: "النوع",
+        taskDateLabel: "التاريخ",
+        taskTimeLabel: "الساعة (التنبيه)",
+        taskDurationLabel: "المدة المقدرة (دقيقة)",
+        taskPriorityLabel: "الأولوية",
+        taskNotesLabel: "ملاحظات وتفاصيل",
+        cancelBtn: "إلغاء",
+        saveTaskBtn: "حفظ في الجدول",
+        forgotTitle: "استعادة كلمة المرور",
+        forgotDesc: "لحماية خصوصية حسابك، يمكنك طلب إعادة تعيين كلمة المرور مباشرة عبر فريق الدعم وسيتم الرد خلال 24 ساعة.",
+        whatsappSupportBtn: "مراسلة الدعم عبر واتساب",
+        closeBtn: "إغلاق"
+      },
+      en: {
+        appName: "MIQAT | Time OS",
+        heroTitle: "Your executive workspace for time, study, and projects.",
+        heroSub: "Smart interactive calendar, minute-accurate focus studio, crisp audio alarms, and private cloud sync wherever you go.",
+        feat1Title: "Integrated Timetable & Calendar",
+        feat1Desc: "Color-code lectures, quizzes, and work tasks with instant Today & Tomorrow focus views.",
+        feat2Title: "Focus Studio & Minute Tracker",
+        feat2Desc: "Pomodoro timer and stopwatch logging exact study minutes per subject with audio alerts.",
+        authSub: "Sign in to access your personal schedule",
+        loginTab: "Sign In",
+        registerTab: "Create Account",
+        phoneLabel: "Phone Number",
+        passLabel: "Password",
+        nameLabel: "Full Name",
+        forgotPass: "Forgot password?",
+        loginBtn: "Enter Workspace",
+        registerBtn: "Create My Account",
+        needHelp: "Need help signing in?",
+        contactSupport: "Support",
+        navDashboard: "Dashboard & Today",
+        navCalendar: "Calendar & Schedule",
+        navTasks: "Tasks & Quizzes",
+        navFocus: "Focus & Timers",
+        navCategories: "Categories & Subjects",
+        navProfile: "Profile & Settings",
+        logoutBtn: "Sign Out",
+        addTaskBtn: "New Event",
+        kpiToday: "Today's Schedule",
+        kpiQuizzes: "Upcoming Quizzes",
+        kpiQuizzesSub: "Require active prep",
+        kpiCompletion: "Completion Rate",
+        kpiFocus: "Focus Minutes",
+        kpiFocusSub: "Total logged sessions",
+        upcomingAgenda: "Upcoming Schedule (Today, Tomorrow & Week)",
+        filterAll: "All",
+        filterToday: "Today",
+        filterTomorrow: "Tomorrow",
+        quickFocusTitle: "Quick Focus Timer",
+        openStudio: "Open Studio",
+        start: "Start",
+        catBreakdown: "Workload by Category",
+        todayBtn: "Today",
+        newEventBtn: "New Event",
+        allTypes: "All Types",
+        typeQuiz: "Quiz / Presentation",
+        typeAssignment: "Assignment / Task",
+        typeStudy: "Study / Review",
+        typeMeeting: "Meeting / Work",
+        focusStudioTitle: "Focus Timer & Minute Stopwatch",
+        pomoMode: "Countdown",
+        stopwatchMode: "Stopwatch",
+        selectTaskForFocus: "Current subject or task:",
+        mins: "mins",
+        minsBreak: "mins break",
+        startFocus: "Start Session",
+        pause: "Pause",
+        logSessionBtn: "Log Minutes",
+        quickAlarmTitle: "Quick Alert Alarm",
+        testSound: "Test Chime",
+        setAlarmBtn: "Set Alarm",
+        focusLogsTitle: "Focus Session History",
+        addCategoryTitle: "Add New Category or Subject",
+        catNameAr: "Category Name (Arabic)",
+        catNameEn: "Category Name (English)",
+        catColor: "Accent Color",
+        saveCatBtn: "Save Category",
+        existingCatsTitle: "Active Categories",
+        profileInfoTitle: "Personal Profile & Preferences",
+        displayNameLabel: "Display Name",
+        userRoleTrackLabel: "Focus Track",
+        trackStudent: "University Student",
+        trackEngineer: "Engineer / Tech",
+        trackBusiness: "Founder / Executive",
+        trackGeneral: "General Productivity",
+        defaultFocusLenLabel: "Default Focus Duration (mins)",
+        personalGoalLabel: "Primary Weekly Goal",
+        saveProfileBtn: "Save Changes",
+        securityTitle: "Account Security & Password",
+        oldPassLabel: "Current Password",
+        newPassLabel: "New Password",
+        updatePassBtn: "Update Password",
+        modalTaskHeading: "Add / Edit Schedule Item",
+        taskTitleLabel: "Title",
+        taskCatLabel: "Category / Subject",
+        taskTypeLabel: "Type",
+        taskDateLabel: "Date",
+        taskTimeLabel: "Time (Alert)",
+        taskDurationLabel: "Est. Duration (mins)",
+        taskPriorityLabel: "Priority",
+        taskNotesLabel: "Notes & Details",
+        cancelBtn: "Cancel",
+        saveTaskBtn: "Save to Schedule",
+        forgotTitle: "Password Recovery",
+        forgotDesc: "To protect your account privacy, password resets are handled directly via Support within 24 hours.",
+        whatsappSupportBtn: "Message Support on WhatsApp",
+        closeBtn: "Close"
+      }
+    };
+
+    function getAdminSeedWorkspace() {
+      return {
+        profile: { track: "engineer", defaultFocus: 25, goal: "إنهاء جميع الكويزات والأساينمنتات بتفوق" },
+        categories: [
+          { id: "cat_math", nameAr: "الرياضيات (Math)", nameEn: "Mathematics", color: "#4F46E5" },
+          { id: "cat_ime", nameAr: "هندسة ميكانيكية (IME 211)", nameEn: "IME 211 Mech Eng", color: "#0284C7" },
+          { id: "cat_ece", nameAr: "دوائر كهربية (ECE 211)", nameEn: "ECE 211 Circuits", color: "#D97706" },
+          { id: "cat_cpe", nameAr: "طاقة وبيئة (CPE 211)", nameEn: "CPE 211 Energy & Env", color: "#059669" },
+          { id: "cat_econ", nameAr: "اقتصاد وتنمية مستدامة", nameEn: "Economics & Sus. Dev", color: "#7C3AED" },
+          { id: "cat_art", nameAr: "تذوق فني (Art Appreciation)", nameEn: "Art Appreciation", color: "#E11D48" }
+        ],
+        tasks: [
+          { id: "t_101", title: "Task 7 - Art Appreciation", type: "assignment", categoryId: "cat_art", date: "2026-12-11", time: "09:59", duration: 60, priority: "high", completed: false, notes: "تسليم التاسك السابع صباح الجمعة الساعة 9:59 ص" },
+          { id: "t_102", title: "Assignment Math Lec 8", type: "assignment", categoryId: "cat_math", date: "2026-12-13", time: "14:00", duration: 90, priority: "high", completed: false, notes: "حل ومراجعة شيت محاضرة 8 رياضيات - الأحد" },
+          { id: "t_103", title: "SolidWorks Sheet 4: Part Modeling (IME 211)", type: "assignment", categoryId: "cat_ime", date: "2026-12-13", time: "23:59", duration: 120, priority: "high", completed: false, notes: "IME211 Introduction to Mechanical Engineering - Sunday, Dec 13" },
+          { id: "t_104", title: "CPE 211 Assignment (Groups 6 & 8)", type: "assignment", categoryId: "cat_cpe", date: "2026-12-14", time: "23:59", duration: 90, priority: "medium", completed: false, notes: "Energy, Environment & Chemical Eng. - Monday, Dec 14" },
+          { id: "t_105", title: "Quiz: Economics and Sustainable Development", type: "quiz", categoryId: "cat_econ", date: "2026-12-15", time: "10:30", duration: 45, priority: "urgent", completed: false, notes: "كويز الاقتصاد والتنمية المستدامة - الثلاثاء" },
+          { id: "t_106", title: "Assignment #8 - Electrical Circuits (ECE 211)", type: "assignment", categoryId: "cat_ece", date: "2026-12-16", time: "23:59", duration: 90, priority: "high", completed: false, notes: "ECE 211 Electrical Circuits - Wednesday, Dec 16" },
+          { id: "t_107", title: "Presentation: Fine Arts", type: "quiz", categoryId: "cat_art", date: "2026-12-17", time: "09:00", duration: 60, priority: "urgent", completed: false, notes: "عرض تقديمي Fine Arts - الخميس" },
+          { id: "t_108", title: "Quiz: Math Lec 8", type: "quiz", categoryId: "cat_math", date: "2026-12-17", time: "10:30", duration: 45, priority: "urgent", completed: false, notes: "كويز الرياضيات محاضرة 8 - الخميس" },
+          { id: "t_109", title: "IME 211 Quiz 2: Theory of Machines", type: "quiz", categoryId: "cat_ime", date: "2026-12-17", time: "12:00", duration: 45, priority: "urgent", completed: false, notes: "Introduction to Mechanical Engineering Quiz 2 - الخميس" },
+          { id: "t_110", title: "IME 211 Quiz 3: Aerospace Engineering (Aeronautics & Astronautics)", type: "quiz", categoryId: "cat_ime", date: "2026-12-17", time: "13:30", duration: 45, priority: "urgent", completed: false, notes: "Introduction to Mechanical Engineering Quiz 3 - الخميس" },
+          { id: "t_111", title: "Assignment 8: Astronautics (IME 211)", type: "assignment", categoryId: "cat_ime", date: "2026-12-17", time: "23:59", duration: 90, priority: "high", completed: false, notes: "IME211 Introduction to Mechanical Engineering - Thursday, Dec 17" },
+          { id: "t_112", title: "Task 8 - Art Appreciation (Group 8)", type: "assignment", categoryId: "cat_art", date: "2026-12-18", time: "23:59", duration: 60, priority: "medium", completed: false, notes: "Art Appreciation - Group 8 (Friday, Dec 18)" }
+        ],
+        focusLogs: []
+      };
+    }
+
+    function getNewUserWorkspace() {
+      return {
+        profile: { track: "student", defaultFocus: 25, goal: "" },
+        categories: [
+          { id: "cat_study", nameAr: "الدراسة والجامعة", nameEn: "University & Study", color: "#4F46E5" },
+          { id: "cat_work", nameAr: "العمل والمشاريع", nameEn: "Work & Projects", color: "#0D9488" },
+          { id: "cat_personal", nameAr: "شخصي وتطوير", nameEn: "Personal & Growth", color: "#D97706" }
+        ],
+        tasks: [],
+        focusLogs: []
+      };
+    }
+
+    let appState = {
+      lang: localStorage.getItem("miqat_lang") || "ar",
+      theme: localStorage.getItem("miqat_theme") || "light",
+      user: JSON.parse(localStorage.getItem("miqat_user") || "null"),
+      workspace: { profile: {}, categories: [], tasks: [], focusLogs: [] },
+      agendaFilter: "all",
+      calYear: 2026,
+      calMonth: 11,
+      alarms: JSON.parse(localStorage.getItem("miqat_alarms") || "[]"),
+      firedAlarms: new Set()
+    };
+
+    let timerObj = {
+      mode: "pomodoro",
+      running: false,
+      remainingSec: 25 * 60,
+      initialSec: 25 * 60,
+      elapsedSec: 0,
+      handle: null
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      applyTheme(appState.theme);
+      applyLanguage(appState.lang);
+      lucide.createIcons();
+
+      if (appState.user) {
+        loadWorkspaceFromCache(appState.user.phone);
+        showWorkspace();
+        silentCloudPull();
+      }
+      startClockLoop();
+    });
+
+    function toggleTheme() {
+      appState.theme = appState.theme === "light" ? "dark" : "light";
+      localStorage.setItem("miqat_theme", appState.theme);
+      applyTheme(appState.theme);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const icon = theme === "light" ? "moon" : "sun";
+      ["authThemeIcon", "topThemeIcon"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("data-lucide", icon);
+      });
+      lucide.createIcons();
+    }
+
+    function toggleLanguage() {
+      appState.lang = appState.lang === "ar" ? "en" : "ar";
+      localStorage.setItem("miqat_lang", appState.lang);
+      applyLanguage(appState.lang);
+      if (appState.user) renderAll();
+    }
+
+    function applyLanguage(lang) {
+      const isAr = lang === "ar";
+      document.documentElement.lang = lang;
+      document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+      const authBtn = document.getElementById("authLangBtnText");
+      const topBtn = document.getElementById("topLangBtnText");
+      if (authBtn) authBtn.textContent = isAr ? "English" : "عربي";
+      if (topBtn) topBtn.textContent = isAr ? "EN" : "عربي";
+
+      const strings = DICT[lang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (strings[k]) el.textContent = strings[k];
+      });
+
+      const regName = document.getElementById("regName");
+      if (regName) regName.placeholder = isAr ? "مثال: أحمد محمود" : "e.g. Adam Carter";
+
+      const searchTask = document.getElementById("searchTaskInput");
+      if (searchTask) searchTask.placeholder = isAr ? "ابحث عن مهمة أو مادة..." : "Search tasks or subjects...";
+
+      const alarmNote = document.getElementById("alarmNoteField");
+      if (alarmNote) alarmNote.placeholder = isAr ? "عنوان التنبيه..." : "Alarm label...";
+
+      const profGoal = document.getElementById("profGoalInput");
+      if (profGoal) profGoal.placeholder = isAr ? "مثال: إنهاء جميع الكويزات بتفوق" : "e.g. Complete all weekly milestones";
+
+      const loginArrow = document.getElementById("loginArrowIcon");
+      if (loginArrow) loginArrow.setAttribute("data-lucide", isAr ? "arrow-left" : "arrow-right");
+
+      const prevArr = document.getElementById("calPrevArrow");
+      const nextArr = document.getElementById("calNextArrow");
+      if (prevArr && nextArr) {
+        prevArr.setAttribute("data-lucide", isAr ? "chevron-right" : "chevron-left");
+        nextArr.setAttribute("data-lucide", isAr ? "chevron-left" : "chevron-right");
+      }
+      lucide.createIcons();
+    }
+
+    function switchAuthMode(mode) {
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+      document.getElementById("loginForm").style.display = mode === "login" ? "block" : "none";
+      document.getElementById("registerForm").style.display = mode === "register" ? "block" : "none";
+    }
+
+    async function handleAuthSubmit(e, mode) {
+      e.preventDefault();
+      const phone = document.getElementById(mode === "login" ? "loginPhone" : "regPhone").value.trim();
+      const password = document.getElementById(mode === "login" ? "loginPassword" : "regPassword").value;
+      const name = mode === "register" ? document.getElementById("regName").value.trim() : "";
+
+      if (!phone || !password) return;
+
+      const btn = document.getElementById(mode === "login" ? "loginBtn" : "regBtn");
+      btn.disabled = true;
+      btn.style.opacity = "0.75";
+
+      try {
+        const res = await fetch(CLOUD_ENDPOINT, {
+          method: "POST",
+          body: JSON.stringify({ action: mode, phone, password, name })
+        });
+        const data = await res.json();
+        if (data.success) {
+          appState.user = data.user;
+          appState.workspace = data.workspace;
+          if (!appState.workspace.profile) appState.workspace.profile = { track: "student", defaultFocus: 25, goal: "" };
+          localStorage.setItem("miqat_user", JSON.stringify(data.user));
+          saveWorkspaceToCache(phone, appState.workspace);
+          showWorkspace();
+          toast(appState.lang === "ar" ? `أهلاً بك يا ${data.user.name}` : `Welcome, ${data.user.name}`);
+          return;
+        } else {
+          toast(data.message || (appState.lang === "ar" ? "بيانات الدخول غير صحيحة" : "Invalid credentials"), "danger");
+          return;
+        }
+      } catch (err) {
+        let users = JSON.parse(localStorage.getItem("miqat_users_db") || "{}");
+        if (!users[ADMIN_PHONE]) {
+          users[ADMIN_PHONE] = { phone: ADMIN_PHONE, password: ADMIN_PASS, name: "يحيى وائل", role: "admin" };
+          localStorage.setItem("miqat_users_db", JSON.stringify(users));
+        }
+
+        if (mode === "login") {
+          const u = users[phone];
+          if (!u || u.password !== password) {
+            toast(appState.lang === "ar" ? "رقم الهاتف أو كلمة المرور غير صحيحة" : "Incorrect phone or password", "danger");
+            return;
+          }
+          appState.user = { phone: u.phone, name: u.name, role: u.role };
+          localStorage.setItem("miqat_user", JSON.stringify(appState.user));
+          loadWorkspaceFromCache(phone);
+          showWorkspace();
+        } else {
+          if (users[phone]) {
+            toast(appState.lang === "ar" ? "رقم الهاتف مسجل بالفعل" : "Phone number already registered", "danger");
+            return;
+          }
+          users[phone] = { phone, password, name, role: "user" };
+          localStorage.setItem("miqat_users_db", JSON.stringify(users));
+          appState.user = { phone, name, role: "user" };
+          localStorage.setItem("miqat_user", JSON.stringify(appState.user));
+          appState.workspace = getNewUserWorkspace();
+          saveWorkspaceToCache(phone, appState.workspace);
+          showWorkspace();
+        }
+      } finally {
+        btn.disabled = false;
+        btn.style.opacity = "1";
+      }
+    }
+
+    function loadWorkspaceFromCache(phone) {
+      const raw = localStorage.getItem("miqat_ws_" + phone);
+      if (raw) {
+        appState.workspace = JSON.parse(raw);
+      } else {
+        appState.workspace = phone === ADMIN_PHONE ? getAdminSeedWorkspace() : getNewUserWorkspace();
+        saveWorkspaceToCache(phone, appState.workspace);
+      }
+      if (!appState.workspace.profile) {
+        appState.workspace.profile = { track: "student", defaultFocus: 25, goal: "" };
+      }
+    }
+
+    function saveWorkspaceToCache(phone, ws) {
+      localStorage.setItem("miqat_ws_" + phone, JSON.stringify(ws));
+    }
+
+    async function syncWorkspace() {
+      if (!appState.user) return;
+      saveWorkspaceToCache(appState.user.phone, appState.workspace);
+      renderAll();
+
+      try {
+        await fetch(CLOUD_ENDPOINT, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "sync_push",
+            phone: appState.user.phone,
+            workspace: appState.workspace
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function silentCloudPull() {
+      if (!appState.user) return;
+      try {
+        const res = await fetch(CLOUD_ENDPOINT, {
+          method: "POST",
+          body: JSON.stringify({ action: "sync_pull", phone: appState.user.phone })
+        });
+        const data = await res.json();
+        if (data.success && data.workspace) {
+          appState.workspace = data.workspace;
+          if (!appState.workspace.profile) appState.workspace.profile = { track: "student", defaultFocus: 25, goal: "" };
+          saveWorkspaceToCache(appState.user.phone, appState.workspace);
+          renderAll();
+        }
+      } catch (e) {}
+    }
+
+    function showWorkspace() {
+      document.getElementById("authPortal").style.display = "none";
+      document.getElementById("workspaceShell").classList.add("active");
+
+      const defMins = Number(appState.workspace.profile?.defaultFocus) || 25;
+      applyTimerPreset(defMins);
+
+      updateSidebarUserDisplay();
+      renderAll();
+    }
+
+    function updateSidebarUserDisplay() {
+      document.getElementById("sidebarUserName").textContent = appState.user.name;
+      document.getElementById("sidebarUserPhone").textContent = appState.user.phone;
+      document.getElementById("avatarInitial").textContent = appState.user.name.charAt(0).toUpperCase();
+
+      const trackMap = {
+        student: appState.lang === "ar" ? "مسار الدراسة والجامعة" : "Academic Workspace",
+        engineer: appState.lang === "ar" ? "المسار الهندسي والتقني" : "Engineering Workspace",
+        business: appState.lang === "ar" ? "مسار الأعمال والإدارة" : "Executive Workspace",
+        general: appState.lang === "ar" ? "مساحة تنظيم الوقت" : "Personal Workspace"
+      };
+      const tr = appState.workspace.profile?.track || "general";
+      document.getElementById("sidebarRoleSubtitle").textContent = trackMap[tr] || trackMap.general;
+    }
+
+    function logoutUser() {
+      localStorage.removeItem("miqat_user");
+      appState.user = null;
+      document.getElementById("workspaceShell").classList.remove("active");
+      document.getElementById("authPortal").style.display = "grid";
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll(".view-pane").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + viewId).classList.add("active");
+
+      document.querySelectorAll(".nav-link").forEach(n => {
+        n.classList.toggle("active", n.getAttribute("data-view") === viewId);
+      });
+
+      const titleKeys = {
+        dashboard: "navDashboard",
+        calendar: "navCalendar",
+        tasks: "navTasks",
+        focus: "navFocus",
+        categories: "navCategories",
+        profile: "navProfile"
+      };
+      document.getElementById("activeViewTitle").textContent = DICT[appState.lang][titleKeys[viewId]];
+      toggleDrawer(false);
+      renderAll();
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById("sidebarPanel").classList.toggle("drawer-open", open);
+      document.getElementById("mobileDrawerOverlay").classList.toggle("drawer-open", open);
+    }
+
+    function renderAll() {
+      updateSidebarUserDisplay();
+      populateCategoryDropdowns();
+      renderDashboardPane();
+      renderCalendarPane();
+      renderTasksPane();
+      renderFocusPane();
+      renderCategoriesPane();
+      renderProfilePane();
+      lucide.createIcons();
+    }
+
+    function todayISO() { return new Date().toISOString().split("T")[0]; }
+    function tomorrowISO() {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      return d.toISOString().split("T")[0];
+    }
+
+    function findCategory(id) {
+      return appState.workspace.categories.find(c => c.id === id) || {
+        nameAr: "عام", nameEn: "General", color: "#64748B"
+      };
+    }
+
+    function setAgendaFilter(f) {
+      appState.agendaFilter = f;
+      ["All", "Today", "Tomorrow"].forEach(name => {
+        const btn = document.getElementById("btnAg" + name);
+        btn.className = f === name.toLowerCase() ? "btn btn-secondary" : "btn btn-ghost";
+      });
+      renderDashboardPane();
+      lucide.createIcons();
+    }
+
+    function renderDashboardPane() {
+      const tasks = appState.workspace.tasks;
+      const tdy = todayISO();
+      const tmr = tomorrowISO();
+
+      const todayList = tasks.filter(t => t.date === tdy);
+      const tmrList = tasks.filter(t => t.date === tmr);
+      const quizList = tasks.filter(t => t.type === "quiz" && !t.completed);
+      const doneCount = tasks.filter(t => t.completed).length;
+      const totalFocus = appState.workspace.focusLogs.reduce((s, x) => s + (x.minutes || 0), 0);
+
+      document.getElementById("kpiTodayCount").textContent = todayList.length;
+      document.getElementById("kpiTomorrowHint").textContent =
+        appState.lang === "ar" ? `غداً: ${tmrList.length} مهام` : `Tomorrow: ${tmrList.length} items`;
+      document.getElementById("kpiQuizCount").textContent = quizList.length;
+
+      const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+      document.getElementById("kpiDonePercent").textContent = pct + "%";
+      document.getElementById("kpiDoneRatio").textContent =
+        appState.lang === "ar" ? `${doneCount} من ${tasks.length} مكتمل` : `${doneCount} of ${tasks.length} done`;
+      document.getElementById("kpiFocusMins").textContent = totalFocus + "m";
+
+      document.getElementById("navTodayBadge").textContent = todayList.length;
+      document.getElementById("navPendingBadge").textContent = tasks.filter(t => !t.completed).length;
+
+      let list = [...tasks].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      if (appState.agendaFilter === "today") list = list.filter(t => t.date === tdy);
+      if (appState.agendaFilter === "tomorrow") list = list.filter(t => t.date === tmr);
+
+      const container = document.getElementById("dashboardAgendaContainer");
+      container.innerHTML = list.length
+        ? list.map(t => buildAgendaCardHTML(t)).join("")
+        : `<div style="text-align:center;padding:2rem;color:var(--text-muted);">${
+            appState.lang === "ar" ? "لا توجد مهام مجدولة في هذا النطاق" : "No scheduled items here"
+          }</div>`;
+
+      const barsEl = document.getElementById("dashCategoryBars");
+      barsEl.innerHTML = appState.workspace.categories.map(c => {
+        const cnt = tasks.filter(t => t.categoryId === c.id).length;
+        const barPct = tasks.length ? Math.round((cnt / tasks.length) * 100) : 0;
+        const title = appState.lang === "ar" ? c.nameAr : c.nameEn;
+        return `
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.83rem;font-weight:600;margin-bottom:4px;">
+              <span>${title}</span>
+              <span class="mono">${cnt} (${barPct}%)</span>
+            </div>
+            <div style="height:7px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
+              <div style="width:${barPct}%;height:100%;background:${c.color};border-radius:99px;transition:width 0.4s ease;"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function buildAgendaCardHTML(t) {
+      const cat = findCategory(t.categoryId);
+      const catLabel = appState.lang === "ar" ? cat.nameAr : cat.nameEn;
+      const tdy = todayISO();
+      const tmr = tomorrowISO();
+
+      let dateDisplay = t.date;
+      if (t.date === tdy) dateDisplay = (appState.lang === "ar" ? "اليوم • " : "Today • ") + t.date;
+      else if (t.date === tmr) dateDisplay = (appState.lang === "ar" ? "غداً • " : "Tomorrow • ") + t.date;
+
+      const typeMap = {
+        quiz: appState.lang === "ar" ? "كويز / عرض" : "Quiz / Talk",
+        assignment: appState.lang === "ar" ? "أساينمنت" : "Assignment",
+        study: appState.lang === "ar" ? "مذاكرة" : "Study",
+        meeting: appState.lang === "ar" ? "اجتماع" : "Meeting"
+      };
+
+      return `
+        <div class="agenda-row ${t.completed ? "is-done" : ""}" style="border-inline-start-color:${cat.color};">
+          <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;">
+            <button type="button" class="check-circle ${t.completed ? "checked" : ""}" onclick="toggleTaskDone('${t.id}')">
+              ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
+            </button>
+            <div style="min-width:0;flex:1;">
+              <div class="agenda-name" style="font-weight:700;font-size:0.95rem;">${t.title}</div>
+              ${t.notes ? `<div style="font-size:0.81rem;color:var(--text-secondary);margin-top:2px;">${t.notes}</div>` : ""}
+              <div class="agenda-tags">
+                <span class="chip" style="background:${cat.color}20;color:${cat.color};">${catLabel}</span>
+                <span class="chip" style="background:var(--bg-subtle);">${typeMap[t.type] || t.type}</span>
+                <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
+                  <i data-lucide="calendar" style="width:12px;height:12px;"></i> ${dateDisplay}
+                </span>
+                <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
+                  <i data-lucide="clock" style="width:12px;height:12px;"></i> ${t.time} (${t.duration}m)
+                </span>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:3px;">
+            <button type="button" class="btn btn-ghost" style="padding:6px;" onclick="focusTaskNow('${t.id}')" title="Focus">
+              <i data-lucide="play" style="width:15px;height:15px;color:var(--success);"></i>
+            </button>
+            <button type="button" class="btn btn-ghost" style="padding:6px;" onclick="openTaskModal('${t.id}')" title="Edit">
+              <i data-lucide="edit-3" style="width:15px;height:15px;"></i>
+            </button>
+            <button type="button" class="btn btn-ghost" style="padding:6px;" onclick="removeTask('${t.id}')" title="Delete">
+              <i data-lucide="trash-2" style="width:15px;height:15px;color:var(--danger);"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function stepCalendarMonth(delta) {
+      appState.calMonth += delta;
+      if (appState.calMonth > 11) { appState.calMonth = 0; appState.calYear++; }
+      if (appState.calMonth < 0) { appState.calMonth = 11; appState.calYear--; }
+      renderCalendarPane();
+      lucide.createIcons();
+    }
+
+    function jumpCalendarToday() {
+      const now = new Date();
+      appState.calYear = now.getFullYear();
+      appState.calMonth = now.getMonth();
+      renderCalendarPane();
+      lucide.createIcons();
+    }
+
+    function renderCalendarPane() {
+      const mAr = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+      const mEn = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      const dAr = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+      const dEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+      document.getElementById("calMonthHeading").textContent =
+        `${appState.lang === "ar" ? mAr[appState.calMonth] : mEn[appState.calMonth]} ${appState.calYear}`;
+
+      const headHtml = (appState.lang === "ar" ? dAr : dEn).map(d => `<div class="cal-head-cell">${d}</div>`).join("");
+      const firstDay = new Date(appState.calYear, appState.calMonth, 1).getDay();
+      const totalDays = new Date(appState.calYear, appState.calMonth + 1, 0).getDate();
+      const tdy = todayISO();
+
+      let cellsHtml = "";
+      for (let i = 0; i < firstDay; i++) cellsHtml += `<div class="cal-day-box muted"></div>`;
+
+      for (let d = 1; d <= totalDays; d++) {
+        const mm = String(appState.calMonth + 1).padStart(2, "0");
+        const dd = String(d).padStart(2, "0");
+        const iso = `${appState.calYear}-${mm}-${dd}`;
+        const events = appState.workspace.tasks.filter(t => t.date === iso);
+
+        const pills = events.map(ev => {
+          const cat = findCategory(ev.categoryId);
+          return `<div class="cal-pill" style="background:${cat.color};" title="${ev.time} ${ev.title}">${ev.time} ${ev.title}</div>`;
+        }).join("");
+
+        cellsHtml += `
+          <div class="cal-day-box ${iso === tdy ? "is-today" : ""}" onclick="openTaskModalOnDate('${iso}')">
+            <div class="cal-num mono">${d}</div>
+            ${pills}
+          </div>
+        `;
+      }
+
+      document.getElementById("calendarMatrix").innerHTML = headHtml + cellsHtml;
+    }
+
+    function renderTasksPane() {
+      const q = document.getElementById("searchTaskInput").value.toLowerCase();
+      const cat = document.getElementById("filterCatSelect").value;
+      const typ = document.getElementById("filterTypeSelect").value;
+
+      const items = appState.workspace.tasks
+        .filter(t => {
+          const matchText = t.title.toLowerCase().includes(q) || (t.notes || "").toLowerCase().includes(q);
+          const matchCat = cat === "all" || t.categoryId === cat;
+          const matchType = typ === "all" || t.type === typ;
+          return matchText && matchCat && matchType;
+        })
+        .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+      document.getElementById("allTasksContainer").innerHTML = items.length
+        ? items.map(t => buildAgendaCardHTML(t)).join("")
+        : `<div style="text-align:center;padding:2rem;color:var(--text-muted);">${
+            appState.lang === "ar" ? "لا توجد عناصر مطابقة" : "No matching items"
+          }</div>`;
+      lucide.createIcons();
+    }
+
+    function openTaskModal(id = null) {
+      populateCategoryDropdowns();
+      document.getElementById("editTaskIdField").value = id || "";
+      if (id) {
+        const t = appState.workspace.tasks.find(x => x.id === id);
+        if (!t) return;
+        document.getElementById("mTitleInput").value = t.title;
+        document.getElementById("mCatSelect").value = t.categoryId;
+        document.getElementById("mTypeSelect").value = t.type;
+        document.getElementById("mDateInput").value = t.date;
+        document.getElementById("mTimeInput").value = t.time;
+        document.getElementById("mDurationInput").value = t.duration;
+        document.getElementById("mPrioritySelect").value = t.priority;
+        document.getElementById("mNotesInput").value = t.notes || "";
+      } else {
+        document.getElementById("mTitleInput").value = "";
+        document.getElementById("mDateInput").value = todayISO();
+        document.getElementById("mTimeInput").value = "10:30";
+        document.getElementById("mDurationInput").value = 60;
+        document.getElementById("mNotesInput").value = "";
+      }
+      document.getElementById("taskModal").classList.add("open");
+    }
+
+    function openTaskModalOnDate(iso) {
+      openTaskModal();
+      document.getElementById("mDateInput").value = iso;
+    }
+
+    function closeTaskModal() {
+      document.getElementById("taskModal").classList.remove("open");
+    }
+
+    function handleSaveTask(e) {
+      e.preventDefault();
+      const id = document.getElementById("editTaskIdField").value;
+      const obj = {
+        id: id || "t_" + Date.now(),
+        title: document.getElementById("mTitleInput").value.trim(),
+        categoryId: document.getElementById("mCatSelect").value,
+        type: document.getElementById("mTypeSelect").value,
+        date: document.getElementById("mDateInput").value,
+        time: document.getElementById("mTimeInput").value,
+        duration: Number(document.getElementById("mDurationInput").value) || 45,
+        priority: document.getElementById("mPrioritySelect").value,
+        notes: document.getElementById("mNotesInput").value.trim(),
+        completed: false
+      };
+
+      if (id) {
+        const idx = appState.workspace.tasks.findIndex(x => x.id === id);
+        if (idx > -1) {
+          obj.completed = appState.workspace.tasks[idx].completed;
+          appState.workspace.tasks[idx] = obj;
+        }
+      } else {
+        appState.workspace.tasks.push(obj);
+      }
+
+      closeTaskModal();
+      syncWorkspace();
+      toast(appState.lang === "ar" ? "تم حفظ الموعد في جدولك" : "Saved to your schedule");
+    }
+
+    function toggleTaskDone(id) {
+      const t = appState.workspace.tasks.find(x => x.id === id);
+      if (t) {
+        t.completed = !t.completed;
+        syncWorkspace();
+      }
+    }
+
+    function removeTask(id) {
+      appState.workspace.tasks = appState.workspace.tasks.filter(x => x.id !== id);
+      syncWorkspace();
+      toast(appState.lang === "ar" ? "تم حذف الموعد" : "Item removed");
+    }
+
+    function switchTimerMode(mode) {
+      pauseFocusTimer();
+      timerObj.mode = mode;
+      document.getElementById("btnModePomo").className = mode === "pomodoro" ? "btn btn-secondary" : "btn btn-ghost";
+      document.getElementById("btnModeStop").className = mode === "stopwatch" ? "btn btn-secondary" : "btn btn-ghost";
+      document.getElementById("presetRow").style.display = mode === "pomodoro" ? "flex" : "none";
+      resetFocusTimer();
+    }
+
+    function applyTimerPreset(mins) {
+      pauseFocusTimer();
+      timerObj.remainingSec = mins * 60;
+      timerObj.initialSec = mins * 60;
+      timerObj.elapsedSec = 0;
+      refreshClockNumbers();
+    }
+
+    function focusTaskNow(id) {
+      switchView("focus");
+      document.getElementById("focusTaskDropdown").value = id;
+      startFocusTimer();
+    }
+
+    function startFocusTimer() {
+      if (timerObj.running) return;
+      timerObj.running = true;
+      document.getElementById("focusStateText").textContent =
+        appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
+
+      timerObj.handle = setInterval(() => {
+        if (timerObj.mode === "pomodoro") {
+          if (timerObj.remainingSec > 0) {
+            timerObj.remainingSec--;
+            timerObj.elapsedSec++;
+          } else {
+            pauseFocusTimer();
+            triggerChimeSound();
+            toast(appState.lang === "ar" ? "انتهى وقت الجلسة! أحسنت 👏" : "Session complete! Great job 👏");
+          }
+        } else {
+          timerObj.elapsedSec++;
+        }
+        refreshClockNumbers();
+      }, 1000);
+    }
+
+    function pauseFocusTimer() {
+      timerObj.running = false;
+      clearInterval(timerObj.handle);
+      document.getElementById("focusStateText").textContent =
+        appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
+    }
+
+    function resetFocusTimer() {
+      pauseFocusTimer();
+      timerObj.remainingSec = timerObj.initialSec;
+      timerObj.elapsedSec = 0;
+      document.getElementById("focusStateText").textContent =
+        appState.lang === "ar" ? "جاهز للبدء" : "Ready";
+      refreshClockNumbers();
+    }
+
+    function refreshClockNumbers() {
+      const sec = timerObj.mode === "pomodoro" ? timerObj.remainingSec : timerObj.elapsedSec;
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const text = h > 0
+        ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+        : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+      document.getElementById("studioMainClock").textContent = text;
+      document.getElementById("dashMiniClock").textContent = text;
+    }
+
+    function recordFocusSession() {
+      pauseFocusTimer();
+      const mins = Math.max(1, Math.round(timerObj.elapsedSec / 60));
+      const tid = document.getElementById("focusTaskDropdown").value;
+      const tObj = appState.workspace.tasks.find(x => x.id === tid);
+
+      appState.workspace.focusLogs.unshift({
+        id: "fl_" + Date.now(),
+        taskTitle: tObj ? tObj.title : (appState.lang === "ar" ? "جلسة تركيز حرة" : "General Focus"),
+        minutes: mins,
+        date: todayISO(),
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+
+      resetFocusTimer();
+      syncWorkspace();
+      toast(appState.lang === "ar" ? `تم تسجيل ${mins} دقيقة في سجلك` : `Logged ${mins} focus minutes`);
+    }
+
+    function renderFocusPane() {
+      const sel = document.getElementById("focusTaskDropdown");
+      const curr = sel.value;
+      sel.innerHTML = `<option value="">${appState.lang === "ar" ? "-- جلسة تركيز عامة --" : "-- General Focus --"}</option>` +
+        appState.workspace.tasks.filter(t => !t.completed).map(t => `<option value="${t.id}">${t.title}</option>`).join("");
+      if (curr) sel.value = curr;
+
+      const box = document.getElementById("focusLogsBox");
+      box.innerHTML = appState.workspace.focusLogs.length
+        ? appState.workspace.focusLogs.map(l => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0.85rem;background:var(--bg-subtle);border-radius:10px;font-size:0.85rem;">
+              <div>
+                <div style="font-weight:700;">${l.taskTitle}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">${l.date} • ${l.timestamp}</div>
+              </div>
+              <span class="chip mono" style="background:var(--success-soft);color:var(--success);">+${l.minutes}m</span>
+            </div>
+          `).join("")
+        : `<div style="text-align:center;color:var(--text-muted);font-size:0.85rem;padding:1rem;">${
+            appState.lang === "ar" ? "لا توجد جلسات مسجلة بعد" : "No sessions logged yet"
+          }</div>`;
+
+      renderAlarmsBox();
+    }
+
+    function triggerChimeSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(f, now + i * 0.16);
+          gain.gain.setValueAtTime(0.22, now + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.16);
+          osc.stop(now + i * 0.16 + 0.45);
+        });
+      } catch (e) {}
+    }
+
+    function createCustomAlarm() {
+      const time = document.getElementById("alarmTimeField").value;
+      const label = document.getElementById("alarmNoteField").value.trim() || (appState.lang === "ar" ? "تنبيه ميقات" : "MIQAT Alert");
+      if (!time) return;
+      appState.alarms.push({ id: "al_" + Date.now(), time, label });
+      localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+      document.getElementById("alarmNoteField").value = "";
+      renderAlarmsBox();
+      toast(appState.lang === "ar" ? `تم ضبط المنبه على ${time}` : `Alarm set for ${time}`);
+    }
+
+    function deleteCustomAlarm(id) {
+      appState.alarms = appState.alarms.filter(a => a.id !== id);
+      localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+      renderAlarmsBox();
+    }
+
+    function renderAlarmsBox() {
+      document.getElementById("alarmsListBox").innerHTML = appState.alarms.map(a => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.84rem;">
+          <span><strong class="mono">${a.time}</strong> — ${a.label}</span>
+          <button type="button" onclick="deleteCustomAlarm('${a.id}')" style="color:var(--danger);font-weight:700;">×</button>
+        </div>
+      `).join("");
+    }
+
+    function startClockLoop() {
+      setInterval(() => {
+        const now = new Date();
+        const hdr = document.getElementById("liveHeaderClock");
+        if (hdr) {
+          hdr.textContent = now.toLocaleDateString(appState.lang === "ar" ? "ar-EG" : "en-US", {
+            weekday: "long", year: "numeric", month: "short", day: "numeric"
+          }) + " • " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        }
+
+        const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const tdy = todayISO();
+
+        appState.alarms.forEach(a => {
+          const key = `${a.id}_${tdy}_${hhmm}`;
+          if (a.time === hhmm && !appState.firedAlarms.has(key)) {
+            appState.firedAlarms.add(key);
+            triggerChimeSound();
+            toast(`⏰ ${a.label} (${a.time})`, "warning");
+          }
+        });
+
+        if (appState.user) {
+          appState.workspace.tasks.forEach(t => {
+            const key = `${t.id}_${tdy}_${hhmm}`;
+            if (!t.completed && t.date === tdy && t.time === hhmm && !appState.firedAlarms.has(key)) {
+              appState.firedAlarms.add(key);
+              triggerChimeSound();
+              toast(`🔔 ${t.title} (${t.time})`, "warning");
+            }
+          });
+        }
+      }, 1000);
+    }
+
+    function populateCategoryDropdowns() {
+      const cats = appState.workspace.categories;
+      const html = cats.map(c =>
+        `<option value="${c.id}">${appState.lang === "ar" ? c.nameAr : c.nameEn}</option>`
+      ).join("");
+
+      document.getElementById("mCatSelect").innerHTML = html;
+      const allLabel = appState.lang === "ar" ? "كل التصنيفات" : "All Categories";
+      document.getElementById("filterCatSelect").innerHTML = `<option value="all">${allLabel}</option>` + html;
+    }
+
+    function handleCreateCategory(e) {
+      e.preventDefault();
+      appState.workspace.categories.push({
+        id: "cat_" + Date.now(),
+        nameAr: document.getElementById("catArField").value.trim(),
+        nameEn: document.getElementById("catEnField").value.trim(),
+        color: document.getElementById("catColorField").value
+      });
+      e.target.reset();
+      syncWorkspace();
+      toast(appState.lang === "ar" ? "تمت إضافة التصنيف" : "Category added");
+    }
+
+    function removeCategory(id) {
+      if (appState.workspace.categories.length <= 1) return;
+      appState.workspace.categories = appState.workspace.categories.filter(c => c.id !== id);
+      syncWorkspace();
+    }
+
+    function renderCategoriesPane() {
+      document.getElementById("categoriesListBox").innerHTML = appState.workspace.categories.map(c => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="width:14px;height:14px;border-radius:50%;background:${c.color};"></span>
+            <div>
+              <div style="font-weight:700;">${c.nameAr}</div>
+              <div style="font-size:0.79rem;color:var(--text-secondary);">${c.nameEn}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost" onclick="removeCategory('${c.id}')">
+            <i data-lucide="trash-2" style="width:16px;height:16px;color:var(--danger);"></i>
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function renderProfilePane() {
+      if (!appState.user) return;
+      document.getElementById("profNameInput").value = appState.user.name;
+      const prof = appState.workspace.profile || {};
+      document.getElementById("profTrackSelect").value = prof.track || "student";
+      document.getElementById("profFocusDefaultInput").value = prof.defaultFocus || 25;
+      document.getElementById("profGoalInput").value = prof.goal || "";
+    }
+
+    function handleSaveProfilePrefs(e) {
+      e.preventDefault();
+      const newName = document.getElementById("profNameInput").value.trim();
+      const track = document.getElementById("profTrackSelect").value;
+      const defaultFocus = Number(document.getElementById("profFocusDefaultInput").value) || 25;
+      const goal = document.getElementById("profGoalInput").value.trim();
+
+      appState.user.name = newName;
+      localStorage.setItem("miqat_user", JSON.stringify(appState.user));
+
+      appState.workspace.profile = { track, defaultFocus, goal };
+      applyTimerPreset(defaultFocus);
+      syncWorkspace();
+      toast(appState.lang === "ar" ? "تم حفظ تفضيلات حسابك الشخصي" : "Personal preferences saved");
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const oldPassword = document.getElementById("currPassField").value;
+      const newPassword = document.getElementById("newPassField").value;
+
+      try {
+        const res = await fetch(CLOUD_ENDPOINT, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "change_password",
+            phone: appState.user.phone,
+            oldPassword,
+            newPassword
+          })
+        });
+        const data = await res.json();
+        toast(data.message, data.success ? "info" : "danger");
+        if (data.success) e.target.reset();
+      } catch (err) {
+        let users = JSON.parse(localStorage.getItem("miqat_users_db") || "{}");
+        if (users[appState.user.phone]?.password === oldPassword) {
+          users[appState.user.phone].password = newPassword;
+          localStorage.setItem("miqat_users_db", JSON.stringify(users));
+          toast(appState.lang === "ar" ? "تم تحديث كلمة المرور" : "Password updated");
+          e.target.reset();
+        } else {
+          toast(appState.lang === "ar" ? "كلمة المرور الحالية غير صحيحة" : "Current password is incorrect", "danger");
+        }
+      }
+    }
+
+    function openForgotModal() {
+      document.getElementById("forgotModal").classList.add("open");
+    }
+
+    function toast(text, level = "info") {
+      const stack = document.getElementById("toastStack");
+      const el = document.createElement("div");
+      el.className = "toast-msg";
+      if (level === "danger") el.style.borderInlineStartColor = "var(--danger)";
+      if (level === "warning") el.style.borderInlineStartColor = "var(--warning)";
+      el.textContent = text;
+      stack.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+  </script>
+</body>
+</html>
