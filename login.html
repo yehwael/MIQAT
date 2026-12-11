@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="soft-light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ميقات — تسجيل الدخول</title>
+  <link rel="icon" type="image/png" href="./miqat-logo.png" />
+
+  <script>
+    // Pre-paint session guard: prevent any flash if user is already signed in
+    (function() {
+      try {
+        var raw = localStorage.getItem("miqat_session");
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s && s.token && s.user && s.user.userId) {
+            var done = s.user.profileData && s.user.profileData.onboardingCompleted;
+            window.location.replace(done === false ? "onboarding.html" : "index.html");
+            return;
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- KINETIC ORBITAL LOADER -->
+  <div id="kineticLoader" class="kinetic-loader-overlay">
+    <div class="orbital-loader-box">
+      <div class="orbit-ring-outer"></div>
+      <div class="orbit-ring-mid"></div>
+      <div class="orbit-ring-inner"></div>
+      <div class="orbit-clock-hand"></div>
+      <div class="orbit-core-dot"></div>
+    </div>
+    <div class="loader-caption" id="kineticLoaderText">جاري التحقق من البيانات...</div>
+    <div class="loader-progress-track">
+      <div class="loader-progress-fill" id="kineticLoaderProgress"></div>
+    </div>
+  </div>
+
+  <div class="auth-portal">
+    <div class="auth-visual-pane">
+      <div class="auth-orb-1"></div>
+      <div class="auth-orb-2"></div>
+      <svg class="visual-waves" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <path fill="#818CF8" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+      </svg>
+
+      <div style="position:relative; z-index:2;">
+        <a href="login.html" class="miqat-brand-link" style="margin-bottom:1.5rem;">
+          <div class="miqat-logo-badge" style="width:50px; height:50px; border-radius:15px;">
+            <img src="./miqat-logo.png" alt="ميقات" class="miqat-logo-img" />
+          </div>
+          <div>
+            <div class="brand-name" style="font-size:1.45rem; font-weight:800; color:#fff;" data-i18n="appName">ميقات</div>
+          </div>
+        </a>
+
+        <h1 style="font-size: 2.1rem; font-weight: 800; line-height: 1.28;" data-i18n="heroTitle">
+          مساحتك الذكية لإدارة الوقت، الدراسة، والحياة اليومية.
+        </h1>
+        <p style="margin-top: 0.75rem; color: #CBD5E1; font-size: 0.96rem; max-width: 460px;" data-i18n="heroSub">
+          نظّم يومك، دراستك، وأعمالك في مكان واحد مريح للعين، مع تقويم تفاعلي ومؤقت تركيز واستيراد ذكي للمواعيد.
+        </p>
+
+        <div class="visual-feature-stack">
+          <div class="visual-glass-card">
+            <div style="font-weight:700; display:flex; align-items:center; gap:9px;">
+              <i data-lucide="sparkles" style="width:18px;height:18px;color:#818CF8;"></i>
+              <span data-i18n="feat1Title">تجربة مخصصة لكل فئة</span>
+            </div>
+            <p style="font-size:0.84rem; color:#CBD5E1; margin-top:3px;" data-i18n="feat1Desc">
+              سواء كنت طالب مدرسة أو جامعة أو موظفاً أو تنظم يومك، يتكيف ميقات مع احتياجاتك فوراً.
+            </p>
+          </div>
+          <div class="visual-glass-card">
+            <div style="font-weight:700; display:flex; align-items:center; gap:9px;">
+              <i data-lucide="timer" style="width:18px;height:18px;color:#34D399;"></i>
+              <span data-i18n="feat2Title">استيراد ذكي للمواعيد ومؤقت تركيز</span>
+            </div>
+            <p style="font-size:0.84rem; color:#CBD5E1; margin-top:3px;" data-i18n="feat2Desc">
+              الصق رسالة أو جدول امتحانات ليقوم النظام بترتيبه تلقائياً مع تنبيهات صوتية دقيقة.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div style="position:relative; z-index:2; font-size:0.8rem; color:#94A3B8; display:flex; justify-content:space-between;">
+        <span>ميقات</span>
+        <span>v5.0</span>
+      </div>
+    </div>
+
+    <div class="auth-form-pane">
+      <div class="auth-card">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:1.15rem;">
+          <a href="login.html" class="miqat-brand-link" style="padding:0;">
+            <div class="miqat-logo-badge">
+              <img src="./miqat-logo.png" alt="ميقات" class="miqat-logo-img" />
+            </div>
+          </a>
+          <div>
+            <h2 class="brand-name" style="font-size:1.3rem; font-weight:800;" data-i18n="appName">ميقات</h2>
+            <p style="font-size:0.81rem; color:var(--text-secondary);" data-i18n="authSub">سجّل دخولك للوصول إلى مساحتك</p>
+          </div>
+        </div>
+
+        <div class="auth-segmented" id="authSegmentedBar">
+          <div class="auth-seg-pill"></div>
+          <button type="button" class="auth-seg-btn active" id="tabLogin" onclick="switchAuthMode('login')" data-i18n="loginTab">تسجيل الدخول</button>
+          <button type="button" class="auth-seg-btn" id="tabRegister" onclick="switchAuthMode('register')" data-i18n="registerTab">إنشاء حساب</button>
+        </div>
+
+        <div class="auth-forms-viewport" id="authFormsViewport">
+          <div class="auth-forms-track" id="authFormsTrack">
+            <div class="auth-form-slide" id="slideLogin">
+              <form onsubmit="handleAuthSubmit(event, 'login')">
+                <div class="form-group">
+                  <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="phone" class="field-icon"></i>
+                    <input type="tel" id="loginPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="lock" class="field-icon"></i>
+                    <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required />
+                  </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; margin-bottom:1rem;">
+                  <button type="button" style="font-size:0.81rem; color:var(--accent-text); font-weight:600;" onclick="document.getElementById('forgotModal').classList.add('open')" data-i18n="forgotPass">
+                    نسيت كلمة المرور؟
+                  </button>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                  <i data-lucide="arrow-left" style="width:17px;height:17px;"></i>
+                  <span data-i18n="loginBtn">دخول إلى ميقات</span>
+                </button>
+              </form>
+            </div>
+
+            <div class="auth-form-slide inactive-slide" id="slideRegister">
+              <form onsubmit="handleAuthSubmit(event, 'register')">
+                <div class="form-group">
+                  <label class="form-label" data-i18n="nameLabel">الاسم الكامل</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="user" class="field-icon"></i>
+                    <input type="text" id="regName" class="form-control" placeholder="مثال: أحمد محمود" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="phone" class="field-icon"></i>
+                    <input type="tel" id="regPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1rem;">
+                  <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="lock" class="field-icon"></i>
+                    <input type="password" id="regPassword" class="form-control" placeholder="••••••••" minlength="6" required />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                  <i data-lucide="user-plus" style="width:17px;height:17px;"></i>
+                  <span data-i18n="registerBtn">إنشاء حسابي والمتابعة</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="support-strip">
+          <span data-i18n="needHelp">تحتاج مساعدة في الدخول؟</span>
+          <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
+            <i data-lucide="headphones" style="width:14px;height:14px;"></i>
+            <span data-i18n="contactSupport">الدعم الفني</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORGOT PASSWORD MODAL -->
+  <div id="forgotModal" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width:410px; text-align:center;">
+      <div style="width:52px;height:52px;border-radius:14px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;margin:0 auto 1rem;">
+        <i data-lucide="headphones" style="width:25px;height:25px;"></i>
+      </div>
+      <h3 style="font-size:1.2rem; font-weight:800;" data-i18n="forgotTitle">استعادة كلمة المرور</h3>
+      <p style="font-size:0.88rem; color:var(--text-secondary); margin:0.7rem 0 1.25rem;" data-i18n="forgotDesc">
+        لحماية خصوصية حسابك، يمكنك طلب إعادة تعيين كلمة المرور مباشرة عبر فريق الدعم.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:0.6rem;">
+        <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9%20%D9%81%D9%8A%20%D8%A7%D8%B3%D8%AA%D8%B9%D8%A7%D8%AF%D8%A9%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D9%88%D8%B1%20%D9%81%D9%8A%20%D9%85%D9%8A%D9%82%D8%A7%D8%AA" target="_blank" class="btn btn-primary btn-full">
+          <i data-lucide="message-circle" style="width:17px;height:17px;"></i>
+          <span data-i18n="whatsappSupportBtn">مراسلة الدعم عبر واتساب</span>
+        </a>
+        <button type="button" class="btn btn-ghost btn-full" onclick="document.getElementById('forgotModal').classList.remove('open')" data-i18n="closeBtn">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script src="./core.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const theme = getPreferredTheme();
+      const lang = getPreferredLang();
+      applyTheme(theme);
+      applyAccentColor(getPreferredAccent(), theme);
+      applyLanguage(lang);
+      updateAuthViewportHeight("login");
+      attachGlobalButtonRipples();
+      lucide.createIcons();
+    });
+
+    function updateAuthViewportHeight(mode) {
+      const viewport = document.getElementById("authFormsViewport");
+      const activeSlide = document.getElementById(mode === "login" ? "slideLogin" : "slideRegister");
+      if (viewport && activeSlide) {
+        viewport.style.height = activeSlide.offsetHeight + "px";
+      }
+    }
+
+    function switchAuthMode(mode) {
+      const isReg = mode === "register";
+      document.getElementById("tabLogin").classList.toggle("active", !isReg);
+      document.getElementById("tabRegister").classList.toggle("active", isReg);
+      document.getElementById("authSegmentedBar").classList.toggle("is-register", isReg);
+      document.getElementById("authFormsTrack").classList.toggle("show-register", isReg);
+      document.getElementById("slideLogin").classList.toggle("inactive-slide", isReg);
+      document.getElementById("slideRegister").classList.toggle("inactive-slide", !isReg);
+      updateAuthViewportHeight(mode);
+    }
+
+    async function handleAuthSubmit(e, mode) {
+      e.preventDefault();
+      const phone = document.getElementById(mode === "login" ? "loginPhone" : "regPhone").value.trim();
+      const password = document.getElementById(mode === "login" ? "loginPassword" : "regPassword").value;
+      const name = mode === "register" ? document.getElementById("regName").value.trim() : "";
+
+      if (!phone || !password) return;
+
+      showKineticLoader(
+        mode === "login" ? "جاري التحقق من بيانات الدخول..." : "جاري إنشاء حسابك الجديد...",
+        mode === "login" ? "Verifying credentials..." : "Creating your account...",
+        45
+      );
+
+      try {
+        const action = mode === "login" ? "auth_verify" : "register";
+        const data = await cloudPost({ action, phone, password, name });
+
+        if (!data.success) {
+          toast(data.message || "بيانات الدخول غير صحيحة", "danger");
+          hideKineticLoader();
+          return;
+        }
+
+        showKineticLoader("تم التأكيد! جاري فتح مساحتك...", "Verified! Redirecting...", 95);
+        saveSession(data.token, data.user);
+
+        if (data.workspace) {
+          localStorage.setItem("miqat_ws_" + data.user.userId, JSON.stringify(data.workspace));
+        }
+
+        if (mode === "register" || data.user.profileData?.onboardingCompleted === false) {
+          window.location.replace("onboarding.html");
+        } else {
+          window.location.replace("index.html");
+        }
+      } catch (err) {
+        toast("تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى", "danger");
+        hideKineticLoader();
+      }
+    }
+  </script>
+</body>
+</html>

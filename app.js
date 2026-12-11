@@ -1,0 +1,1948 @@
+let appState = {
+  lang: getPreferredLang(),
+  theme: getPreferredTheme(),
+  accent: getPreferredAccent(),
+  token: null,
+  user: null,
+  supervisingUser: null,
+  adminUsersCache: [],
+  inspectedClient: null,
+  workspace: {
+    profile: {
+      uiPrefs: {
+        agendaLayout: "grid",
+        sectionOrder: ["kpi", "agenda", "focus", "categories"],
+        hiddenSections: [],
+        hiddenKpis: []
+      }
+    },
+    categories: [],
+    tasks: [],
+    focusLogs: [],
+    activityLogs: []
+  },
+  agendaFilter: "all",
+  calYear: new Date().getFullYear(),
+  calMonth: new Date().getMonth(),
+  alarms: JSON.parse(localStorage.getItem("miqat_alarms") || "[]"),
+  firedAlarms: new Set(),
+  extractedAiTasks: [],
+  isBackgroundSyncing: false
+};
+
+let timerObj = {
+  mode: "pomodoro",
+  running: false,
+  remainingSec: 25 * 60,
+  initialSec: 25 * 60,
+  elapsedSec: 0,
+  handle: null
+};
+
+let tourState = {
+  active: false,
+  index: 0,
+  steps: []
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  const sess = getSession();
+  if (!sess) {
+    window.location.replace("login.html");
+    return;
+  }
+
+  appState.token = sess.token;
+  appState.user = sess.user;
+
+  applyTheme(appState.theme);
+  applyAccentColor(appState.accent, appState.theme);
+  applyLanguage(appState.lang);
+  attachGlobalButtonRipples();
+
+  loadWorkspaceFromCache(appState.user.userId);
+  initWorkspaceView();
+  silentCloudPull(false);
+  startClockLoop();
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("tour") === "1") {
+    history.replaceState({}, "", "index.html");
+    setTimeout(startGuidedTour, 550);
+  }
+});
+
+function reloadToHome(e) {
+  if (e) e.preventDefault();
+  window.location.href = "index.html";
+}
+
+function setStatusDot(state) {
+  ["statusDotLive", "mobileStatusDot"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove("syncing", "offline");
+    if (state === "syncing") el.classList.add("syncing");
+    if (state === "offline") el.classList.add("offline");
+  });
+}
+
+function normalizeWorkspace(ws) {
+  const base = ws || { profile: {}, categories: [], tasks: [], focusLogs: [], activityLogs: [] };
+  if (!base.profile) base.profile = {};
+  if (!Array.isArray(base.profile.customTypes)) base.profile.customTypes = [];
+  if (!base.profile.uiPrefs) {
+    base.profile.uiPrefs = {
+      agendaLayout: "grid",
+      sectionOrder: ["greeting", "kpi", "agenda", "focus", "categories"],
+      kpiOrder: ["today", "important", "completion", "focusMins"],
+      hiddenSections: [],
+      hiddenKpis: []
+    };
+  }
+  if (!Array.isArray(base.profile.uiPrefs.sectionOrder)) {
+    base.profile.uiPrefs.sectionOrder = ["greeting", "kpi", "agenda", "focus", "categories"];
+  } else if (!base.profile.uiPrefs.sectionOrder.includes("greeting")) {
+    base.profile.uiPrefs.sectionOrder.unshift("greeting");
+  }
+  if (!Array.isArray(base.profile.uiPrefs.kpiOrder)) {
+    base.profile.uiPrefs.kpiOrder = ["today", "important", "completion", "focusMins"];
+  }
+  if (!Array.isArray(base.profile.uiPrefs.hiddenSections)) base.profile.uiPrefs.hiddenSections = [];
+  if (!Array.isArray(base.profile.uiPrefs.hiddenKpis)) base.profile.uiPrefs.hiddenKpis = [];
+  if (!base.profile.uiPrefs.agendaLayout) base.profile.uiPrefs.agendaLayout = "grid";
+
+  if (!Array.isArray(base.categories) || !base.categories.length) {
+    base.categories = [
+      { id: "cat_daily", nameAr: "المهام اليومية", nameEn: "Daily Tasks", color: "#4F46E5" },
+      { id: "cat_work", nameAr: "العمل والمشاريع", nameEn: "Work & Projects", color: "#0D9488" },
+      { id: "cat_personal", nameAr: "شخصي وصحة", nameEn: "Personal & Health", color: "#D97706" }
+    ];
+  }
+  if (!Array.isArray(base.tasks)) base.tasks = [];
+  if (!Array.isArray(base.focusLogs)) base.focusLogs = [];
+  if (!Array.isArray(base.activityLogs)) base.activityLogs = [];
+  return base;
+}
+
+function loadWorkspaceFromCache(userId) {
+  const raw = localStorage.getItem("miqat_ws_" + userId);
+  if (raw) {
+    try {
+      appState.workspace = normalizeWorkspace(JSON.parse(raw));
+      return true;
+    } catch (e) {}
+  }
+  appState.workspace = normalizeWorkspace(null);
+  return false;
+}
+
+function saveWorkspaceToCache(userId, ws) {
+  localStorage.setItem("miqat_ws_" + userId, JSON.stringify(ws));
+}
+
+function initWorkspaceView() {
+  const adminBtn = document.getElementById("navAdminBtn");
+  if (adminBtn) {
+    const isAdmin = appState.user && appState.user.role === "admin" && !appState.supervisingUser;
+    adminBtn.style.display = isAdmin ? "flex" : "none";
+  }
+
+  const defMins = Number(appState.workspace.profile?.defaultFocus) || 25;
+  applyTimerPreset(defMins);
+  renderAll();
+}
+
+function logActivity(action, details) {
+  if (!appState.workspace.activityLogs) appState.workspace.activityLogs = [];
+  appState.workspace.activityLogs.unshift({
+    id: "act_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+    timestamp: new Date().toISOString(),
+    action,
+    details
+  });
+  if (appState.workspace.activityLogs.length > 200) {
+    appState.workspace.activityLogs = appState.workspace.activityLogs.slice(0, 200);
+  }
+}
+
+async function syncWorkspace() {
+  if (!appState.user || !appState.token) return;
+  saveWorkspaceToCache(appState.user.userId, appState.workspace);
+  renderAll();
+  setStatusDot("syncing");
+
+  if (appState.supervisingUser) {
+    try {
+      const res = await cloudPost({
+        action: "admin_update_user_workspace",
+        adminUserId: appState.supervisingUser.adminUserBackup.userId,
+        token: appState.token,
+        targetUserId: appState.user.userId,
+        workspace: appState.workspace,
+        alarms: appState.alarms,
+        note: "تعديل مباشر من المشرف"
+      });
+      setStatusDot(res.success ? "ok" : "offline");
+    } catch (e) {
+      setStatusDot("offline");
+    }
+    return;
+  }
+
+  try {
+    const res = await cloudPost({
+      action: "sync_push",
+      userId: appState.user.userId,
+      token: appState.token,
+      workspace: appState.workspace,
+      alarms: appState.alarms
+    });
+    setStatusDot(res.success ? "ok" : "offline");
+  } catch (e) {
+    setStatusDot("offline");
+  }
+}
+
+async function silentCloudPull(logLogin = false) {
+  if (!appState.user || !appState.token) return;
+  appState.isBackgroundSyncing = true;
+  setStatusDot("syncing");
+  try {
+    const data = await cloudPost({
+      action: "sync_pull",
+      userId: appState.user.userId,
+      token: appState.token,
+      logLogin
+    });
+    if (data.success && data.workspace) {
+      appState.workspace = normalizeWorkspace(data.workspace);
+      if (data.user) {
+        appState.user = data.user;
+        saveSession(appState.token, data.user);
+      }
+      if (Array.isArray(data.alarms)) {
+        appState.alarms = data.alarms;
+        localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+      }
+
+      const prof = appState.workspace.profile;
+      if (prof.theme && prof.theme !== appState.theme) {
+        appState.theme = prof.theme;
+        localStorage.setItem("miqat_theme", prof.theme);
+        applyTheme(prof.theme);
+      }
+      if (prof.accent && prof.accent !== appState.accent) {
+        appState.accent = prof.accent;
+        localStorage.setItem("miqat_accent", prof.accent);
+        applyAccentColor(prof.accent, appState.theme);
+      }
+      if (prof.lang && prof.lang !== appState.lang) {
+        appState.lang = prof.lang;
+        localStorage.setItem("miqat_lang", prof.lang);
+        applyLanguage(prof.lang);
+      }
+
+      saveWorkspaceToCache(appState.user.userId, appState.workspace);
+      appState.isBackgroundSyncing = false;
+      renderAll();
+      setStatusDot("ok");
+    } else {
+      if (data.message && data.message.includes("جلسة")) {
+        clearSession();
+        window.location.replace("login.html");
+        return;
+      }
+      appState.isBackgroundSyncing = false;
+      setStatusDot("offline");
+    }
+  } catch (e) {
+    appState.isBackgroundSyncing = false;
+    setStatusDot("offline");
+  }
+}
+
+function logoutUser() {
+  clearSession();
+  window.location.replace("login.html");
+}
+
+function switchView(viewId) {
+  document.querySelectorAll(".view-pane").forEach(v => v.classList.remove("active"));
+  const pane = document.getElementById("view-" + viewId);
+  if (pane) pane.classList.add("active");
+
+  document.querySelectorAll(".nav-link, .bottom-nav-btn").forEach(n => {
+    n.classList.toggle("active", n.getAttribute("data-view") === viewId);
+  });
+
+  const titleKeys = {
+    dashboard: "navDashboard",
+    calendar: "navCalendar",
+    tasks: "navTasks",
+    focus: "navFocus",
+    categories: "navCategories",
+    profile: "navProfile",
+    admin: "navAdmin"
+  };
+  const titleEl = document.getElementById("activeViewTitle");
+  if (titleEl && DICT[appState.lang][titleKeys[viewId]]) {
+    titleEl.textContent = DICT[appState.lang][titleKeys[viewId]];
+  }
+  toggleDrawer(false);
+  if (viewId === "dashboard") renderDashboardPane();
+  else if (viewId === "calendar") renderCalendarPane();
+  else if (viewId === "tasks") renderTasksPane();
+  else if (viewId === "focus") renderFocusPane();
+  else if (viewId === "categories") renderCategoriesPane();
+  else if (viewId === "profile") renderProfilePane();
+  else if (viewId === "admin") loadAdminUsersList();
+  lucide.createIcons();
+}
+
+function toggleDrawer(open) {
+  document.getElementById("sidebarPanel").classList.toggle("drawer-open", open);
+  document.getElementById("mobileDrawerOverlay").classList.toggle("drawer-open", open);
+}
+
+function renderAll() {
+  updateSidebarUserDisplay();
+  applyUiCustomization();
+  populateCategoryDropdowns();
+  populateTaskTypeDropdowns();
+  renderDashboardPane();
+  renderCalendarPane();
+  renderTasksPane();
+  renderFocusPane();
+  renderCategoriesPane();
+  renderProfilePane();
+  lucide.createIcons();
+}
+
+function updateSidebarUserDisplay() {
+  if (!appState.user) return;
+  document.getElementById("sidebarUserName").textContent = appState.user.name;
+  document.getElementById("sidebarUserPhone").textContent = appState.user.phone || "";
+  document.getElementById("avatarInitial").textContent = (appState.user.name || "م").charAt(0).toUpperCase();
+}
+
+// ==========================================
+// LIVE VISUAL LAYOUT EDITOR (DIRECT ON DASHBOARD)
+// ==========================================
+let isEditingLayout = false;
+let layoutBackupSnapshot = null;
+
+function enterLiveLayoutEdit() {
+  isEditingLayout = true;
+  layoutBackupSnapshot = JSON.stringify(appState.workspace.profile.uiPrefs);
+  switchView("dashboard");
+  document.getElementById("view-dashboard").classList.add("dash-edit-mode");
+  applyUiCustomization();
+  initLiveDragAndDrop();
+  lucide.createIcons();
+  toast("اسحب الأقسام أو البطاقات أو استخدم الأسهم لإعادة الترتيب");
+}
+
+function exitLiveLayoutEdit(save) {
+  isEditingLayout = false;
+  document.getElementById("view-dashboard").classList.remove("dash-edit-mode");
+  if (!save && layoutBackupSnapshot) {
+    appState.workspace.profile.uiPrefs = JSON.parse(layoutBackupSnapshot);
+    applyUiCustomization();
+    toast("تم إلغاء التعديلات");
+  } else if (save) {
+    logActivity("UI_CUSTOMIZE", "تحديث تخطيط لوحة القيادة");
+    syncWorkspace();
+    toast("تم حفظ تخطيط الواجهة");
+  }
+  layoutBackupSnapshot = null;
+}
+
+function applyUiCustomization() {
+  const prefs = appState.workspace.profile?.uiPrefs || {};
+  const stack = document.getElementById("dashboardSectionsStack");
+  const order = prefs.sectionOrder || ["greeting", "kpi", "agenda", "focus", "categories"];
+  const kpiOrder = prefs.kpiOrder || ["today", "important", "completion", "focusMins"];
+  const hiddenSec = prefs.hiddenSections || [];
+  const hiddenKpis = prefs.hiddenKpis || [];
+
+  order.forEach(secId => {
+    const el = document.getElementById("dashSec-" + secId);
+    if (el && stack) {
+      stack.appendChild(el);
+      const isHidden = hiddenSec.includes(secId);
+      el.classList.toggle("is-hidden-in-edit", isHidden);
+      el.style.display = (!isEditingLayout && isHidden) ? "none" : "";
+      const visBtn = document.getElementById("visBtn-" + secId);
+      if (visBtn) visBtn.textContent = isHidden ? "إظهار" : "👁";
+    }
+  });
+
+  const kpiRow = document.getElementById("kpiRowContainer");
+  kpiOrder.forEach(k => {
+    const card = document.getElementById("kpiCard-" + k);
+    if (card && kpiRow) {
+      kpiRow.appendChild(card);
+      const isHidden = hiddenKpis.includes(k);
+      card.classList.toggle("is-hidden-in-edit", isHidden);
+      card.style.display = (!isEditingLayout && isHidden) ? "none" : "";
+      const kv = document.getElementById("kpiVis-" + k);
+      if (kv) kv.textContent = isHidden ? "إظهار" : "👁";
+    }
+  });
+
+  const layout = prefs.agendaLayout === "stack" ? "agenda-stack" : "agenda-grid";
+  const agBox = document.getElementById("dashboardAgendaContainer");
+  const tasksBox = document.getElementById("allTasksContainer");
+  if (agBox) agBox.className = layout;
+  if (tasksBox) tasksBox.className = layout;
+
+  const icon = document.getElementById("agendaLayoutIcon");
+  if (icon) icon.setAttribute("data-lucide", prefs.agendaLayout === "stack" ? "layout-grid" : "list");
+
+  const gridBtn = document.getElementById("setLayoutGridBtn");
+  const stackBtn = document.getElementById("setLayoutStackBtn");
+  if (gridBtn && stackBtn) {
+    gridBtn.className = prefs.agendaLayout !== "stack" ? "btn btn-primary" : "btn btn-secondary";
+    stackBtn.className = prefs.agendaLayout === "stack" ? "btn btn-primary" : "btn btn-secondary";
+  }
+}
+
+function toggleAgendaLayout() {
+  const prefs = appState.workspace.profile.uiPrefs;
+  prefs.agendaLayout = prefs.agendaLayout === "stack" ? "grid" : "stack";
+  applyUiCustomization();
+  if (!isEditingLayout) syncWorkspace();
+}
+
+function setUiLayout(mode) {
+  appState.workspace.profile.uiPrefs.agendaLayout = mode;
+  applyUiCustomization();
+  syncWorkspace();
+}
+
+function toggleSectionVisibility(secId) {
+  const hidden = appState.workspace.profile.uiPrefs.hiddenSections;
+  const idx = hidden.indexOf(secId);
+  if (idx > -1) hidden.splice(idx, 1);
+  else hidden.push(secId);
+  applyUiCustomization();
+  if (!isEditingLayout) syncWorkspace();
+}
+
+function moveSection(secId, delta) {
+  const order = appState.workspace.profile.uiPrefs.sectionOrder;
+  const idx = order.indexOf(secId);
+  const target = idx + delta;
+  if (idx === -1 || target < 0 || target >= order.length) return;
+  [order[idx], order[target]] = [order[target], order[idx]];
+  applyUiCustomization();
+  if (!isEditingLayout) syncWorkspace();
+}
+
+function moveKpi(kpiId, delta) {
+  const order = appState.workspace.profile.uiPrefs.kpiOrder;
+  const idx = order.indexOf(kpiId);
+  const target = idx + delta;
+  if (idx === -1 || target < 0 || target >= order.length) return;
+  [order[idx], order[target]] = [order[target], order[idx]];
+  applyUiCustomization();
+  if (!isEditingLayout) syncWorkspace();
+}
+
+function toggleKpiVisibility(kpiId) {
+  const hidden = appState.workspace.profile.uiPrefs.hiddenKpis;
+  const idx = hidden.indexOf(kpiId);
+  if (idx > -1) hidden.splice(idx, 1);
+  else hidden.push(kpiId);
+  applyUiCustomization();
+  if (!isEditingLayout) syncWorkspace();
+}
+
+function resetUiCustomization() {
+  appState.workspace.profile.uiPrefs = {
+    agendaLayout: "grid",
+    sectionOrder: ["greeting", "kpi", "agenda", "focus", "categories"],
+    kpiOrder: ["today", "important", "completion", "focusMins"],
+    hiddenSections: [],
+    hiddenKpis: []
+  };
+  applyUiCustomization();
+  if (!isEditingLayout) syncWorkspace();
+  toast(appState.lang === "ar" ? "تمت استعادة الترتيب الافتراضي" : "Default layout restored");
+}
+
+function initLiveDragAndDrop() {
+  let draggedSec = null;
+  let draggedKpi = null;
+
+  document.querySelectorAll("#dashboardSectionsStack .dash-section-block").forEach(el => {
+    el.ondragstart = (e) => {
+      if (!isEditingLayout) return;
+      if (e.target.closest(".stat-card")) return;
+      draggedSec = el.getAttribute("data-sec");
+      e.dataTransfer.effectAllowed = "move";
+    };
+    el.ondragover = (e) => {
+      if (!isEditingLayout || !draggedSec) return;
+      e.preventDefault();
+    };
+    el.ondrop = (e) => {
+      if (!isEditingLayout || !draggedSec) return;
+      e.preventDefault();
+      const targetSec = el.getAttribute("data-sec");
+      if (!targetSec || targetSec === draggedSec) return;
+      const order = appState.workspace.profile.uiPrefs.sectionOrder;
+      const fromIdx = order.indexOf(draggedSec);
+      const toIdx = order.indexOf(targetSec);
+      if (fromIdx > -1 && toIdx > -1) {
+        order.splice(fromIdx, 1);
+        order.splice(toIdx, 0, draggedSec);
+        applyUiCustomization();
+      }
+      draggedSec = null;
+    };
+  });
+
+  document.querySelectorAll("#kpiRowContainer .stat-card").forEach(card => {
+    card.ondragstart = (e) => {
+      if (!isEditingLayout) return;
+      e.stopPropagation();
+      draggedKpi = card.getAttribute("data-kpi");
+      e.dataTransfer.effectAllowed = "move";
+    };
+    card.ondragover = (e) => {
+      if (!isEditingLayout || !draggedKpi) return;
+      e.preventDefault();
+    };
+    card.ondrop = (e) => {
+      if (!isEditingLayout || !draggedKpi) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const targetKpi = card.getAttribute("data-kpi");
+      if (!targetKpi || targetKpi === draggedKpi) return;
+      const order = appState.workspace.profile.uiPrefs.kpiOrder;
+      const fromIdx = order.indexOf(draggedKpi);
+      const toIdx = order.indexOf(targetKpi);
+      if (fromIdx > -1 && toIdx > -1) {
+        order.splice(fromIdx, 1);
+        order.splice(toIdx, 0, draggedKpi);
+        applyUiCustomization();
+      }
+      draggedKpi = null;
+    };
+  });
+}
+
+// ==========================================
+// DASHBOARD & AGENDA CARDS (SQUARE GRID)
+// ==========================================
+function findCategory(id) {
+  return appState.workspace.categories.find(c => c.id === id) || {
+    nameAr: "عام", nameEn: "General", color: "#64748B"
+  };
+}
+
+function getAllTaskTypes() {
+  const custom = (appState.workspace.profile?.customTypes || []).map(ct => ({
+    id: "custom_" + ct,
+    ar: ct,
+    en: ct,
+    isCustom: true
+  }));
+  return [...BUILTIN_TASK_TYPES, ...custom];
+}
+
+function getTaskTypeLabel(t) {
+  if (t.typeLabel) return t.typeLabel;
+  const found = getAllTaskTypes().find(x => x.id === t.type);
+  if (found) return appState.lang === "ar" ? found.ar : found.en;
+  return t.type || (appState.lang === "ar" ? "عام" : "General");
+}
+
+function populateTaskTypeDropdowns() {
+  const allTypes = getAllTaskTypes();
+  const mSel = document.getElementById("mTypeSelect");
+  if (mSel) {
+    const prev = mSel.value;
+    mSel.innerHTML = allTypes.map(tp =>
+      `<option value="${tp.id}">${appState.lang === "ar" ? tp.ar : tp.en}</option>`
+    ).join("") + `<option value="other">${appState.lang === "ar" ? "أخرى — كتابة نوع مخصص..." : "Other — Custom type..."}</option>`;
+    if (prev && [...mSel.options].some(o => o.value === prev)) mSel.value = prev;
+  }
+
+  const fSel = document.getElementById("filterTypeSelect");
+  if (fSel) {
+    const prevF = fSel.value || "all";
+    const allOpt = `<option value="all">${appState.lang === "ar" ? "كل الأنواع" : "All Types"}</option>`;
+    fSel.innerHTML = allOpt + allTypes.map(tp =>
+      `<option value="${tp.id}">${appState.lang === "ar" ? tp.ar : tp.en}</option>`
+    ).join("");
+    fSel.value = [...fSel.options].some(o => o.value === prevF) ? prevF : "all";
+  }
+}
+
+function setAgendaFilter(f) {
+  appState.agendaFilter = f;
+  ["All", "Today", "Tomorrow", "Week"].forEach(name => {
+    const btn = document.getElementById("btnAg" + name);
+    if (btn) btn.className = f === name.toLowerCase() ? "btn btn-secondary" : "btn btn-ghost";
+  });
+  renderDashboardPane();
+  lucide.createIcons();
+}
+
+function renderDashboardPane() {
+  const tasks = appState.workspace.tasks;
+  const tdy = todayISO();
+  const tmr = tomorrowISO();
+  const wkEndObj = new Date();
+  wkEndObj.setDate(wkEndObj.getDate() + 7);
+  const wkEnd = toLocalISO(wkEndObj);
+
+  const todayList = tasks.filter(t => t.date === tdy);
+  const todayDone = todayList.filter(t => t.completed).length;
+  const tmrList = tasks.filter(t => t.date === tmr);
+  const impList = tasks.filter(t => (t.priority === "urgent" || t.type === "quiz" || t.type === "exam") && !t.completed);
+  const doneCount = tasks.filter(t => t.completed).length;
+  const totalFocus = appState.workspace.focusLogs.reduce((s, x) => s + (x.minutes || 0), 0);
+
+  // Greeting strip & daily progress
+  const greetTitle = document.getElementById("dashGreetingTitle");
+  const greetGoal = document.getElementById("dashGreetingGoal");
+  const progTxt = document.getElementById("dashTodayProgressText");
+  const progBar = document.getElementById("dashTodayProgressBar");
+  if (greetTitle && appState.user) {
+    const hr = new Date().getHours();
+    const hello = appState.lang === "ar"
+      ? (hr < 12 ? "صباح الخير" : hr < 18 ? "مساء الخير" : "مساء النور")
+      : (hr < 12 ? "Good Morning" : hr < 18 ? "Good Afternoon" : "Good Evening");
+    greetTitle.textContent = `${hello}، ${appState.user.name}`;
+  }
+  if (greetGoal) {
+    const goal = appState.workspace.profile?.goal;
+    greetGoal.textContent = goal || (appState.lang === "ar" ? "نظّم يومك وابدأ بمهامك الأهم" : "Organize your day and focus on what matters");
+  }
+  if (progTxt && progBar) {
+    const tPct = todayList.length ? Math.round((todayDone / todayList.length) * 100) : 0;
+    progTxt.textContent = `${todayDone} / ${todayList.length}`;
+    progBar.style.width = tPct + "%";
+  }
+
+  document.getElementById("kpiTodayCount").textContent = todayList.length;
+  document.getElementById("kpiTomorrowHint").textContent =
+    appState.lang === "ar" ? `غداً: ${tmrList.length} مواعيد` : `Tomorrow: ${tmrList.length} items`;
+  document.getElementById("kpiQuizCount").textContent = impList.length;
+
+  const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+  document.getElementById("kpiDonePercent").textContent = pct + "%";
+  document.getElementById("kpiDoneRatio").textContent =
+    appState.lang === "ar" ? `${doneCount} من ${tasks.length} مكتمل` : `${doneCount} of ${tasks.length} done`;
+  document.getElementById("kpiFocusMins").textContent = totalFocus + "m";
+
+  document.getElementById("navTodayBadge").textContent = todayList.length;
+  document.getElementById("navPendingBadge").textContent = tasks.filter(t => !t.completed).length;
+
+  let list = [...tasks].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  if (appState.agendaFilter === "today") list = list.filter(t => t.date === tdy);
+  if (appState.agendaFilter === "tomorrow") list = list.filter(t => t.date === tmr);
+  if (appState.agendaFilter === "week") list = list.filter(t => t.date >= tdy && t.date <= wkEnd);
+
+  const container = document.getElementById("dashboardAgendaContainer");
+  if (appState.isBackgroundSyncing && !list.length) {
+    container.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line"></div>`;
+  } else {
+    container.innerHTML = list.length
+      ? list.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
+      : `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">${
+          appState.lang === "ar" ? "لا توجد مواعيد في هذا النطاق — اضغط «إضافة موعد» للبدء" : "No scheduled items here"
+        }</div>`;
+  }
+
+  const barsEl = document.getElementById("dashCategoryBars");
+  barsEl.innerHTML = appState.workspace.categories.map(c => {
+    const cnt = tasks.filter(t => t.categoryId === c.id).length;
+    const barPct = tasks.length ? Math.round((cnt / tasks.length) * 100) : 0;
+    const title = appState.lang === "ar" ? c.nameAr : c.nameEn;
+    return `
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:0.83rem;font-weight:600;margin-bottom:4px;">
+          <span>${escapeHtml(title)}</span>
+          <span class="mono">${cnt} (${barPct}%)</span>
+        </div>
+        <div style="height:7px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
+          <div style="width:${barPct}%;height:100%;background:${c.color};border-radius:99px;transition:width 0.6s var(--spring-ease);"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function buildAgendaCardHTML(t, idx = 0) {
+  const cat = findCategory(t.categoryId);
+  const catLabel = appState.lang === "ar" ? cat.nameAr : cat.nameEn;
+  const cardColor = t.color || cat.color;
+  const tdy = todayISO();
+  const tmr = tomorrowISO();
+
+  let dateDisplay = t.date;
+  if (t.date === tdy) dateDisplay = (appState.lang === "ar" ? "اليوم • " : "Today • ") + t.date;
+  else if (t.date === tmr) dateDisplay = (appState.lang === "ar" ? "غداً • " : "Tomorrow • ") + t.date;
+
+  const isOverdue = !t.completed && t.date < tdy;
+  const prioMap = {
+    urgent: { label: appState.lang === "ar" ? "عاجل" : "Urgent", bg: "var(--danger-soft)", col: "var(--danger)" },
+    high: { label: appState.lang === "ar" ? "مرتفعة" : "High", bg: "var(--warning-soft)", col: "var(--warning)" }
+  };
+  const prioBadge = prioMap[t.priority];
+
+  const typeLabel = getTaskTypeLabel(t);
+  const delay = Math.min(idx * 0.04, 0.3);
+
+  return `
+    <div class="agenda-card cascade-item ${t.completed ? "is-done" : ""}" id="task_row_${t.id}" style="border-top-color:${cardColor}; border-inline-start-color:${cardColor}; animation-delay:${delay}s;">
+      <div style="display:flex; gap:10px; align-items:flex-start; flex:1; min-width:0;">
+        <button type="button" class="check-circle ${t.completed ? "checked" : ""}" onclick="toggleTaskDone(event, '${t.id}')" aria-label="إتمام">
+          ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
+        </button>
+        <div style="min-width:0; flex:1;">
+          <div class="agenda-name" style="font-weight:700; font-size:0.95rem; word-break:break-word;">${escapeHtml(t.title)}</div>
+          ${t.notes ? `<div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(t.notes)}</div>` : ""}
+        </div>
+      </div>
+
+      <div>
+        <div class="agenda-tags" style="margin-bottom:0.65rem;">
+          <span class="chip" style="background:${cardColor}22;color:${cardColor};">${escapeHtml(catLabel)}</span>
+          <span class="chip" style="background:var(--bg-subtle);">${escapeHtml(typeLabel)}</span>
+          ${prioBadge ? `<span class="chip" style="background:${prioBadge.bg};color:${prioBadge.col};">${prioBadge.label}</span>` : ""}
+          ${isOverdue ? `<span class="chip" style="background:var(--danger-soft);color:var(--danger);">متأخر</span>` : ""}
+          <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
+            <i data-lucide="calendar" style="width:12px;height:12px;"></i> ${dateDisplay}
+          </span>
+          <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
+            <i data-lucide="${t.alertEnabled === false ? "bell-off" : "bell"}" style="width:12px;height:12px;color:${t.alertEnabled === false ? "var(--text-muted)" : "var(--warning)"};"></i> ${format12Hour(t.time, appState.lang)}
+          </span>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:4px; border-top:1px solid var(--border-subtle); padding-top:0.5rem;">
+          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" onclick="focusTaskNow('${t.id}')" title="بدء التركيز">
+            <i data-lucide="play" style="width:15px;height:15px;color:var(--success);"></i>
+          </button>
+          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" onclick="openTaskModal('${t.id}')" title="تعديل">
+            <i data-lucide="edit-3" style="width:15px;height:15px;"></i>
+          </button>
+          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" onclick="removeTask('${t.id}')" title="حذف">
+            <i data-lucide="trash-2" style="width:15px;height:15px;color:var(--danger);"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// CALENDAR & TASKS PANE
+// ==========================================
+function stepCalendarMonth(delta) {
+  appState.calMonth += delta;
+  if (appState.calMonth > 11) { appState.calMonth = 0; appState.calYear++; }
+  if (appState.calMonth < 0) { appState.calMonth = 11; appState.calYear--; }
+  renderCalendarPane();
+  lucide.createIcons();
+}
+
+function jumpCalendarToday() {
+  const now = new Date();
+  appState.calYear = now.getFullYear();
+  appState.calMonth = now.getMonth();
+  renderCalendarPane();
+  lucide.createIcons();
+}
+
+function renderCalendarPane() {
+  const mAr = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  const mEn = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const dAr = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+  const dEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  document.getElementById("calMonthHeading").textContent =
+    `${appState.lang === "ar" ? mAr[appState.calMonth] : mEn[appState.calMonth]} ${appState.calYear}`;
+
+  const headHtml = (appState.lang === "ar" ? dAr : dEn).map(d => `<div class="cal-head-cell">${d}</div>`).join("");
+  const firstDay = new Date(appState.calYear, appState.calMonth, 1).getDay();
+  const totalDays = new Date(appState.calYear, appState.calMonth + 1, 0).getDate();
+  const tdy = todayISO();
+
+  let cellsHtml = "";
+  for (let i = 0; i < firstDay; i++) cellsHtml += `<div class="cal-day-box muted"></div>`;
+
+  for (let d = 1; d <= totalDays; d++) {
+    const mm = String(appState.calMonth + 1).padStart(2, "0");
+    const dd = String(d).padStart(2, "0");
+    const iso = `${appState.calYear}-${mm}-${dd}`;
+    const events = appState.workspace.tasks.filter(t => t.date === iso);
+
+    const pills = events.map(ev => {
+      const cat = findCategory(ev.categoryId);
+      const col = ev.color || cat.color;
+      return `<div class="cal-pill" style="background:${col};" title="${ev.time} ${escapeHtml(ev.title)}">${ev.time} ${escapeHtml(ev.title)}</div>`;
+    }).join("");
+
+    cellsHtml += `
+      <div class="cal-day-box ${iso === tdy ? "is-today" : ""}" onclick="openTaskModalOnDate('${iso}')">
+        <div class="cal-num mono">${d}</div>
+        ${pills}
+      </div>
+    `;
+  }
+
+  document.getElementById("calendarMatrix").innerHTML = headHtml + cellsHtml;
+}
+
+function renderTasksPane() {
+  const q = document.getElementById("searchTaskInput").value.toLowerCase();
+  const cat = document.getElementById("filterCatSelect").value;
+  const typ = document.getElementById("filterTypeSelect").value;
+
+  const items = appState.workspace.tasks
+    .filter(t => {
+      const matchText = t.title.toLowerCase().includes(q) || (t.notes || "").toLowerCase().includes(q);
+      const matchCat = cat === "all" || t.categoryId === cat;
+      const matchType = typ === "all" || t.type === typ || ("custom_" + (t.typeLabel || "")) === typ;
+      return matchText && matchCat && matchType;
+    })
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+  document.getElementById("allTasksContainer").innerHTML = items.length
+    ? items.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
+    : `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">${
+        appState.lang === "ar" ? "لا توجد عناصر مطابقة" : "No matching items"
+      }</div>`;
+  lucide.createIcons();
+}
+
+// ==========================================
+// ADD / EDIT EVENT MODAL (2-CHOICE + SMART AI)
+// ==========================================
+function renderColorSwatches() {
+  const taskRow = document.getElementById("taskColorSwatches");
+  if (taskRow) {
+    const selected = document.getElementById("mTaskColorInput")?.value || "";
+    const isCustomTask = selected && !SWATCH_COLORS.some(c => c.toLowerCase() === selected.toLowerCase());
+    taskRow.innerHTML = `
+      <button type="button" class="quick-pill ${!selected ? "active" : ""}" onclick="selectTaskColor('')">لون التصنيف</button>
+    ` + SWATCH_COLORS.map(c => `
+      <button type="button" class="color-swatch ${selected.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" onclick="selectTaskColor('${c}')"></button>
+    `).join("") + `
+      <label class="color-swatch ${isCustomTask ? "active" : ""}" title="لون مخصص" style="background:conic-gradient(red, yellow, lime, aqua, blue, magenta, red); display:grid; place-items:center; overflow:hidden; position:relative;">
+        <span style="width:12px;height:12px;border-radius:50%;background:${isCustomTask ? selected : "#fff"};border:1.5px solid rgba(0,0,0,0.25);pointer-events:none;"></span>
+        <input type="color" value="${selected || "#4F46E5"}" onchange="selectTaskColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
+      </label>
+    `;
+  }
+
+  const catRow = document.getElementById("catSwatchRow");
+  if (catRow) {
+    const cVal = document.getElementById("catColorField")?.value || "#4F46E5";
+    const isCustomCat = !SWATCH_COLORS.some(c => c.toLowerCase() === cVal.toLowerCase());
+    catRow.innerHTML = SWATCH_COLORS.map(c => `
+      <button type="button" class="color-swatch ${cVal.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" onclick="selectCategoryColor('${c}')"></button>
+    `).join("") + `
+      <label class="color-swatch ${isCustomCat ? "active" : ""}" title="لون مخصص" style="background:conic-gradient(red, yellow, lime, aqua, blue, magenta, red); display:grid; place-items:center; overflow:hidden; position:relative;">
+        <span style="width:12px;height:12px;border-radius:50%;background:${isCustomCat ? cVal : "#fff"};border:1.5px solid rgba(0,0,0,0.25);pointer-events:none;"></span>
+        <input type="color" value="${cVal}" onchange="selectCategoryColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
+      </label>
+    `;
+  }
+}
+
+function selectCategoryColor(hex) {
+  document.getElementById("catColorField").value = hex;
+  renderColorSwatches();
+}
+
+function selectTaskColor(hex) {
+  document.getElementById("mTaskColorInput").value = hex;
+  renderColorSwatches();
+}
+
+function showModalChooser() {
+  document.getElementById("modalModeChooser").style.display = "block";
+  document.getElementById("modalManualPane").style.display = "none";
+  document.getElementById("modalAiPane").style.display = "none";
+  lucide.createIcons();
+}
+
+function enterModalMode(mode) {
+  document.getElementById("modalModeChooser").style.display = "none";
+  document.getElementById("modalManualPane").style.display = mode === "manual" ? "block" : "none";
+  document.getElementById("modalAiPane").style.display = mode === "ai" ? "block" : "none";
+  if (mode === "ai") refreshAiPromptTemplate();
+  lucide.createIcons();
+}
+
+function onTaskTypeChange() {
+  const val = document.getElementById("mTypeSelect").value;
+  document.getElementById("customTypeBox").style.display = val === "other" ? "block" : "none";
+}
+
+function setModalQuickDate(daysOffset) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  document.getElementById("mDateInput").value = toLocalISO(d);
+}
+
+function setModalQuickTime(hhmm) {
+  document.getElementById("mTimeInput").value = hhmm;
+  updateFriendlyTimeBadge();
+}
+
+function updateFriendlyTimeBadge() {
+  const val = document.getElementById("mTimeInput").value;
+  const badge = document.getElementById("mTimeFriendlyBadge");
+  if (badge) badge.textContent = format12Hour(val, appState.lang);
+}
+
+function openTaskModal(id = null) {
+  populateCategoryDropdowns();
+  populateTaskTypeDropdowns();
+  document.getElementById("editTaskIdField").value = id || "";
+  document.getElementById("customTypeBox").style.display = "none";
+  document.getElementById("mCustomTypeInput").value = "";
+  document.getElementById("smartAiPreviewWrap").style.display = "none";
+
+  if (id) {
+    const t = appState.workspace.tasks.find(x => x.id === id);
+    if (!t) return;
+    document.getElementById("modalBackToChoiceWrap").style.display = "none";
+    document.getElementById("taskModalHeading").textContent = "تعديل الموعد";
+    enterModalMode("manual");
+
+    document.getElementById("mTitleInput").value = t.title;
+    document.getElementById("mCatSelect").value = t.categoryId;
+    const mType = document.getElementById("mTypeSelect");
+    if ([...mType.options].some(o => o.value === t.type)) {
+      mType.value = t.type;
+    } else if (t.typeLabel) {
+      mType.value = "other";
+      document.getElementById("customTypeBox").style.display = "block";
+      document.getElementById("mCustomTypeInput").value = t.typeLabel;
+    }
+    document.getElementById("mDateInput").value = t.date;
+    document.getElementById("mTimeInput").value = t.time;
+    document.getElementById("mDurationInput").value = t.duration || 60;
+    document.getElementById("mPrioritySelect").value = t.priority || "high";
+    document.getElementById("mAlertEnabledCheck").checked = t.alertEnabled !== false;
+    document.getElementById("mReminderOffsetSelect").value = String(t.reminderOffset || 0);
+    document.getElementById("mTaskColorInput").value = t.color || "";
+    document.getElementById("mNotesInput").value = t.notes || "";
+  } else {
+    document.getElementById("modalBackToChoiceWrap").style.display = "block";
+    document.getElementById("taskModalHeading").textContent = "إضافة موعد / مهمة";
+    document.getElementById("mTitleInput").value = "";
+    document.getElementById("mDateInput").value = todayISO();
+    document.getElementById("mTimeInput").value = "10:30";
+    document.getElementById("mDurationInput").value = 60;
+    document.getElementById("mPrioritySelect").value = "high";
+    document.getElementById("mAlertEnabledCheck").checked = true;
+    document.getElementById("mReminderOffsetSelect").value = "0";
+    document.getElementById("mTaskColorInput").value = "";
+    document.getElementById("mNotesInput").value = "";
+    showModalChooser();
+  }
+
+  updateFriendlyTimeBadge();
+  renderColorSwatches();
+  document.getElementById("taskModal").classList.add("open");
+}
+
+function openTaskModalOnDate(iso) {
+  openTaskModal(null);
+  enterModalMode("manual");
+  document.getElementById("mDateInput").value = iso;
+}
+
+function closeTaskModal() {
+  document.getElementById("taskModal").classList.remove("open");
+}
+
+function handleSaveTask(e) {
+  e.preventDefault();
+  const id = document.getElementById("editTaskIdField").value;
+  let typeVal = document.getElementById("mTypeSelect").value;
+  let typeLabel = "";
+
+  if (typeVal === "other") {
+    const customText = document.getElementById("mCustomTypeInput").value.trim();
+    if (!customText) {
+      toast("يرجى كتابة اسم النوع المخصص", "warning");
+      return;
+    }
+    typeLabel = customText;
+    typeVal = "custom_" + customText;
+    if (document.getElementById("mSaveCustomTypeCheck").checked) {
+      if (!appState.workspace.profile.customTypes.includes(customText)) {
+        appState.workspace.profile.customTypes.push(customText);
+      }
+    }
+  }
+
+  const obj = {
+    id: id || "t_" + Date.now(),
+    title: document.getElementById("mTitleInput").value.trim(),
+    categoryId: document.getElementById("mCatSelect").value,
+    type: typeVal,
+    typeLabel: typeLabel || undefined,
+    date: document.getElementById("mDateInput").value,
+    time: document.getElementById("mTimeInput").value,
+    duration: Number(document.getElementById("mDurationInput").value) || 45,
+    priority: document.getElementById("mPrioritySelect").value,
+    color: document.getElementById("mTaskColorInput").value || "",
+    alertEnabled: document.getElementById("mAlertEnabledCheck").checked,
+    reminderOffset: Number(document.getElementById("mReminderOffsetSelect").value) || 0,
+    notes: document.getElementById("mNotesInput").value.trim(),
+    completed: false
+  };
+
+  if (id) {
+    const idx = appState.workspace.tasks.findIndex(x => x.id === id);
+    if (idx > -1) {
+      obj.completed = appState.workspace.tasks[idx].completed;
+      appState.workspace.tasks[idx] = obj;
+    }
+    logActivity("TASK_EDIT", `تعديل موعد: ${obj.title}`);
+  } else {
+    appState.workspace.tasks.push(obj);
+    logActivity("TASK_ADD", `إضافة موعد: ${obj.title}`);
+  }
+
+  closeTaskModal();
+  syncWorkspace();
+  toast(appState.lang === "ar" ? "تم حفظ الموعد بنجاح" : "Event saved");
+}
+
+function toggleTaskDone(event, id) {
+  const t = appState.workspace.tasks.find(x => x.id === id);
+  if (!t) return;
+  const becomingDone = !t.completed;
+  t.completed = becomingDone;
+
+  if (becomingDone && event) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    burstTaskConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+
+  logActivity(becomingDone ? "TASK_DONE" : "TASK_REOPEN", `${becomingDone ? "إتمام" : "إعادة فتح"}: ${t.title}`);
+  syncWorkspace();
+
+  if (becomingDone) {
+    const row = document.getElementById("task_row_" + id);
+    if (row) row.classList.add("just-completed");
+  }
+}
+
+function removeTask(id) {
+  const t = appState.workspace.tasks.find(x => x.id === id);
+  appState.workspace.tasks = appState.workspace.tasks.filter(x => x.id !== id);
+  logActivity("TASK_DELETE", `حذف موعد: ${t ? t.title : id}`);
+  syncWorkspace();
+  toast(appState.lang === "ar" ? "تم حذف الموعد" : "Item removed");
+}
+
+// SMART AI IMPORT HANDLERS
+function runSmartAiExtract() {
+  const raw = document.getElementById("smartAiTextInput").value.trim();
+  if (!raw) {
+    toast("الصق النص أو الرسالة أولاً", "warning");
+    return;
+  }
+  const extracted = smartParseScheduleText(raw, appState.workspace.categories);
+  if (!extracted.length) {
+    toast("لم يتم التعرف على مواعيد واضحة في النص", "warning");
+    return;
+  }
+  appState.extractedAiTasks = extracted;
+  renderSmartAiPreview();
+}
+
+function renderSmartAiPreview() {
+  const wrap = document.getElementById("smartAiPreviewWrap");
+  const list = document.getElementById("smartAiPreviewList");
+  const countEl = document.getElementById("smartAiPreviewCount");
+
+  wrap.style.display = "block";
+  countEl.textContent = `المواعيد المستخرجة (${appState.extractedAiTasks.length}):`;
+
+  list.innerHTML = appState.extractedAiTasks.map((t, idx) => {
+    const cat = findCategory(t.categoryId);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0.55rem 0.75rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-inline-start:3px solid ${cat.color}; border-radius:9px; font-size:0.8rem;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:700;">${escapeHtml(t.title)}</div>
+          <div class="mono" style="font-size:0.74rem; color:var(--text-muted);">${t.date} • ${format12Hour(t.time, appState.lang)} • ${escapeHtml(cat.nameAr)}</div>
+        </div>
+        <button type="button" class="btn btn-ghost" style="padding:4px; min-height:28px; color:var(--danger);" onclick="appState.extractedAiTasks.splice(${idx}, 1); renderSmartAiPreview();">×</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function confirmSmartAiImport() {
+  if (!appState.extractedAiTasks.length) return;
+  const count = appState.extractedAiTasks.length;
+  appState.workspace.tasks.push(...appState.extractedAiTasks);
+  logActivity("SMART_IMPORT", `استيراد ذكي لعدد ${count} موعد`);
+  appState.extractedAiTasks = [];
+  document.getElementById("smartAiTextInput").value = "";
+  closeTaskModal();
+  syncWorkspace();
+  burstTaskConfetti(window.innerWidth / 2, window.innerHeight / 2);
+  toast(`تم استيراد ${count} موعد وتصنيفها تلقائياً!`);
+}
+
+function handleImportFileUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById("smartAiTextInput").value = ev.target.result;
+    runSmartAiExtract();
+  };
+  reader.readAsText(file);
+}
+
+function refreshAiPromptTemplate() {
+  const catsList = appState.workspace.categories.map(c => `{"id":"${c.id}","name":"${c.nameAr}"}`).join(", ");
+  const typesList = BUILTIN_TASK_TYPES.map(t => t.id).join(", ");
+  const prompt = `حوّل المواعيد التالية إلى JSON فقط بهذه الصيغة لنظام ميقات:
+{"tasks":[{"title":"العنوان","type":"${typesList}","categoryId":"اختر id من التصنيفات","date":"YYYY-MM-DD","time":"HH:MM","duration":60,"priority":"urgent|high|medium|low","notes":""}]}
+تصنيفاتي: [${catsList}]
+تاريخ اليوم: ${todayISO()}`;
+  const box = document.getElementById("aiPromptCodeBox");
+  if (box) box.value = prompt;
+}
+
+function copyAiPrompt() {
+  refreshAiPromptTemplate();
+  const box = document.getElementById("aiPromptCodeBox");
+  navigator.clipboard.writeText(box.value).then(() => {
+    toast("تم نسخ البرومبت! الصقه مع جدولك في أي أداة ذكاء اصطناعي");
+  });
+}
+
+function downloadExportJson() {
+  const payload = JSON.stringify({
+    exportedAt: new Date().toISOString(),
+    app: "MIQAT",
+    categories: appState.workspace.categories,
+    tasks: appState.workspace.tasks
+  }, null, 2);
+  const blob = new Blob([payload], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `MIQAT_Schedule_${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  logActivity("EXPORT", "تصدير ملف الجدول");
+  syncWorkspace();
+  toast("تم تنزيل ملف الجدول");
+}
+
+// ==========================================
+// FOCUS STUDIO & ALARMS
+// ==========================================
+function switchTimerMode(mode) {
+  pauseFocusTimer();
+  timerObj.mode = mode;
+  document.getElementById("btnModePomo").className = mode === "pomodoro" ? "btn btn-secondary" : "btn btn-ghost";
+  document.getElementById("btnModeStop").className = mode === "stopwatch" ? "btn btn-secondary" : "btn btn-ghost";
+  document.getElementById("presetRow").style.display = mode === "pomodoro" ? "flex" : "none";
+  resetFocusTimer();
+}
+
+function applyTimerPreset(mins) {
+  pauseFocusTimer();
+  timerObj.remainingSec = mins * 60;
+  timerObj.initialSec = mins * 60;
+  timerObj.elapsedSec = 0;
+  refreshClockNumbers();
+}
+
+function focusTaskNow(id) {
+  switchView("focus");
+  document.getElementById("focusTaskDropdown").value = id;
+  startFocusTimer();
+}
+
+function startFocusTimer() {
+  if (timerObj.running) return;
+  timerObj.running = true;
+  document.getElementById("focusStateText").textContent =
+    appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
+
+  timerObj.handle = setInterval(() => {
+    if (timerObj.mode === "pomodoro") {
+      if (timerObj.remainingSec > 0) {
+        timerObj.remainingSec--;
+        timerObj.elapsedSec++;
+      } else {
+        pauseFocusTimer();
+        triggerChimeSound();
+        toast(appState.lang === "ar" ? "انتهى وقت الجلسة! أحسنت 👏" : "Session complete!");
+      }
+    } else {
+      timerObj.elapsedSec++;
+    }
+    refreshClockNumbers();
+  }, 1000);
+}
+
+function pauseFocusTimer() {
+  timerObj.running = false;
+  clearInterval(timerObj.handle);
+  const el = document.getElementById("focusStateText");
+  if (el) el.textContent = appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
+}
+
+function resetFocusTimer() {
+  pauseFocusTimer();
+  timerObj.remainingSec = timerObj.initialSec;
+  timerObj.elapsedSec = 0;
+  const el = document.getElementById("focusStateText");
+  if (el) el.textContent = appState.lang === "ar" ? "جاهز للبدء" : "Ready";
+  refreshClockNumbers();
+}
+
+function refreshClockNumbers() {
+  const sec = timerObj.mode === "pomodoro" ? timerObj.remainingSec : timerObj.elapsedSec;
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const text = h > 0
+    ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+    : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+  document.getElementById("studioMainClock").textContent = text;
+  document.getElementById("dashMiniClock").textContent = text;
+}
+
+function recordFocusSession() {
+  pauseFocusTimer();
+  const mins = Math.max(1, Math.round(timerObj.elapsedSec / 60));
+  const tid = document.getElementById("focusTaskDropdown").value;
+  const tObj = appState.workspace.tasks.find(x => x.id === tid);
+  const title = tObj ? tObj.title : (appState.lang === "ar" ? "جلسة تركيز حرة" : "General Focus");
+
+  appState.workspace.focusLogs.unshift({
+    id: "fl_" + Date.now(),
+    taskTitle: title,
+    minutes: mins,
+    date: todayISO(),
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  });
+
+  logActivity("FOCUS_LOG", `تسجيل ${mins} دقيقة تركيز (${title})`);
+  resetFocusTimer();
+  syncWorkspace();
+  toast(appState.lang === "ar" ? `تم تسجيل ${mins} دقيقة في سجلك` : `Logged ${mins} mins`);
+}
+
+function renderFocusPane() {
+  const sel = document.getElementById("focusTaskDropdown");
+  const curr = sel.value;
+  sel.innerHTML = `<option value="">${appState.lang === "ar" ? "-- جلسة تركيز عامة --" : "-- General Focus --"}</option>` +
+    appState.workspace.tasks.filter(t => !t.completed).map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join("");
+  if (curr) sel.value = curr;
+
+  const box = document.getElementById("focusLogsBox");
+  box.innerHTML = appState.workspace.focusLogs.length
+    ? appState.workspace.focusLogs.map(l => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0.85rem;background:var(--bg-subtle);border-radius:10px;font-size:0.85rem;">
+          <div>
+            <div style="font-weight:700;">${escapeHtml(l.taskTitle)}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">${l.date} • ${l.timestamp}</div>
+          </div>
+          <span class="chip mono" style="background:var(--success-soft);color:var(--success);">+${l.minutes}m</span>
+        </div>
+      `).join("")
+    : `<div style="text-align:center;color:var(--text-muted);font-size:0.85rem;padding:1rem;">${
+        appState.lang === "ar" ? "لا توجد جلسات مسجلة بعد" : "No sessions logged yet"
+      }</div>`;
+
+  renderAlarmsBox();
+}
+
+function createCustomAlarm() {
+  const time = document.getElementById("alarmTimeField").value;
+  const label = document.getElementById("alarmNoteField").value.trim() || "تنبيه ميقات";
+  if (!time) return;
+  appState.alarms.push({ id: "al_" + Date.now(), time, label });
+  localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+  document.getElementById("alarmNoteField").value = "";
+  logActivity("ALARM_SET", `ضبط منبه على ${time} (${label})`);
+  syncWorkspace();
+  toast(`تم ضبط المنبه على ${format12Hour(time, appState.lang)}`);
+}
+
+function deleteCustomAlarm(id) {
+  appState.alarms = appState.alarms.filter(a => a.id !== id);
+  localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+  syncWorkspace();
+}
+
+function renderAlarmsBox() {
+  document.getElementById("alarmsListBox").innerHTML = appState.alarms.map(a => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.84rem;">
+      <span><strong class="mono">${format12Hour(a.time, appState.lang)}</strong> — ${escapeHtml(a.label)}</span>
+      <button type="button" onclick="deleteCustomAlarm('${a.id}')" style="color:var(--danger);font-weight:700;">×</button>
+    </div>
+  `).join("");
+}
+
+function subtractMinutesFromTime(hhmm, offsetMins) {
+  if (!hhmm || !hhmm.includes(":")) return hhmm;
+  const [h, m] = hhmm.split(":").map(Number);
+  let total = h * 60 + m - (offsetMins || 0);
+  if (total < 0) total += 1440;
+  const nh = String(Math.floor(total / 60) % 24).padStart(2, "0");
+  const nm = String(total % 60).padStart(2, "0");
+  return `${nh}:${nm}`;
+}
+
+function startClockLoop() {
+  setInterval(() => {
+    const now = new Date();
+    const hdr = document.getElementById("liveHeaderClock");
+    if (hdr) {
+      hdr.textContent = now.toLocaleDateString(appState.lang === "ar" ? "ar-EG" : "en-US", {
+        weekday: "long", year: "numeric", month: "short", day: "numeric"
+      }) + " • " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const tdy = todayISO();
+
+    appState.alarms.forEach(a => {
+      const key = `${a.id}_${tdy}_${hhmm}`;
+      if (a.time === hhmm && !appState.firedAlarms.has(key)) {
+        appState.firedAlarms.add(key);
+        triggerChimeSound();
+        const msg = `⏰ ${a.label} (${format12Hour(a.time, appState.lang)})`;
+        toast(msg, "warning");
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("ميقات", { body: msg, icon: "./miqat-logo.png" });
+        }
+      }
+    });
+
+    if (appState.user) {
+      appState.workspace.tasks.forEach(t => {
+        if (t.completed || t.alertEnabled === false || t.date !== tdy) return;
+        const triggerTime = subtractMinutesFromTime(t.time, t.reminderOffset || 0);
+        const key = `${t.id}_${tdy}_${hhmm}`;
+        if (triggerTime === hhmm && !appState.firedAlarms.has(key)) {
+          appState.firedAlarms.add(key);
+          triggerChimeSound();
+          const msg = `🔔 ${t.title} (${format12Hour(t.time, appState.lang)})`;
+          toast(msg, "warning");
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("ميقات — تذكير موعد", { body: msg, icon: "./miqat-logo.png" });
+          }
+          logActivity("ALERT_FIRED", `انطلاق تنبيه: ${t.title}`);
+        }
+      });
+    }
+  }, 1000);
+}
+
+// ==========================================
+// CATEGORIES & CUSTOM TYPES
+// ==========================================
+function populateCategoryDropdowns() {
+  const cats = appState.workspace.categories;
+  const html = cats.map(c =>
+    `<option value="${c.id}">${escapeHtml(appState.lang === "ar" ? c.nameAr : c.nameEn)}</option>`
+  ).join("");
+
+  document.getElementById("mCatSelect").innerHTML = html;
+  const allLabel = appState.lang === "ar" ? "كل التصنيفات" : "All Categories";
+  document.getElementById("filterCatSelect").innerHTML = `<option value="all">${allLabel}</option>` + html;
+}
+
+function openCategoryModal(id = null) {
+  if (id) {
+    const c = appState.workspace.categories.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById("catModalHeading").textContent = "تعديل التصنيف / المادة";
+    document.getElementById("editCatIdField").value = c.id;
+    document.getElementById("catArField").value = c.nameAr;
+    document.getElementById("catEnField").value = c.nameEn;
+    document.getElementById("catColorField").value = c.color || "#4F46E5";
+  } else {
+    document.getElementById("catModalHeading").textContent = "إضافة تصنيف أو مادة جديدة";
+    document.getElementById("editCatIdField").value = "";
+    document.getElementById("catArField").value = "";
+    document.getElementById("catEnField").value = "";
+    document.getElementById("catColorField").value = SWATCH_COLORS[Math.floor(Math.random() * SWATCH_COLORS.length)];
+  }
+  renderColorSwatches();
+  document.getElementById("categoryModal").classList.add("open");
+  setTimeout(() => document.getElementById("catArField").focus(), 80);
+}
+
+function closeCategoryModal() {
+  document.getElementById("categoryModal").classList.remove("open");
+}
+
+function editCategory(id) {
+  openCategoryModal(id);
+}
+
+function handleSaveCategory(e) {
+  e.preventDefault();
+  const editId = document.getElementById("editCatIdField").value;
+  const nameAr = document.getElementById("catArField").value.trim();
+  const nameEn = document.getElementById("catEnField").value.trim() || nameAr;
+  const color = document.getElementById("catColorField").value || "#4F46E5";
+
+  if (editId) {
+    const idx = appState.workspace.categories.findIndex(c => c.id === editId);
+    if (idx > -1) {
+      appState.workspace.categories[idx] = { id: editId, nameAr, nameEn, color };
+      logActivity("CATEGORY_EDIT", `تعديل تصنيف: ${nameAr}`);
+    }
+  } else {
+    appState.workspace.categories.push({ id: "cat_" + Date.now(), nameAr, nameEn, color });
+    logActivity("CATEGORY_ADD", `إضافة تصنيف: ${nameAr}`);
+  }
+
+  closeCategoryModal();
+  syncWorkspace();
+  toast(appState.lang === "ar" ? "تم حفظ التصنيف" : "Category saved");
+}
+
+function removeCategory(id) {
+  if (appState.workspace.categories.length <= 1) return;
+  appState.workspace.categories = appState.workspace.categories.filter(c => c.id !== id);
+  logActivity("CATEGORY_DELETE", `حذف تصنيف: ${id}`);
+  syncWorkspace();
+}
+
+function addCustomTaskType() {
+  const inp = document.getElementById("newCustomTypeInput");
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!appState.workspace.profile.customTypes.includes(val)) {
+    appState.workspace.profile.customTypes.push(val);
+    logActivity("CUSTOM_TYPE_ADD", `إضافة نوع مخصص: ${val}`);
+    syncWorkspace();
+  }
+  inp.value = "";
+}
+
+function removeCustomTaskType(val) {
+  appState.workspace.profile.customTypes = appState.workspace.profile.customTypes.filter(x => x !== val);
+  syncWorkspace();
+}
+
+function renderCategoriesPane() {
+  renderColorSwatches();
+  document.getElementById("categoriesListBox").innerHTML = appState.workspace.categories.map(c => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:10px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="width:14px;height:14px;border-radius:50%;background:${c.color};"></span>
+        <div>
+          <div style="font-weight:700;">${escapeHtml(c.nameAr)}</div>
+          <div style="font-size:0.79rem;color:var(--text-secondary);">${escapeHtml(c.nameEn)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button type="button" class="btn btn-ghost" onclick="editCategory('${c.id}')" title="تعديل">
+          <i data-lucide="edit-3" style="width:15px;height:15px;"></i>
+        </button>
+        <button type="button" class="btn btn-ghost" onclick="removeCategory('${c.id}')" title="حذف">
+          <i data-lucide="trash-2" style="width:15px;height:15px;color:var(--danger);"></i>
+        </button>
+      </div>
+    </div>
+  `).join("");
+
+  const customTypes = appState.workspace.profile?.customTypes || [];
+  document.getElementById("customTypesListBox").innerHTML = customTypes.length
+    ? customTypes.map(ct => `
+        <span class="chip" style="background:var(--accent-soft);color:var(--accent-text);padding:5px 10px;">
+          ${escapeHtml(ct)}
+          <button type="button" onclick="removeCustomTaskType('${escapeHtml(ct)}')" style="color:var(--danger);font-weight:800;margin-inline-start:4px;">×</button>
+        </span>
+      `).join("")
+    : `<span style="font-size:0.81rem;color:var(--text-muted);">لا توجد أنواع مخصصة بعد</span>`;
+}
+
+// ==========================================
+// SETTINGS: 3 EYE-COMFORTABLE THEMES, LANG, ACCENT
+// ==========================================
+function setTheme(theme) {
+  appState.theme = theme;
+  localStorage.setItem("miqat_theme", theme);
+  applyTheme(theme);
+  applyAccentColor(appState.accent, theme);
+  appState.workspace.profile.theme = theme;
+  logActivity("SETTINGS", "تغيير وضع القراءة إلى: " + theme);
+  syncWorkspace();
+  renderProfilePane();
+}
+
+function setLanguage(lang) {
+  appState.lang = lang;
+  localStorage.setItem("miqat_lang", lang);
+  applyLanguage(lang);
+  appState.workspace.profile.lang = lang;
+  logActivity("SETTINGS", "تغيير اللغة إلى: " + lang);
+  syncWorkspace();
+}
+
+function setAccentColor(hex, save = true) {
+  appState.accent = hex;
+  localStorage.setItem("miqat_accent", hex);
+  applyAccentColor(hex, appState.theme);
+  renderAccentPalettes();
+  if (save) {
+    appState.workspace.profile.accent = hex;
+    logActivity("SETTINGS", "تغيير لون النظام إلى: " + hex);
+    syncWorkspace();
+  }
+}
+
+function renderAccentPalettes() {
+  const grid = document.getElementById("accentPaletteGrid");
+  if (!grid) return;
+  grid.innerHTML = ACCENT_PALETTES.map(p => {
+    const active = appState.accent.toLowerCase() === p.primary.toLowerCase() || appState.accent.toLowerCase() === p.darkPrimary.toLowerCase();
+    return `
+      <button type="button" class="theme-palette-btn ${active ? "active" : ""}" onclick="setAccentColor('${p.primary}', true)">
+        <span style="width:16px;height:16px;border-radius:50%;background:${p.primary};flex-shrink:0;"></span>
+        <span>${appState.lang === "ar" ? p.nameAr : p.nameEn}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+function switchSettingsTab(tab) {
+  document.querySelectorAll(".settings-tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-stab") === tab);
+  });
+  document.querySelectorAll(".settings-panel").forEach(panel => {
+    panel.classList.toggle("active", panel.id === "settingsPanel-" + tab);
+  });
+  lucide.createIcons();
+}
+
+function enableBrowserNotifications() {
+  if (!("Notification" in window)) {
+    toast("المتصفح لا يدعم إشعارات سطح المكتب", "warning");
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    if (perm === "granted") {
+      toast("تم تفعيل إشعارات المتصفح بنجاح!");
+      new Notification("ميقات", { body: "ستصلك تنبيهات مواعيدك ومنبهاتك هنا.", icon: "./miqat-logo.png" });
+    } else {
+      toast("يرجى السماح بالإشعارات من إعدادات المتصفح", "warning");
+    }
+    renderProfilePane();
+  });
+}
+
+function renderProfilePane() {
+  if (!appState.user) return;
+  document.getElementById("profNameInput").value = appState.user.name;
+  const prof = appState.workspace.profile || {};
+  document.getElementById("profFocusDefaultInput").value = prof.defaultFocus || 25;
+  document.getElementById("profGoalInput").value = prof.goal || "";
+
+  document.getElementById("setThemeSoftLightBtn").className = appState.theme === "soft-light" ? "btn btn-primary" : "btn btn-secondary";
+  document.getElementById("setThemeDimBtn").className = appState.theme === "dim" ? "btn btn-primary" : "btn btn-secondary";
+  document.getElementById("setThemeSoftDarkBtn").className = appState.theme === "soft-dark" ? "btn btn-primary" : "btn btn-secondary";
+
+  document.getElementById("setLangArBtn").className = appState.lang === "ar" ? "btn btn-primary" : "btn btn-secondary";
+  document.getElementById("setLangEnBtn").className = appState.lang === "en" ? "btn btn-primary" : "btn btn-secondary";
+
+  const notifBtn = document.getElementById("browserNotifStatusBtn");
+  if (notifBtn && "Notification" in window) {
+    notifBtn.textContent = Notification.permission === "granted"
+      ? "إشعارات المتصفح مفعّلة ✓"
+      : "تفعيل إشعارات المتصفح";
+  }
+
+  renderAccentPalettes();
+  applyUiCustomization();
+
+  const actBox = document.getElementById("myActivityLogsBox");
+  if (actBox) {
+    const logs = appState.workspace.activityLogs || [];
+    actBox.innerHTML = logs.length
+      ? logs.slice(0, 30).map(l => `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:0.55rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.8rem;">
+            <div>
+              <span class="chip" style="background:var(--accent-soft);color:var(--accent-text);font-size:0.7rem;">${escapeHtml(l.action)}</span>
+              <span style="margin-inline-start:5px;">${escapeHtml(l.details)}</span>
+            </div>
+            <span class="mono" style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;">${(l.timestamp || "").slice(11, 16)}</span>
+          </div>
+        `).join("")
+      : `<div style="text-align:center;color:var(--text-muted);font-size:0.83rem;padding:1rem;">لا توجد حركات مسجلة</div>`;
+  }
+}
+
+function handleSaveProfilePrefs(e) {
+  e.preventDefault();
+  const newName = document.getElementById("profNameInput").value.trim();
+  const defaultFocus = Number(document.getElementById("profFocusDefaultInput").value) || 25;
+  const goal = document.getElementById("profGoalInput").value.trim();
+
+  appState.user.name = newName;
+  saveSession(appState.token, appState.user);
+
+  appState.workspace.profile.displayName = newName;
+  appState.workspace.profile.defaultFocus = defaultFocus;
+  appState.workspace.profile.goal = goal;
+
+  applyTimerPreset(defaultFocus);
+  logActivity("PROFILE_SAVE", `تحديث الملف الشخصي (${newName})`);
+  syncWorkspace();
+  toast(appState.lang === "ar" ? "تم حفظ تفضيلات حسابك" : "Preferences saved");
+}
+
+async function handleChangePassword(e) {
+  e.preventDefault();
+  const oldPassword = document.getElementById("currPassField").value;
+  const newPassword = document.getElementById("newPassField").value;
+
+  showKineticLoader("جاري تحديث وتشفير كلمة المرور...", "Updating password...", 65);
+  try {
+    const data = await cloudPost({
+      action: "change_password",
+      userId: appState.user.userId,
+      token: appState.token,
+      oldPassword,
+      newPassword
+    });
+    toast(data.message, data.success ? "info" : "danger");
+    if (data.success) e.target.reset();
+  } catch (err) {
+    toast("تعذر الاتصال بالخادم", "danger");
+  } finally {
+    hideKineticLoader();
+  }
+}
+
+// ==========================================
+// INTERACTIVE GUIDED PRODUCT TOUR
+// ==========================================
+function startGuidedTour() {
+  switchView("dashboard");
+  tourState.steps = [
+    {
+      selector: "#tourAddEventBtn",
+      title: "إضافة موعد أو مهمة (يدوياً أو بالـ AI)",
+      body: "من هنا يمكنك إضافة موعدك يدوياً بسهولة أو لصق نص/رسالة ليقوم ميقات باستخراج المواعيد وتصنيفها تلقائياً."
+    },
+    {
+      selector: "#tourAgendaSection",
+      title: "جدولك القادم",
+      body: "تُعرض مهام اليوم والغد والأسبوع على شكل بطاقات مربعة أنيقة، ويمكنك التبديل للعرض الأفقي أو التصفية بضغطة واحدة."
+    },
+    {
+      selector: "#tourSettingsNav",
+      title: "تخصيص الواجهة من الإعدادات",
+      body: "من الإعدادات يمكنك فتح محرر الواجهة المباشر لتحريك الأقسام والبطاقات وإخفائها مباشرة على لوحة القيادة."
+    },
+    {
+      selector: "#tourFocusWidget",
+      title: "مؤقت التركيز السريع",
+      body: "ابدأ جلسة تركيز مباشرة من الرئيسية أو انتقل للاستوديو لحساب دقائق التركيز وضبط المنبهات."
+    },
+    {
+      selector: "#tourCategoriesNav",
+      title: "التصنيفات والمواد",
+      body: "أضف موادك وتصنيفاتك أو عدّل أسماءها وألوانها في أي وقت لتتناسب مع جدولك."
+    },
+    {
+      selector: "#tourSettingsNav",
+      title: "الإعدادات والمظهر المريح",
+      body: "اختر وضع القراءة المريح لعينك (نهاري هادئ، متوسط دافئ، أو داكن مريح) مع الألوان واللغة وإعادة هذه الجولة."
+    }
+  ];
+  tourState.index = 0;
+  tourState.active = true;
+  document.getElementById("tourBackdrop").classList.add("active");
+  renderTourStep();
+}
+
+function renderTourStep() {
+  const step = tourState.steps[tourState.index];
+  if (!step) return endGuidedTour();
+
+  let target = document.querySelector(step.selector);
+  if (!target || target.offsetParent === null) {
+    target = document.querySelector("#tourAddEventBtn") || document.body;
+  }
+
+  const rect = target.getBoundingClientRect();
+  const spotlight = document.getElementById("tourSpotlight");
+  const pop = document.getElementById("tourPopover");
+
+  spotlight.style.top = Math.max(8, rect.top - 6) + "px";
+  spotlight.style.left = Math.max(8, rect.left - 6) + "px";
+  spotlight.style.width = (rect.width + 12) + "px";
+  spotlight.style.height = (rect.height + 12) + "px";
+
+  document.getElementById("tourStepCounter").textContent = `${tourState.index + 1} / ${tourState.steps.length}`;
+  document.getElementById("tourStepTitle").textContent = step.title;
+  document.getElementById("tourStepBody").textContent = step.body;
+  document.getElementById("tourPrevBtn").style.display = tourState.index === 0 ? "none" : "inline-flex";
+  document.getElementById("tourNextBtn").textContent = tourState.index === tourState.steps.length - 1 ? "إنهاء الجولة" : "التالي";
+
+  const popHeight = 190;
+  let popTop = rect.bottom + 14;
+  if (popTop + popHeight > window.innerHeight) {
+    popTop = Math.max(12, rect.top - popHeight - 14);
+  }
+  let popLeft = Math.min(Math.max(12, rect.left), window.innerWidth - 365);
+
+  pop.style.top = popTop + "px";
+  pop.style.left = popLeft + "px";
+}
+
+function stepTour(delta) {
+  tourState.index += delta;
+  if (tourState.index < 0) tourState.index = 0;
+  if (tourState.index >= tourState.steps.length) {
+    endGuidedTour();
+    return;
+  }
+  renderTourStep();
+}
+
+function endGuidedTour() {
+  tourState.active = false;
+  document.getElementById("tourBackdrop").classList.remove("active");
+}
+
+// ==========================================
+// ADMIN SUPERVISION PANEL
+// ==========================================
+async function loadAdminUsersList() {
+  if (!appState.user || appState.user.role !== "admin") return;
+  const box = document.getElementById("adminClientsListBox");
+  box.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line"></div>`;
+
+  try {
+    const res = await cloudPost({
+      action: "admin_list_users",
+      adminUserId: appState.user.userId,
+      token: appState.token
+    });
+    if (res.success && Array.isArray(res.users)) {
+      appState.adminUsersCache = res.users;
+      renderAdminClientsList();
+    } else {
+      box.innerHTML = `<div style="color:var(--danger);padding:1rem;">${escapeHtml(res.message || "تعذر جلب المستخدمين")}</div>`;
+    }
+  } catch (err) {
+    box.innerHTML = `<div style="color:var(--danger);padding:1rem;">تعذر الاتصال بالخادم.</div>`;
+  }
+}
+
+function renderAdminClientsList() {
+  const q = (document.getElementById("adminSearchClient")?.value || "").toLowerCase();
+  const users = appState.adminUsersCache || [];
+
+  document.getElementById("adminKpiUsers").textContent = users.length;
+  document.getElementById("adminKpiTasks").textContent = users.reduce((s, u) => s + (u.stats?.tasksTotal || 0), 0);
+  document.getElementById("adminKpiFocus").textContent = users.reduce((s, u) => s + (u.stats?.focusMins || 0), 0) + "m";
+
+  const filtered = users.filter(u =>
+    (u.name || "").toLowerCase().includes(q) ||
+    (u.phone || "").includes(q) ||
+    (u.userId || "").toLowerCase().includes(q)
+  );
+
+  document.getElementById("adminClientsListBox").innerHTML = filtered.length
+    ? filtered.map(u => `
+        <div class="admin-client-card">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="chip mono" style="background:var(--accent-soft);color:var(--accent-text);">${escapeHtml(u.userId)}</span>
+              <strong style="font-size:0.95rem;">${escapeHtml(u.name)}</strong>
+              <span class="chip" style="background:var(--bg-subtle);">${u.role}</span>
+            </div>
+            <div class="mono" style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">
+              ${escapeHtml(u.phone)} • ${escapeHtml(u.dataSheet)}
+            </div>
+            <div style="display:flex;gap:10px;font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">
+              <span>المهام: <strong>${u.stats?.tasksDone || 0}/${u.stats?.tasksTotal || 0}</strong></span>
+              <span>التركيز: <strong>${u.stats?.focusMins || 0}m</strong></span>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.78rem;min-height:36px;font-size:0.8rem;" onclick="inspectClient('${u.userId}')">
+              <i data-lucide="search" style="width:14px;height:14px;"></i>
+              <span>معاينة</span>
+            </button>
+            <button type="button" class="btn btn-primary" style="padding:0.42rem 0.82rem;min-height:36px;font-size:0.8rem;" onclick="enterClientLiveMode('${u.userId}')">
+              <i data-lucide="edit" style="width:14px;height:14px;"></i>
+              <span>دخول وتعديل</span>
+            </button>
+          </div>
+        </div>
+      `).join("")
+    : `<div style="text-align:center;color:var(--text-muted);padding:1.5rem;">لا يوجد مستخدمون مطابقون</div>`;
+  lucide.createIcons();
+}
+
+async function inspectClient(targetUserId) {
+  const body = document.getElementById("adminInspectorBody");
+  body.innerHTML = `<div class="skeleton-line"></div>`;
+
+  try {
+    const res = await cloudPost({
+      action: "admin_get_user_data",
+      adminUserId: appState.user.userId,
+      token: appState.token,
+      targetUserId
+    });
+    if (!res.success) {
+      body.innerHTML = `<div style="color:var(--danger);">${escapeHtml(res.message)}</div>`;
+      return;
+    }
+    appState.inspectedClient = res;
+    renderInspectedClientPanel();
+  } catch (e) {
+    body.innerHTML = `<div style="color:var(--danger);">تعذر جلب بيانات المستخدم.</div>`;
+  }
+}
+
+function renderInspectedClientPanel() {
+  const data = appState.inspectedClient;
+  if (!data) return;
+  const u = data.targetUser;
+  const ws = normalizeWorkspace(data.workspace);
+  const body = document.getElementById("adminInspectorBody");
+
+  body.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0.8rem;border-bottom:1px solid var(--border-subtle);margin-bottom:0.9rem;">
+      <div>
+        <div style="font-weight:800;font-size:1rem;">${escapeHtml(u.name)} (${escapeHtml(u.userId)})</div>
+        <div class="mono" style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(u.phone)} • ${escapeHtml(u.dataSheet)}</div>
+      </div>
+      <button type="button" class="btn btn-primary" style="padding:0.45rem 0.85rem;min-height:36px;font-size:0.8rem;" onclick="enterClientLiveMode('${u.userId}')">
+        <span>فتح المساحة الكاملة</span>
+      </button>
+    </div>
+
+    <form onsubmit="saveClientAccountCreds(event, '${u.userId}')" style="background:var(--bg-subtle);padding:0.85rem;border-radius:var(--radius-md);margin-bottom:1rem;">
+      <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.55rem;">تعديل بيانات الحساب (كلمة المرور تُشفّر تلقائياً):</div>
+      <div class="two-col">
+        <input type="text" id="admEditName" class="form-control plain" value="${escapeHtml(u.name)}" placeholder="الاسم" />
+        <input type="password" id="admEditPass" class="form-control plain" placeholder="كلمة مرور جديدة (اختياري)" minlength="6" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:0.55rem;">
+        <select id="admEditRole" class="form-control plain" style="max-width:140px;">
+          <option value="user" ${u.role === "user" ? "selected" : ""}>user</option>
+          <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
+        </select>
+        <button type="submit" class="btn btn-primary" style="padding:0.45rem 0.9rem;min-height:38px;font-size:0.8rem;">حفظ التحديث</button>
+      </div>
+    </form>
+
+    <div style="font-weight:700;font-size:0.86rem;margin-bottom:0.45rem;">آخر النشاطات (${ws.activityLogs.length}):</div>
+    <div style="max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;">
+      ${ws.activityLogs.length ? ws.activityLogs.slice(0, 25).map(a => `
+        <div style="padding:0.45rem 0.65rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:8px;font-size:0.78rem;display:flex;justify-content:space-between;gap:6px;">
+          <span><strong>${escapeHtml(a.action)}</strong>: ${escapeHtml(a.details)}</span>
+          <span class="mono" style="color:var(--text-muted);white-space:nowrap;">${(a.timestamp || "").slice(0, 16).replace("T", " ")}</span>
+        </div>
+      `).join("") : `<div style="color:var(--text-muted);font-size:0.8rem;">لا توجد نشاطات بعد</div>`}
+    </div>
+  `;
+}
+
+async function saveClientAccountCreds(e, targetUserId) {
+  e.preventDefault();
+  const newName = document.getElementById("admEditName").value.trim();
+  const newPassword = document.getElementById("admEditPass").value.trim();
+  const newRole = document.getElementById("admEditRole").value;
+
+  showKineticLoader("جاري تحديث الحساب...", "Updating account...", 70);
+  try {
+    const res = await cloudPost({
+      action: "admin_update_user_account",
+      adminUserId: appState.user.userId,
+      token: appState.token,
+      targetUserId,
+      newName,
+      newPassword: newPassword || undefined,
+      newRole
+    });
+    toast(res.message || "تم التحديث", res.success ? "info" : "danger");
+    loadAdminUsersList();
+  } catch (err) {
+    toast("تعذر التحديث", "danger");
+  } finally {
+    hideKineticLoader();
+  }
+}
+
+async function enterClientLiveMode(targetUserId) {
+  showKineticLoader("جاري فتح مساحة المستخدم...", "Loading user workspace...", 60);
+  try {
+    const res = await cloudPost({
+      action: "admin_get_user_data",
+      adminUserId: appState.user.userId,
+      token: appState.token,
+      targetUserId
+    });
+    if (!res.success) {
+      toast(res.message || "تعذر فتح الحساب", "danger");
+      return;
+    }
+    if (!appState.supervisingUser) {
+      appState.supervisingUser = {
+        adminUserBackup: JSON.parse(JSON.stringify(appState.user)),
+        adminWorkspaceBackup: JSON.parse(JSON.stringify(appState.workspace)),
+        adminAlarmsBackup: JSON.parse(JSON.stringify(appState.alarms))
+      };
+    }
+    appState.user = res.targetUser;
+    appState.workspace = normalizeWorkspace(res.workspace);
+    appState.alarms = Array.isArray(res.alarms) ? res.alarms : [];
+
+    document.getElementById("supervisionBanner").classList.add("active");
+    document.getElementById("supervisionBannerText").textContent =
+      `وضع الإشراف المباشر: ${res.targetUser.name} (${res.targetUser.userId})`;
+    document.getElementById("navAdminBtn").style.display = "none";
+
+    switchView("dashboard");
+    toast(`تم فتح مساحة ${res.targetUser.name}`);
+  } catch (err) {
+    toast("خطأ أثناء جلب البيانات", "danger");
+  } finally {
+    hideKineticLoader();
+  }
+}
+
+function exitAdminImpersonation() {
+  if (!appState.supervisingUser) return;
+  appState.user = appState.supervisingUser.adminUserBackup;
+  appState.workspace = appState.supervisingUser.adminWorkspaceBackup;
+  appState.alarms = appState.supervisingUser.adminAlarmsBackup;
+  appState.supervisingUser = null;
+
+  document.getElementById("supervisionBanner").classList.remove("active");
+  document.getElementById("navAdminBtn").style.display = "flex";
+  switchView("admin");
+  toast("عدت إلى حساب المشرف");
+}
