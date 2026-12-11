@@ -268,7 +268,27 @@ function logoutUser() {
   window.location.replace("login.html");
 }
 
+let hasUnsavedProfileChanges = false;
+
+function markProfileDirty() {
+  hasUnsavedProfileChanges = true;
+  const b = document.getElementById("profUnsavedBadge");
+  if (b) b.style.display = "inline-flex";
+}
+
+function clearProfileDirty() {
+  hasUnsavedProfileChanges = false;
+  const b = document.getElementById("profUnsavedBadge");
+  if (b) b.style.display = "none";
+}
+
 function switchView(viewId) {
+  if (hasUnsavedProfileChanges && viewId !== "profile") {
+    if (!confirm("لديك تغييرات غير محفوظة في بيانات الحساب. هل أنت متأكد من المغادرة بدون حفظ؟")) {
+      return;
+    }
+    clearProfileDirty();
+  }
   document.querySelectorAll(".view-pane").forEach(v => v.classList.remove("active"));
   const pane = document.getElementById("view-" + viewId);
   if (pane) pane.classList.add("active");
@@ -885,8 +905,8 @@ function renderColorSwatches() {
     ` + SWATCH_COLORS.map(c => `
       <button type="button" class="color-swatch ${selected.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" onclick="selectTaskColor('${c}')"></button>
     `).join("") + `
-      <label class="color-swatch ${isCustomTask ? "active" : ""}" title="لون مخصص" style="background:conic-gradient(red, yellow, lime, aqua, blue, magenta, red); display:grid; place-items:center; overflow:hidden; position:relative;">
-        <span style="width:12px;height:12px;border-radius:50%;background:${isCustomTask ? selected : "#fff"};border:1.5px solid rgba(0,0,0,0.25);pointer-events:none;"></span>
+      <label class="color-swatch ${isCustomTask ? "active" : ""}" title="اختر لوناً مخصصاً" style="background:${isCustomTask ? selected : "var(--bg-subtle)"}; border:2px dashed ${isCustomTask ? "var(--text-primary)" : "var(--border-strong)"}; color:${isCustomTask ? "#fff" : "var(--text-primary)"}; display:grid; place-items:center; overflow:hidden; position:relative; font-weight:800; font-size:0.95rem;">
+        <span style="pointer-events:none; line-height:1;">${isCustomTask ? "✓" : "+"}</span>
         <input type="color" value="${selected || "#4F46E5"}" onchange="selectTaskColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
       </label>
     `;
@@ -899,8 +919,8 @@ function renderColorSwatches() {
     catRow.innerHTML = SWATCH_COLORS.map(c => `
       <button type="button" class="color-swatch ${cVal.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" onclick="selectCategoryColor('${c}')"></button>
     `).join("") + `
-      <label class="color-swatch ${isCustomCat ? "active" : ""}" title="لون مخصص" style="background:conic-gradient(red, yellow, lime, aqua, blue, magenta, red); display:grid; place-items:center; overflow:hidden; position:relative;">
-        <span style="width:12px;height:12px;border-radius:50%;background:${isCustomCat ? cVal : "#fff"};border:1.5px solid rgba(0,0,0,0.25);pointer-events:none;"></span>
+      <label class="color-swatch ${isCustomCat ? "active" : ""}" title="اختر لوناً مخصصاً" style="background:${isCustomCat ? cVal : "var(--bg-subtle)"}; border:2px dashed ${isCustomCat ? "var(--text-primary)" : "var(--border-strong)"}; color:${isCustomCat ? "#fff" : "var(--text-primary)"}; display:grid; place-items:center; overflow:hidden; position:relative; font-weight:800; font-size:0.95rem;">
+        <span style="pointer-events:none; line-height:1;">${isCustomCat ? "✓" : "+"}</span>
         <input type="color" value="${cVal}" onchange="selectCategoryColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
       </label>
     `;
@@ -1276,6 +1296,17 @@ function refreshClockNumbers() {
 
   document.getElementById("studioMainClock").textContent = text;
   document.getElementById("dashMiniClock").textContent = text;
+
+  const tank = document.getElementById("focusWaterTank");
+  if (tank) {
+    let pct = 100;
+    if (timerObj.mode === "pomodoro") {
+      pct = timerObj.initialSec > 0 ? Math.max(0, Math.min(100, (timerObj.remainingSec / timerObj.initialSec) * 100)) : 0;
+    } else {
+      pct = Math.min(100, ((timerObj.elapsedSec % 1500) / 1500) * 100);
+    }
+    tank.style.height = pct.toFixed(1) + "%";
+  }
 }
 
 function recordFocusSession() {
@@ -1500,15 +1531,15 @@ function removeCustomTaskType(val) {
 function renderCategoriesPane() {
   renderColorSwatches();
   document.getElementById("categoriesListBox").innerHTML = appState.workspace.categories.map(c => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:10px;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="width:14px;height:14px;border-radius:50%;background:${c.color};"></span>
-        <div>
-          <div style="font-weight:700;">${escapeHtml(c.nameAr)}</div>
-          <div style="font-size:0.79rem;color:var(--text-secondary);">${escapeHtml(c.nameEn)}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0.8rem 1rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-inline-start:4px solid ${c.color};border-radius:12px;">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+        <span style="width:14px;height:14px;border-radius:50%;background:${c.color};flex-shrink:0;"></span>
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:700;word-break:break-word;">${escapeHtml(c.nameAr)}</div>
+          <div style="font-size:0.79rem;color:var(--text-secondary);word-break:break-word;">${escapeHtml(c.nameEn)}</div>
         </div>
       </div>
-      <div style="display:flex;gap:4px;">
+      <div style="display:flex;gap:4px;flex-shrink:0;">
         <button type="button" class="btn btn-ghost" onclick="editCategory('${c.id}')" title="تعديل">
           <i data-lucide="edit-3" style="width:15px;height:15px;"></i>
         </button>
@@ -1580,6 +1611,12 @@ function renderAccentPalettes() {
 }
 
 function switchSettingsTab(tab) {
+  if (hasUnsavedProfileChanges && tab !== "account") {
+    if (!confirm("لديك تغييرات غير محفوظة في بيانات الحساب. هل أنت متأكد من الانتقال بدون حفظ؟")) {
+      return;
+    }
+    clearProfileDirty();
+  }
   document.querySelectorAll(".settings-tab-btn").forEach(btn => {
     btn.classList.toggle("active", btn.getAttribute("data-stab") === tab);
   });
@@ -1611,6 +1648,7 @@ function renderProfilePane() {
   const prof = appState.workspace.profile || {};
   document.getElementById("profFocusDefaultInput").value = prof.defaultFocus || 25;
   document.getElementById("profGoalInput").value = prof.goal || "";
+  clearProfileDirty();
 
   document.getElementById("setThemeSoftLightBtn").className = appState.theme === "soft-light" ? "btn btn-primary" : "btn btn-secondary";
   document.getElementById("setThemeDimBtn").className = appState.theme === "dim" ? "btn btn-primary" : "btn btn-secondary";
@@ -1659,6 +1697,7 @@ function handleSaveProfilePrefs(e) {
   appState.workspace.profile.defaultFocus = defaultFocus;
   appState.workspace.profile.goal = goal;
 
+  clearProfileDirty();
   applyTimerPreset(defaultFocus);
   logActivity("PROFILE_SAVE", `تحديث الملف الشخصي (${newName})`);
   syncWorkspace();

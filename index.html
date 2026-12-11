@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=5.4" />
+  <link rel="stylesheet" href="./styles.css?v=5.5" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -477,9 +477,11 @@
               </div>
 
               <div class="focus-stage">
-                <svg class="focus-water-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
-                  <path fill="#6366F1" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
-                </svg>
+                <div id="focusWaterTank" class="focus-water-tank">
+                  <svg class="focus-water-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+                    <path fill="var(--accent-primary)" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+                  </svg>
+                </div>
                 <div style="font-size:0.88rem; font-weight:600; color:var(--text-secondary); position:relative; z-index:2;" id="focusStateText">جاهز للبدء</div>
                 <div class="focus-clock mono" id="studioMainClock">25:00</div>
                 <div style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap; position:relative; z-index:2;">
@@ -705,19 +707,20 @@
                   <div class="two-col">
                     <div class="form-group">
                       <label class="form-label" data-i18n="displayNameLabel">الاسم المعروض</label>
-                      <input type="text" id="profNameInput" class="form-control plain" required />
+                      <input type="text" id="profNameInput" class="form-control plain" oninput="markProfileDirty()" required />
                     </div>
                     <div class="form-group">
                       <label class="form-label" data-i18n="defaultFocusLenLabel">مدة التركيز الافتراضية (دقيقة)</label>
-                      <input type="number" id="profFocusDefaultInput" class="form-control plain mono" min="5" max="180" value="25" />
+                      <input type="number" id="profFocusDefaultInput" class="form-control plain mono" min="5" max="180" value="25" oninput="markProfileDirty()" />
                     </div>
                   </div>
                   <div class="form-group">
                     <label class="form-label" data-i18n="personalGoalLabel">هدفي الرئيسي هذا الأسبوع</label>
-                    <input type="text" id="profGoalInput" class="form-control plain" placeholder="اكتب هدفك هنا..." />
+                    <input type="text" id="profGoalInput" class="form-control plain" placeholder="اكتب هدفك هنا..." oninput="markProfileDirty()" />
                   </div>
-                  <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                  <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
                     <button type="submit" class="btn btn-primary" data-i18n="saveProfileBtn">حفظ التعديلات</button>
+                    <span id="profUnsavedBadge" class="chip" style="display:none; background:var(--warning-soft); color:var(--warning);">تغييرات غير محفوظة</span>
                     <button type="button" class="btn btn-secondary" onclick="window.location.href='onboarding.html'">
                       <i data-lucide="compass" style="width:15px;height:15px;"></i>
                       <span>إعادة ضبط المسار والتصنيفات</span>
@@ -1134,7 +1137,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=5.4"></script>
-  <script src="./app.js?v=5.4"></script>
+  <script src="./core.js?v=5.5"></script>
+  <script src="./app.js?v=5.5"></script>
 </body>
 </html>
