@@ -813,6 +813,11 @@ html[dir="ltr"] .auth-forms-track.show-register { transform: translateX(-50%); }
   min-height: 100dvh;
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
+  transition: grid-template-columns 0.32s var(--spring-ease);
+}
+
+.workspace-shell.sidebar-collapsed {
+  grid-template-columns: 0px minmax(0, 1fr);
 }
 
 .sidebar-panel {
@@ -827,6 +832,15 @@ html[dir="ltr"] .auth-forms-track.show-register { transform: translateX(-50%); }
   top: 0;
   z-index: 30;
   overflow-y: auto;
+  overflow-x: hidden;
+  transition: transform 0.32s var(--spring-ease), opacity 0.25s ease, padding 0.3s ease;
+}
+
+.workspace-shell.sidebar-collapsed .sidebar-panel {
+  padding: 0;
+  border-inline-end: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .nav-menu {
@@ -1510,17 +1524,17 @@ html[dir="ltr"] .nav-link.active {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.5rem;
 }
 
 .settings-tabs-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 6px;
+  padding: 8px;
   box-shadow: var(--shadow-xs);
 }
 

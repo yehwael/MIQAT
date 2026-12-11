@@ -64,6 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initWorkspaceView();
   silentCloudPull(false);
   startClockLoop();
+  initMobileSwipeDrawer();
 
   const params = new URLSearchParams(window.location.search);
   if (params.get("tour") === "1") {
@@ -303,6 +304,55 @@ function switchView(viewId) {
 function toggleDrawer(open) {
   document.getElementById("sidebarPanel").classList.toggle("drawer-open", open);
   document.getElementById("mobileDrawerOverlay").classList.toggle("drawer-open", open);
+}
+
+function toggleSidebarOrDrawer() {
+  if (window.innerWidth <= 900) {
+    const isOpen = document.getElementById("sidebarPanel").classList.contains("drawer-open");
+    toggleDrawer(!isOpen);
+  } else {
+    document.getElementById("workspaceShell").classList.toggle("sidebar-collapsed");
+  }
+}
+
+function initMobileSwipeDrawer() {
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+
+  document.addEventListener("touchstart", (e) => {
+    if (window.innerWidth > 900 || e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    tracking = true;
+  }, { passive: true });
+
+  document.addEventListener("touchend", (e) => {
+    if (!tracking || window.innerWidth > 900 || e.changedTouches.length !== 1) return;
+    tracking = false;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) < 55 || Math.abs(dy) > Math.abs(dx) * 0.75) return;
+
+    const isRtl = document.documentElement.dir === "rtl";
+    const isOpen = document.getElementById("sidebarPanel").classList.contains("drawer-open");
+
+    if (isRtl) {
+      // RTL: sidebar is on the right -> swipe left (dx < -55) from right edge opens; swipe right (dx > 55) closes
+      if (!isOpen && dx < -55 && startX > window.innerWidth - 70) {
+        toggleDrawer(true);
+      } else if (isOpen && dx > 55) {
+        toggleDrawer(false);
+      }
+    } else {
+      // LTR: sidebar is on the left -> swipe right (dx > 55) from left edge opens; swipe left (dx < -55) closes
+      if (!isOpen && dx > 55 && startX < 70) {
+        toggleDrawer(true);
+      } else if (isOpen && dx < -55) {
+        toggleDrawer(false);
+      }
+    }
+  }, { passive: true });
 }
 
 function renderAll() {

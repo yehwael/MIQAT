@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=5.4" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -160,7 +160,7 @@
       <!-- TOPBAR -->
       <header class="workspace-topbar">
         <div class="topbar-start">
-          <button type="button" class="btn btn-secondary mobile-brand-chip" style="padding:0.45rem;" onclick="toggleDrawer(true)" aria-label="القائمة">
+          <button type="button" class="btn btn-secondary" style="padding:0.45rem;" onclick="toggleSidebarOrDrawer()" aria-label="القائمة" title="إظهار / إخفاء القائمة">
             <i data-lucide="menu" style="width:19px;height:19px;"></i>
           </button>
 
@@ -1134,7 +1134,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js"></script>
-  <script src="./app.js"></script>
+  <script src="./core.js?v=5.4"></script>
+  <script src="./app.js?v=5.4"></script>
 </body>
 </html>
