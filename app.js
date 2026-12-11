@@ -45,7 +45,12 @@ let tourState = {
   steps: []
 };
 
+if ("scrollRestoration" in history) {
+  history.scrollRestoration = "manual";
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  window.scrollTo(0, 0);
   const sess = getSession();
   if (!sess) {
     window.location.replace("login.html");
@@ -78,6 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
   } else {
     setTimeout(maybeShowPermissionsPrompt, 900);
   }
+  setTimeout(() => window.scrollTo(0, 0), 60);
 });
 
 function reloadToHome(e) {
@@ -1341,12 +1347,56 @@ function restoreFocusTimerState() {
   } catch (e) {}
 }
 
+function updateLiveFocusNotification(force = false) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then((reg) => {
+      if (!timerObj.running) {
+        reg.getNotifications({ tag: "miqat-focus-live" }).then((list) => list.forEach((n) => n.close())).catch(() => {});
+        return;
+      }
+      const now = Date.now();
+      if (!force && window._lastFocusNotifTs && (now - window._lastFocusNotifTs) < 5000) return;
+      window._lastFocusNotifTs = now;
+      const sec = timerObj.mode === "pomodoro" ? timerObj.remainingSec : timerObj.elapsedSec;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      const clock = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      const tid = document.getElementById("focusTaskDropdown")?.value;
+      const tObj = appState.workspace?.tasks?.find((x) => x.id === tid);
+      const label = tObj ? tObj.title : (appState.lang === "ar" ? "جلسة تركيز جارية" : "Focus session running");
+      reg.showNotification(`⏱️ ميقات — ${clock}`, {
+        body: label,
+        icon: "./miqat-logo.png",
+        tag: "miqat-focus-live",
+        renotify: false,
+        silent: true,
+        requireInteraction: true,
+        actions: [
+          { action: "pause", title: "إيقاف مؤقت" },
+          { action: "open", title: "فتح ميقات" }
+        ]
+      }).catch(() => {});
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if (event.data?.type === "MIQAT_PAUSE_FOCUS") {
+      pauseFocusTimer();
+    }
+  });
+}
+
 function startFocusTimer() {
   if (timerObj.running) return;
   timerObj.running = true;
   const st = document.getElementById("focusStateText");
   if (st) st.textContent = appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
   saveFocusTimerState();
+  updateLiveFocusNotification(true);
 }
 
 function tickFocusTimerOneSecond() {
@@ -1365,6 +1415,7 @@ function tickFocusTimerOneSecond() {
   }
   refreshClockNumbers();
   saveFocusTimerState();
+  updateLiveFocusNotification(false);
 }
 
 function pauseFocusTimer() {
@@ -1373,6 +1424,7 @@ function pauseFocusTimer() {
   const el = document.getElementById("focusStateText");
   if (el) el.textContent = appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
   saveFocusTimerState();
+  updateLiveFocusNotification(true);
 }
 
 function resetFocusTimer() {
@@ -1696,23 +1748,15 @@ function setupCloseGuard() {
   if (window._miqatCloseGuardAttached) return;
   window._miqatCloseGuardAttached = true;
 
-  // Do not block keyboard reloads (F5 / Ctrl+R / Cmd+R) since timers & session are preserved
-  window.addEventListener("keydown", (e) => {
-    const isReloadKey = e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r");
-    if (isReloadKey) {
-      window.miqatAllowUnload = true;
-      setTimeout(() => { window.miqatAllowUnload = false; }, 1500);
-    }
-  });
-
-  window.addEventListener("beforeunload", (e) => {
+  // Save state silently on hide/unload without showing annoying "Reload site?" popups
+  window.addEventListener("pagehide", () => {
     saveNotifyRuntimeState();
     saveFocusTimerState();
-    if (window.chrome?.webview || window.miqatAllowUnload) return;
-    if (appState.user) {
-      e.preventDefault();
-      e.returnValue = "هل أنت متأكد من أنك تريد مغادرة الصفحة؟";
-      return "هل أنت متأكد من أنك تريد مغادرة الصفحة؟";
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      saveNotifyRuntimeState();
+      saveFocusTimerState();
     }
   });
 }
@@ -1940,7 +1984,11 @@ function triggerBreakModal(type, resumeRemSec = null) {
   const actionsWrap = document.getElementById("notifyBreakActions");
   if (actionsWrap) actionsWrap.style.display = cfg.strictMode ? "none" : "flex";
   const strictHint = document.getElementById("notifyBreakStrictHint");
-  if (strictHint) strictHint.style.display = cfg.strictMode ? "block" : "none";
+  if (strictHint) {
+    strictHint.style.display = cfg.strictMode ? "block" : "none";
+    window._strictEmergencyTapCount = 0;
+    strictHint.textContent = "🔒 الوضع الصارم مفعّل — أرح عينيك (اضغط 5 مرات للطوارئ: 0/5)";
+  }
   const badgeEl = document.getElementById("notifyBreakBadge");
   if (badgeEl) badgeEl.textContent = isRest ? "استراحة رئيسية للجسم والذهن" : "استراحة قصيرة للعين والظهر";
   document.getElementById("notifyBreakOverlay").classList.add("open");
@@ -1968,6 +2016,25 @@ function triggerBreakModal(type, resumeRemSec = null) {
       closeBreakModal(true);
     }
   }, 1000);
+}
+
+function handleStrictEmergencyTap() {
+  window._strictEmergencyTapCount = (window._strictEmergencyTapCount || 0) + 1;
+  clearTimeout(window._strictEmergencyResetTimer);
+  const el = document.getElementById("notifyBreakStrictHint");
+  if (window._strictEmergencyTapCount >= 5) {
+    window._strictEmergencyTapCount = 0;
+    closeBreakModal(false);
+    toast("تم فتح القفل الصارم مؤقتاً للطوارئ");
+    return;
+  }
+  if (el) {
+    el.textContent = `🔒 الوضع الصارم مفعّل — أرح عينيك (اضغط 5 مرات للطوارئ: ${window._strictEmergencyTapCount}/5)`;
+  }
+  window._strictEmergencyResetTimer = setTimeout(() => {
+    window._strictEmergencyTapCount = 0;
+    if (el) el.textContent = "🔒 الوضع الصارم مفعّل — أرح عينيك (اضغط 5 مرات للطوارئ: 0/5)";
+  }, 4000);
 }
 
 function postponeBreakModal() {
@@ -2458,7 +2525,12 @@ async function loadAdminUsersList() {
       appState.adminUsersCache = res.users;
       renderAdminClientsList();
     } else {
-      box.innerHTML = `<div style="color:var(--danger);padding:1rem;">${escapeHtml(res.message || "تعذر جلب المستخدمين")}</div>`;
+      const msg = res.message || "تعذر جلب المستخدمين";
+      const isExpired = msg.includes("جلسة") || msg.includes("صلاحية");
+      box.innerHTML = `<div style="color:var(--danger);padding:1rem;display:flex;flex-direction:column;gap:0.75rem;align-items:flex-start;">
+        <span>${escapeHtml(msg)}</span>
+        ${isExpired ? `<button type="button" class="btn btn-primary" onclick="logoutUser()">إعادة تسجيل الدخول لتنشيط صلاحية المشرف</button>` : ""}
+      </div>`;
     }
   } catch (err) {
     box.innerHTML = `<div style="color:var(--danger);padding:1rem;">تعذر الاتصال بالخادم.</div>`;

@@ -1387,7 +1387,7 @@
       <div class="notify-break-bar-track">
         <div id="notifyBreakProgress" class="notify-break-bar-fill"></div>
       </div>
-      <div id="notifyBreakStrictHint" class="notify-strict-hint" style="display:none;">🔒 الوضع الصارم مفعّل — أرح عينيك حتى ينتهي المؤقت</div>
+      <button type="button" id="notifyBreakStrictHint" class="notify-strict-hint" style="display:none; background:rgba(252,211,77,0.12); border:1px dashed rgba(252,211,77,0.45); border-radius:999px; padding:0.45rem 1rem; margin:0 auto 1rem; cursor:pointer;" onclick="handleStrictEmergencyTap()">🔒 الوضع الصارم مفعّل — أرح عينيك (اضغط 5 مرات للطوارئ: 0/5)</button>
       <div id="notifyBreakActions" style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
         <button type="button" class="btn btn-secondary" onclick="postponeBreakModal()">تأجيل 3 دقائق</button>
         <button type="button" class="btn btn-ghost" style="color:#E2E8F0; border-color:rgba(255,255,255,0.2);" onclick="closeBreakModal(false)">تخطي</button>
@@ -1520,6 +1520,6 @@
   <div id="toastStack" class="toast-stack"></div>
 
   <script src="./core.js?v=7.3"></script>
-  <script src="./app.js?v=7.3"></script>
+  <script src="./app.js?v=7.6"></script>
 </body>
 </html>

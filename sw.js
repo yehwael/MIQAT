@@ -1,4 +1,4 @@
-const CACHE_NAME = "miqat-pwa-v7.4";
+const CACHE_NAME = "miqat-pwa-v7.6";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,7 @@ const CORE_ASSETS = [
   "./onboarding.html",
   "./styles.css?v=7.4",
   "./core.js?v=7.3",
-  "./app.js?v=7.3",
+  "./app.js?v=7.6",
   "./miqat-logo.png",
   "./manifest.webmanifest"
 ];
@@ -42,5 +42,25 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() => caches.match(event.request))
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  if (event.action === "pause") {
+    event.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+        list.forEach((c) => c.postMessage({ type: "MIQAT_PAUSE_FOCUS" }));
+      })
+    );
+    return;
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow("./index.html");
+    })
   );
 });
