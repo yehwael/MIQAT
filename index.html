@@ -38,16 +38,17 @@
       --danger-soft: #FEE2E2;
 
       --shadow-xs: 0 1px 3px rgba(22, 24, 29, 0.04);
-      --shadow-sm: 0 6px 16px -4px rgba(22, 24, 29, 0.07);
-      --shadow-md: 0 16px 32px -8px rgba(22, 24, 29, 0.1);
-      --shadow-lg: 0 28px 56px -12px rgba(22, 24, 29, 0.16);
+      --shadow-sm: 0 8px 20px -4px rgba(22, 24, 29, 0.08);
+      --shadow-md: 0 18px 36px -8px rgba(22, 24, 29, 0.12);
+      --shadow-lg: 0 28px 56px -12px rgba(22, 24, 29, 0.18);
 
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 18px;
       --radius-xl: 24px;
 
-      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --bounce-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
       --font-ar-head: 'Cairo', sans-serif;
       --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
       --font-en-head: 'Plus Jakarta Sans', sans-serif;
@@ -56,11 +57,11 @@
     }
 
     [data-theme="dark"] {
-      --bg-canvas: #0A0D13;
-      --bg-surface: #111621;
-      --bg-elevated: #171E2C;
-      --bg-subtle: #1D2536;
-      --bg-hover: #253045;
+      --bg-canvas: #090C12;
+      --bg-surface: #111622;
+      --bg-elevated: #171E2E;
+      --bg-subtle: #1D2538;
+      --bg-hover: #253048;
 
       --text-primary: #F1F5F9;
       --text-secondary: #94A3B8;
@@ -82,9 +83,9 @@
       --danger-soft: rgba(248, 113, 113, 0.16);
 
       --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.3);
-      --shadow-sm: 0 6px 16px -4px rgba(0, 0, 0, 0.4);
-      --shadow-md: 0 16px 32px -8px rgba(0, 0, 0, 0.5);
-      --shadow-lg: 0 28px 56px -12px rgba(0, 0, 0, 0.65);
+      --shadow-sm: 0 8px 20px -4px rgba(0, 0, 0, 0.45);
+      --shadow-md: 0 18px 36px -8px rgba(0, 0, 0, 0.55);
+      --shadow-lg: 0 28px 56px -12px rgba(0, 0, 0, 0.7);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -102,9 +103,9 @@
     body {
       background-color: var(--bg-canvas);
       color: var(--text-primary);
-      line-height: 1.6;
-      min-height: 100vh;
-      transition: background-color 0.3s ease, color 0.3s ease;
+      line-height: 1.55;
+      min-height: 100dvh;
+      transition: background-color 0.35s ease, color 0.35s ease;
       overflow-x: hidden;
     }
 
@@ -112,16 +113,45 @@
     button, input, select, textarea { font-family: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
 
-    @keyframes slideUpFade {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
+    /* Keyframe Animations */
+    @keyframes cascadeUp {
+      0% { opacity: 0; transform: translateY(22px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    @keyframes pulseGlow {
-      0%, 100% { transform: scale(1); opacity: 0.55; }
-      50% { transform: scale(1.08); opacity: 0.85; }
+    @keyframes floatBlob {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(24px, -18px) scale(1.06); }
+      66% { transform: translate(-18px, 14px) scale(0.96); }
     }
 
+    @keyframes waveFlow {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    @keyframes clockHandSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .cascade-item {
+      opacity: 0;
+      animation: cascadeUp 0.55s var(--spring-ease) forwards;
+    }
+    .cascade-item:nth-child(1) { animation-delay: 0.04s; }
+    .cascade-item:nth-child(2) { animation-delay: 0.1s; }
+    .cascade-item:nth-child(3) { animation-delay: 0.16s; }
+    .cascade-item:nth-child(4) { animation-delay: 0.22s; }
+    .cascade-item:nth-child(5) { animation-delay: 0.28s; }
+    .cascade-item:nth-child(6) { animation-delay: 0.34s; }
+
+    /* Brand Logo Mark */
     .miqat-logo-wrap {
       display: inline-flex;
       align-items: center;
@@ -134,15 +164,20 @@
       height: 40px;
       flex-shrink: 0;
       filter: drop-shadow(0 6px 14px rgba(79, 70, 229, 0.28));
-      transition: transform 0.35s var(--ease-out-expo);
+      transition: transform 0.45s var(--bounce-ease);
     }
 
     .miqat-logo-wrap:hover .miqat-svg-mark {
-      transform: rotate(-6deg) scale(1.05);
+      transform: rotate(-10deg) scale(1.08);
     }
 
+    /* ==========================================
+       AUTH PORTAL (ZERO SCROLLBAR + SMOOTH MORPH)
+       ========================================== */
     .auth-portal {
-      min-height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
       display: grid;
       grid-template-columns: 1.08fr 1fr;
       background: var(--bg-canvas);
@@ -156,7 +191,7 @@
     .auth-visual-pane {
       background: linear-gradient(150deg, #1E1B4B 0%, #2E2A85 52%, #0F172A 100%);
       color: #F8FAFC;
-      padding: 3.5rem;
+      padding: 2.75rem 3.25rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -169,28 +204,40 @@
       width: 440px;
       height: 440px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(99,102,241,0.38) 0%, transparent 70%);
-      top: -100px;
-      inset-inline-end: -100px;
-      animation: pulseGlow 7s ease-in-out infinite;
+      background: radial-gradient(circle, rgba(99,102,241,0.42) 0%, transparent 70%);
+      top: -90px;
+      inset-inline-end: -90px;
+      animation: floatBlob 11s ease-in-out infinite;
       pointer-events: none;
     }
 
     .auth-orb-2 {
       position: absolute;
-      width: 320px;
-      height: 320px;
+      width: 340px;
+      height: 340px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(20,184,166,0.22) 0%, transparent 70%);
-      bottom: -80px;
+      background: radial-gradient(circle, rgba(20,184,166,0.28) 0%, transparent 70%);
+      bottom: -60px;
       inset-inline-start: -60px;
+      animation: floatBlob 14s ease-in-out infinite reverse;
       pointer-events: none;
+    }
+
+    .visual-waves {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      height: 95px;
+      opacity: 0.14;
+      pointer-events: none;
+      animation: waveFlow 14s linear infinite;
     }
 
     .visual-feature-stack {
       display: grid;
-      gap: 1rem;
-      margin-top: 2.25rem;
+      gap: 0.9rem;
+      margin-top: 1.75rem;
       position: relative;
       z-index: 2;
     }
@@ -199,14 +246,14 @@
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.13);
       border-radius: var(--radius-lg);
-      padding: 1.15rem 1.35rem;
+      padding: 1rem 1.25rem;
       backdrop-filter: blur(12px);
-      transition: transform 0.3s var(--ease-out-expo), background 0.3s;
+      transition: transform 0.35s var(--spring-ease), background 0.3s;
     }
 
     .visual-glass-card:hover {
-      transform: translateY(-3px);
-      background: rgba(255, 255, 255, 0.11);
+      transform: translateY(-4px) scale(1.01);
+      background: rgba(255, 255, 255, 0.12);
     }
 
     .auth-form-pane {
@@ -214,14 +261,16 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 4.5rem 1.5rem 2rem;
+      padding: 1.25rem;
       position: relative;
+      height: 100dvh;
+      overflow: hidden;
     }
 
     .auth-floating-bar {
       position: absolute;
-      top: 1.35rem;
-      inset-inline-end: 1.5rem;
+      top: 1.15rem;
+      inset-inline-end: 1.35rem;
       display: flex;
       align-items: center;
       gap: 0.5rem;
@@ -230,54 +279,96 @@
 
     .auth-card {
       width: 100%;
-      max-width: 430px;
+      max-width: 425px;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-xl);
-      padding: 2.15rem;
+      padding: 1.75rem 2rem;
       box-shadow: var(--shadow-md);
-      animation: slideUpFade 0.5s var(--ease-out-expo);
+      animation: popIn 0.5s var(--spring-ease);
+      transition: transform 0.35s var(--spring-ease);
     }
 
+    /* Animated Segmented Control */
     .auth-segmented {
+      position: relative;
       display: grid;
       grid-template-columns: 1fr 1fr;
       background: var(--bg-subtle);
       padding: 4px;
       border-radius: var(--radius-md);
-      margin-bottom: 1.5rem;
+      margin-bottom: 1.25rem;
     }
 
+    .auth-seg-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      width: calc(50% - 4px);
+      background: var(--bg-elevated);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-xs);
+      transition: transform 0.42s var(--spring-ease);
+      z-index: 1;
+    }
+
+    html[dir="rtl"] .auth-seg-pill { right: 4px; }
+    html[dir="rtl"] .auth-segmented.is-register .auth-seg-pill { transform: translateX(-100%); }
+
+    html[dir="ltr"] .auth-seg-pill { left: 4px; }
+    html[dir="ltr"] .auth-segmented.is-register .auth-seg-pill { transform: translateX(100%); }
+
     .auth-seg-btn {
-      padding: 0.62rem;
+      position: relative;
+      z-index: 2;
+      padding: 0.56rem;
       border-radius: var(--radius-sm);
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--text-secondary);
-      transition: all 0.25s var(--ease-out-expo);
+      transition: color 0.3s ease;
     }
 
     .auth-seg-btn.active {
-      background: var(--bg-elevated);
       color: var(--text-primary);
-      box-shadow: var(--shadow-xs);
     }
 
-    .auth-forms-stage {
-      min-height: 275px;
+    /* Smooth Sliding Forms Container (No Scrollbar, Smooth Height) */
+    .auth-forms-viewport {
+      overflow: hidden;
+      position: relative;
+      transition: height 0.42s var(--spring-ease);
+    }
+
+    .auth-forms-track {
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      width: 200%;
+      transition: transform 0.48s var(--spring-ease);
     }
 
-    .form-group { margin-bottom: 1rem; }
+    html[dir="rtl"] .auth-forms-track.show-register { transform: translateX(50%); }
+    html[dir="ltr"] .auth-forms-track.show-register { transform: translateX(-50%); }
+
+    .auth-form-slide {
+      width: 50%;
+      flex-shrink: 0;
+      transition: opacity 0.35s ease, transform 0.45s var(--spring-ease);
+    }
+
+    .auth-form-slide.inactive-slide {
+      opacity: 0.25;
+      pointer-events: none;
+      transform: scale(0.96);
+    }
+
+    .form-group { margin-bottom: 0.82rem; }
 
     .form-label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
       color: var(--text-secondary);
-      margin-bottom: 0.38rem;
+      margin-bottom: 0.3rem;
     }
 
     .input-icon-box {
@@ -288,12 +379,12 @@
 
     .input-icon-box .field-icon {
       position: absolute;
-      inset-inline-start: 14px;
-      width: 18px;
-      height: 18px;
+      inset-inline-start: 13px;
+      width: 17px;
+      height: 17px;
       color: var(--text-muted);
       pointer-events: none;
-      transition: color 0.2s;
+      transition: color 0.25s, transform 0.25s var(--bounce-ease);
     }
 
     .form-control {
@@ -301,14 +392,14 @@
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 0.72rem 1rem;
-      padding-inline-start: 2.85rem;
-      font-size: 0.94rem;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      padding: 0.64rem 0.95rem;
+      padding-inline-start: 2.7rem;
+      font-size: 0.91rem;
+      transition: border-color 0.2s, box-shadow 0.25s, transform 0.2s;
     }
 
     .form-control.plain {
-      padding-inline-start: 1rem;
+      padding-inline-start: 0.95rem;
     }
 
     .form-control:focus {
@@ -319,30 +410,35 @@
 
     .input-icon-box:focus-within .field-icon {
       color: var(--accent-primary);
+      transform: scale(1.12);
     }
 
+    /* Interactive Ripple Buttons */
     .btn {
+      position: relative;
+      overflow: hidden;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 0.7rem 1.2rem;
+      padding: 0.66rem 1.15rem;
       border-radius: var(--radius-md);
       font-weight: 600;
-      font-size: 0.9rem;
-      transition: transform 0.18s var(--ease-out-expo), background-color 0.2s, box-shadow 0.2s;
+      font-size: 0.89rem;
+      transition: transform 0.22s var(--bounce-ease), background-color 0.2s, box-shadow 0.25s;
     }
 
-    .btn:active { transform: scale(0.97); }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: scale(0.96); }
 
     .btn-primary {
       background: var(--accent-primary);
       color: #FFFFFF;
-      box-shadow: 0 4px 14px rgba(55, 48, 163, 0.24);
+      box-shadow: 0 4px 14px rgba(55, 48, 163, 0.26);
     }
     .btn-primary:hover {
       background: var(--accent-hover);
-      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(55, 48, 163, 0.36);
     }
 
     .btn-secondary {
@@ -354,7 +450,7 @@
 
     .btn-ghost {
       color: var(--text-secondary);
-      padding: 0.5rem 0.75rem;
+      padding: 0.48rem 0.72rem;
     }
     .btn-ghost:hover {
       background: var(--bg-subtle);
@@ -364,16 +460,19 @@
     .btn-full { width: 100%; }
 
     .support-strip {
-      margin-top: 1.35rem;
-      padding-top: 1.1rem;
+      margin-top: 1.05rem;
+      padding-top: 0.85rem;
       border-top: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.83rem;
+      font-size: 0.81rem;
       color: var(--text-secondary);
     }
 
+    /* ==========================================
+       WORKSPACE SHELL & RICH MOTION
+       ========================================== */
     .workspace-shell {
       display: none;
       min-height: 100vh;
@@ -393,6 +492,18 @@
       position: sticky;
       top: 0;
       z-index: 30;
+      overflow: hidden;
+    }
+
+    .sidebar-wave-bg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      height: 75px;
+      opacity: 0.06;
+      pointer-events: none;
+      animation: waveFlow 18s linear infinite;
     }
 
     .mobile-drawer-overlay {
@@ -414,7 +525,7 @@
         width: 275px;
         z-index: 100;
         transform: translateX(105%);
-        transition: transform 0.3s var(--ease-out-expo);
+        transition: transform 0.38s var(--spring-ease);
       }
       html[dir="ltr"] .sidebar-panel { transform: translateX(-105%); }
       .sidebar-panel.drawer-open { transform: translateX(0) !important; }
@@ -437,19 +548,23 @@
       color: var(--text-secondary);
       font-weight: 600;
       font-size: 0.91rem;
-      transition: all 0.2s ease;
+      transition: all 0.25s var(--spring-ease);
     }
 
     .nav-link:hover {
       background: var(--bg-subtle);
       color: var(--text-primary);
-      transform: translateX(-2px);
+      transform: translateX(-4px);
     }
-    html[dir="ltr"] .nav-link:hover { transform: translateX(2px); }
+    html[dir="ltr"] .nav-link:hover { transform: translateX(4px); }
 
     .nav-link.active {
       background: var(--accent-soft);
       color: var(--accent-text);
+      box-shadow: inset 3px 0 0 var(--accent-primary);
+    }
+    html[dir="ltr"] .nav-link.active {
+      box-shadow: inset -3px 0 0 var(--accent-primary);
     }
 
     .nav-link-main {
@@ -465,7 +580,10 @@
       padding: 1px 8px;
       border-radius: 99px;
       font-family: var(--font-mono);
+      transition: transform 0.3s var(--bounce-ease);
     }
+
+    .nav-link:hover .nav-counter { transform: scale(1.12); }
 
     .workspace-content-col {
       display: flex;
@@ -484,6 +602,7 @@
       position: sticky;
       top: 0;
       z-index: 25;
+      backdrop-filter: blur(8px);
     }
 
     .topbar-start {
@@ -496,8 +615,38 @@
     .topbar-end {
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.55rem;
       flex-shrink: 0;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--success-soft);
+      color: var(--success);
+      transition: all 0.3s ease;
+    }
+
+    .sync-pill.syncing {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .sync-pill.offline {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
     }
 
     .mobile-burger { display: none; }
@@ -513,7 +662,7 @@
     .view-pane { display: none; }
     .view-pane.active {
       display: block;
-      animation: slideUpFade 0.35s var(--ease-out-expo);
+      animation: cascadeUp 0.45s var(--spring-ease);
     }
 
     .kpi-row {
@@ -527,17 +676,31 @@
     @media (max-width: 560px) { .kpi-row { grid-template-columns: 1fr; } }
 
     .stat-card {
+      position: relative;
+      overflow: hidden;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
       padding: 1.25rem;
       box-shadow: var(--shadow-xs);
-      transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s;
+      transition: transform 0.32s var(--spring-ease), box-shadow 0.32s, border-color 0.3s;
     }
 
     .stat-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-sm);
+      transform: translateY(-5px) scale(1.015);
+      box-shadow: var(--shadow-md);
+      border-color: var(--accent-primary);
+    }
+
+    .stat-card-wave {
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 200%;
+      height: 36px;
+      opacity: 0.12;
+      pointer-events: none;
+      animation: waveFlow 9s linear infinite;
     }
 
     .stat-card-head {
@@ -551,15 +714,20 @@
     }
 
     .stat-icon-pill {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       display: grid;
       place-items: center;
+      transition: transform 0.35s var(--bounce-ease);
+    }
+
+    .stat-card:hover .stat-icon-pill {
+      transform: rotate(-8deg) scale(1.12);
     }
 
     .stat-number {
-      font-size: 1.85rem;
+      font-size: 1.9rem;
       font-weight: 800;
       line-height: 1.2;
     }
@@ -613,15 +781,18 @@
       border: 1px solid var(--border-subtle);
       border-inline-start-width: 4px;
       border-radius: var(--radius-md);
-      transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s;
+      transition: transform 0.28s var(--spring-ease), box-shadow 0.28s, border-color 0.25s;
     }
 
     .agenda-row:hover {
-      transform: translateY(-2px);
+      transform: translateX(-4px) translateY(-2px);
       box-shadow: var(--shadow-sm);
     }
+    html[dir="ltr"] .agenda-row:hover {
+      transform: translateX(4px) translateY(-2px);
+    }
 
-    .agenda-row.is-done { opacity: 0.58; }
+    .agenda-row.is-done { opacity: 0.56; }
     .agenda-row.is-done .agenda-name { text-decoration: line-through; }
 
     .check-circle {
@@ -633,13 +804,16 @@
       place-items: center;
       flex-shrink: 0;
       margin-top: 2px;
-      transition: all 0.2s;
+      transition: all 0.25s var(--bounce-ease);
     }
+
+    .check-circle:hover { transform: scale(1.15); border-color: var(--success); }
 
     .check-circle.checked {
       background: var(--success);
       border-color: var(--success);
       color: #fff;
+      transform: scale(1.05);
     }
 
     .agenda-tags {
@@ -682,7 +856,7 @@
     }
 
     .cal-day-box {
-      min-height: 114px;
+      min-height: 112px;
       background: var(--bg-elevated);
       border-inline-end: 1px solid var(--border-subtle);
       border-bottom: 1px solid var(--border-subtle);
@@ -691,11 +865,11 @@
       flex-direction: column;
       gap: 4px;
       cursor: pointer;
-      transition: background-color 0.15s;
+      transition: background-color 0.2s, transform 0.2s;
     }
 
     .cal-day-box:hover { background: var(--bg-subtle); }
-    .cal-day-box.muted { opacity: 0.38; pointer-events: none; }
+    .cal-day-box.muted { opacity: 0.35; pointer-events: none; }
     .cal-day-box.is-today { background: var(--accent-soft); }
 
     .cal-num {
@@ -721,19 +895,36 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      transition: transform 0.2s;
     }
+    .cal-pill:hover { transform: scale(1.03); }
 
     .focus-stage {
+      position: relative;
+      overflow: hidden;
       text-align: center;
-      padding: 2.25rem 1rem;
+      padding: 2.35rem 1rem;
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-xl);
       margin-bottom: 1.25rem;
     }
 
+    .focus-water-wave {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      height: 65px;
+      opacity: 0.14;
+      pointer-events: none;
+      animation: waveFlow 7s linear infinite;
+    }
+
     .focus-clock {
-      font-size: 4.1rem;
+      position: relative;
+      z-index: 2;
+      font-size: 4.15rem;
       font-weight: 800;
       letter-spacing: -1.5px;
       color: var(--accent-primary);
@@ -762,7 +953,7 @@
       overflow-y: auto;
       padding: 1.75rem;
       box-shadow: var(--shadow-lg);
-      animation: slideUpFade 0.28s var(--ease-out-expo);
+      animation: popIn 0.32s var(--spring-ease);
     }
 
     .two-col {
@@ -791,19 +982,26 @@
       box-shadow: var(--shadow-md);
       font-size: 0.88rem;
       font-weight: 600;
-      animation: slideUpFade 0.25s var(--ease-out-expo);
+      animation: cascadeUp 0.35s var(--spring-ease);
     }
   </style>
 </head>
 <body>
 
+  <!-- ==========================================
+       AUTH PORTAL (FIT VIEWPORT, NO SCROLLBAR)
+       ========================================== -->
   <div id="authPortal" class="auth-portal">
     <div class="auth-visual-pane">
       <div class="auth-orb-1"></div>
       <div class="auth-orb-2"></div>
 
+      <svg class="visual-waves" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <path fill="#818CF8" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+      </svg>
+
       <div style="position:relative; z-index:2;">
-        <div class="miqat-logo-wrap" style="margin-bottom:2rem;">
+        <div class="miqat-logo-wrap" style="margin-bottom:1.5rem;">
           <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect width="48" height="48" rx="14" fill="url(#miqatGrad1)"/>
             <circle cx="24" cy="24" r="13" stroke="white" stroke-width="2.6" stroke-opacity="0.9"/>
@@ -817,15 +1015,15 @@
             </defs>
           </svg>
           <div>
-            <div class="brand-name" style="font-size:1.35rem; font-weight:800; color:#fff;" data-i18n="appName">ميقات | MIQAT</div>
-            <div style="font-size:0.78rem; color:#A5B4FC;">Time & Focus Architecture</div>
+            <div class="brand-name" style="font-size:1.3rem; font-weight:800; color:#fff;" data-i18n="appName">ميقات | MIQAT</div>
+            <div style="font-size:0.76rem; color:#A5B4FC;">Time & Focus Architecture</div>
           </div>
         </div>
 
-        <h1 style="font-size: 2.35rem; font-weight: 800; line-height: 1.28;" data-i18n="heroTitle">
+        <h1 style="font-size: 2.15rem; font-weight: 800; line-height: 1.26;" data-i18n="heroTitle">
           مساحتك التنفيذية لإدارة الوقت، الدراسة، والمشاريع.
         </h1>
-        <p style="margin-top: 0.9rem; color: #CBD5E1; font-size: 1.02rem; max-width: 470px;" data-i18n="heroSub">
+        <p style="margin-top: 0.75rem; color: #CBD5E1; font-size: 0.96rem; max-width: 460px;" data-i18n="heroSub">
           تقويم تفاعلي ذكي، مؤقتات تركيز تحسب كل دقيقة، تنبيهات صوتية دقيقة، وحساب سحابي خاص يحفظ جدولك أينما كنت.
         </p>
 
@@ -835,7 +1033,7 @@
               <i data-lucide="calendar-check" style="width:18px;height:18px;color:#818CF8;"></i>
               <span data-i18n="feat1Title">تقويم وجدول أسبوعي متكامل</span>
             </div>
-            <p style="font-size:0.86rem; color:#CBD5E1; margin-top:4px;" data-i18n="feat1Desc">
+            <p style="font-size:0.84rem; color:#CBD5E1; margin-top:3px;" data-i18n="feat1Desc">
               صنّف محاضراتك، كويزاتك، ومهام عملك بألوان واضحة مع عرض فوري لمهام اليوم وغداً.
             </p>
           </div>
@@ -844,32 +1042,32 @@
               <i data-lucide="timer" style="width:18px;height:18px;color:#34D399;"></i>
               <span data-i18n="feat2Title">استوديو التركيز وحساب الدقائق</span>
             </div>
-            <p style="font-size:0.86rem; color:#CBD5E1; margin-top:4px;" data-i18n="feat2Desc">
+            <p style="font-size:0.84rem; color:#CBD5E1; margin-top:3px;" data-i18n="feat2Desc">
               مؤقت بومودورو وساعة إيقاف تسجل عدد الدقائق الفعلية لكل مادة وتنبهك تلقائياً.
             </p>
           </div>
         </div>
       </div>
 
-      <div style="position:relative; z-index:2; font-size:0.82rem; color:#94A3B8; display:flex; justify-content:space-between;">
-        <span>MIQAT Workspace</span>
-        <span>v3.0 Edition</span>
+      <div style="position:relative; z-index:2; font-size:0.8rem; color:#94A3B8; display:flex; justify-content:space-between;">
+        <span>MIQAT Cloud Engine</span>
+        <span>v3.2 Animated</span>
       </div>
     </div>
 
     <div class="auth-form-pane">
       <div class="auth-floating-bar">
-        <button type="button" class="btn btn-secondary" style="padding:0.5rem 0.85rem;" onclick="toggleLanguage()">
-          <i data-lucide="languages" style="width:16px;height:16px;"></i>
+        <button type="button" class="btn btn-secondary" style="padding:0.46rem 0.8rem;" onclick="toggleLanguage()">
+          <i data-lucide="languages" style="width:15px;height:15px;"></i>
           <span id="authLangBtnText">English</span>
         </button>
-        <button type="button" class="btn btn-secondary" style="padding:0.5rem 0.75rem;" onclick="toggleTheme()" aria-label="Toggle Theme">
-          <i data-lucide="moon" id="authThemeIcon" style="width:16px;height:16px;"></i>
+        <button type="button" class="btn btn-secondary" style="padding:0.46rem 0.7rem;" onclick="toggleTheme()" aria-label="Toggle Theme">
+          <i data-lucide="moon" id="authThemeIcon" style="width:15px;height:15px;"></i>
         </button>
       </div>
 
       <div class="auth-card">
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:1.4rem;">
+        <div style="display:flex; align-items:center; gap:11px; margin-bottom:1.15rem;">
           <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect width="48" height="48" rx="14" fill="url(#miqatGrad2)"/>
             <circle cx="24" cy="24" r="13" stroke="white" stroke-width="2.6"/>
@@ -883,94 +1081,110 @@
             </defs>
           </svg>
           <div>
-            <h2 class="brand-name" style="font-size:1.3rem; font-weight:800;" data-i18n="appName">ميقات | MIQAT</h2>
-            <p style="font-size:0.82rem; color:var(--text-secondary);" data-i18n="authSub">سجّل دخولك للوصول إلى جدولك الشخصي</p>
+            <h2 class="brand-name" style="font-size:1.25rem; font-weight:800;" data-i18n="appName">ميقات | MIQAT</h2>
+            <p style="font-size:0.8rem; color:var(--text-secondary);" data-i18n="authSub">سجّل دخولك للوصول إلى جدولك الشخصي</p>
           </div>
         </div>
 
-        <div class="auth-segmented">
+        <div class="auth-segmented" id="authSegmentedBar">
+          <div class="auth-seg-pill"></div>
           <button type="button" class="auth-seg-btn active" id="tabLogin" onclick="switchAuthMode('login')" data-i18n="loginTab">تسجيل الدخول</button>
           <button type="button" class="auth-seg-btn" id="tabRegister" onclick="switchAuthMode('register')" data-i18n="registerTab">إنشاء حساب</button>
         </div>
 
-        <div class="auth-forms-stage">
-          <form id="loginForm" onsubmit="handleAuthSubmit(event, 'login')">
-            <div class="form-group">
-              <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
-              <div class="input-icon-box">
-                <i data-lucide="phone" class="field-icon"></i>
-                <input type="tel" id="loginPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
-              </div>
+        <div class="auth-forms-viewport" id="authFormsViewport">
+          <div class="auth-forms-track" id="authFormsTrack">
+            <!-- Slide 1: Login -->
+            <div class="auth-form-slide" id="slideLogin">
+              <form id="loginForm" onsubmit="handleAuthSubmit(event, 'login')">
+                <div class="form-group">
+                  <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="phone" class="field-icon"></i>
+                    <input type="tel" id="loginPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="lock" class="field-icon"></i>
+                    <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required />
+                  </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; margin-bottom:1rem;">
+                  <button type="button" style="font-size:0.81rem; color:var(--accent-text); font-weight:600;" onclick="openForgotModal()" data-i18n="forgotPass">
+                    نسيت كلمة المرور؟
+                  </button>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+                  <i data-lucide="arrow-left" id="loginArrowIcon" style="width:17px;height:17px;"></i>
+                  <span data-i18n="loginBtn">دخول إلى مساحتي</span>
+                </button>
+              </form>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
-              <div class="input-icon-box">
-                <i data-lucide="lock" class="field-icon"></i>
-                <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required />
-              </div>
+            <!-- Slide 2: Register -->
+            <div class="auth-form-slide inactive-slide" id="slideRegister">
+              <form id="registerForm" onsubmit="handleAuthSubmit(event, 'register')">
+                <div class="form-group">
+                  <label class="form-label" data-i18n="nameLabel">الاسم الكامل</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="user" class="field-icon"></i>
+                    <input type="text" id="regName" class="form-control" placeholder="مثال: أحمد محمود" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="phone" class="field-icon"></i>
+                    <input type="tel" id="regPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1rem;">
+                  <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
+                  <div class="input-icon-box">
+                    <i data-lucide="lock" class="field-icon"></i>
+                    <input type="password" id="regPassword" class="form-control" placeholder="••••••••" minlength="6" required />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full" id="regBtn">
+                  <i data-lucide="user-plus" style="width:17px;height:17px;"></i>
+                  <span data-i18n="registerBtn">إنشاء حسابي الآن</span>
+                </button>
+              </form>
             </div>
-
-            <div style="display:flex; justify-content:flex-end; margin-bottom:1.25rem;">
-              <button type="button" style="font-size:0.83rem; color:var(--accent-text); font-weight:600;" onclick="openForgotModal()" data-i18n="forgotPass">
-                نسيت كلمة المرور؟
-              </button>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
-              <i data-lucide="arrow-left" id="loginArrowIcon" style="width:17px;height:17px;"></i>
-              <span data-i18n="loginBtn">دخول إلى مساحتي</span>
-            </button>
-          </form>
-
-          <form id="registerForm" style="display:none;" onsubmit="handleAuthSubmit(event, 'register')">
-            <div class="form-group">
-              <label class="form-label" data-i18n="nameLabel">الاسم الكامل</label>
-              <div class="input-icon-box">
-                <i data-lucide="user" class="field-icon"></i>
-                <input type="text" id="regName" class="form-control" placeholder="مثال: أحمد محمود" required />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
-              <div class="input-icon-box">
-                <i data-lucide="phone" class="field-icon"></i>
-                <input type="tel" id="regPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
-              <div class="input-icon-box">
-                <i data-lucide="lock" class="field-icon"></i>
-                <input type="password" id="regPassword" class="form-control" placeholder="••••••••" minlength="6" required />
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-full" id="regBtn" style="margin-top:0.4rem;">
-              <i data-lucide="user-plus" style="width:17px;height:17px;"></i>
-              <span data-i18n="registerBtn">إنشاء حسابي الآن</span>
-            </button>
-          </form>
-
-          <div class="support-strip">
-            <span data-i18n="needHelp">تحتاج مساعدة في الدخول؟</span>
-            <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
-              <i data-lucide="headphones" style="width:15px;height:15px;"></i>
-              <span data-i18n="contactSupport">الدعم الفني</span>
-            </a>
           </div>
+        </div>
+
+        <div class="support-strip">
+          <span data-i18n="needHelp">تحتاج مساعدة في الدخول؟</span>
+          <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
+            <i data-lucide="headphones" style="width:14px;height:14px;"></i>
+            <span data-i18n="contactSupport">الدعم الفني</span>
+          </a>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- ==========================================
+       WORKSPACE SHELL
+       ========================================== -->
   <div id="workspaceShell" class="workspace-shell">
     <div id="mobileDrawerOverlay" class="mobile-drawer-overlay" onclick="toggleDrawer(false)"></div>
 
     <aside id="sidebarPanel" class="sidebar-panel">
-      <div>
+      <svg class="sidebar-wave-bg" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <path fill="#6366F1" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+      </svg>
+
+      <div style="position:relative; z-index:2;">
         <div style="padding: 0 0.4rem 1.25rem; border-bottom: 1px solid var(--border-subtle);">
           <div class="miqat-logo-wrap">
             <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1039,7 +1253,7 @@
         </nav>
       </div>
 
-      <div style="border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
+      <div style="border-top: 1px solid var(--border-subtle); padding-top: 1rem; position:relative; z-index:2;">
         <div style="display:flex; align-items:center; gap:10px; margin-bottom:0.8rem; cursor:pointer;" onclick="switchView('profile')">
           <div style="width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:800;" id="avatarInitial">M</div>
           <div style="min-width:0; flex:1;">
@@ -1061,7 +1275,13 @@
             <i data-lucide="menu" style="width:19px;height:19px;"></i>
           </button>
           <div>
-            <h2 id="activeViewTitle" style="font-size:1.12rem; font-weight:800;" data-i18n="navDashboard">لوحة القيادة واليوم</h2>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <h2 id="activeViewTitle" style="font-size:1.12rem; font-weight:800;" data-i18n="navDashboard">لوحة القيادة واليوم</h2>
+              <span id="cloudSyncPill" class="sync-pill">
+                <span class="sync-dot"></span>
+                <span id="cloudSyncText">متصل بالشيت</span>
+              </span>
+            </div>
             <div style="font-size:0.78rem; color:var(--text-secondary);" id="liveHeaderClock"></div>
           </div>
         </div>
@@ -1084,9 +1304,13 @@
       </header>
 
       <main class="page-stage">
+        <!-- DASHBOARD -->
         <section id="view-dashboard" class="view-pane active">
           <div class="kpi-row">
-            <div class="stat-card">
+            <div class="stat-card cascade-item">
+              <svg class="stat-card-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+                <path fill="#4F46E5" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+              </svg>
               <div class="stat-card-head">
                 <span data-i18n="kpiToday">مهام ومواعيد اليوم</span>
                 <div class="stat-icon-pill" style="background:var(--accent-soft);color:var(--accent-text);">
@@ -1097,7 +1321,10 @@
               <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;" id="kpiTomorrowHint">غداً: 0 مهام</div>
             </div>
 
-            <div class="stat-card">
+            <div class="stat-card cascade-item">
+              <svg class="stat-card-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+                <path fill="#DC2626" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+              </svg>
               <div class="stat-card-head">
                 <span data-i18n="kpiQuizzes">كويزات وعروض قادمة</span>
                 <div class="stat-icon-pill" style="background:var(--danger-soft);color:var(--danger);">
@@ -1108,7 +1335,10 @@
               <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;" data-i18n="kpiQuizzesSub">تحتاج مراجعة واستعداد</div>
             </div>
 
-            <div class="stat-card">
+            <div class="stat-card cascade-item">
+              <svg class="stat-card-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+                <path fill="#0D9488" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+              </svg>
               <div class="stat-card-head">
                 <span data-i18n="kpiCompletion">معدل الإنجاز</span>
                 <div class="stat-icon-pill" style="background:var(--success-soft);color:var(--success);">
@@ -1119,7 +1349,10 @@
               <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;" id="kpiDoneRatio">0 من 0 مكتمل</div>
             </div>
 
-            <div class="stat-card">
+            <div class="stat-card cascade-item">
+              <svg class="stat-card-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+                <path fill="#D97706" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+              </svg>
               <div class="stat-card-head">
                 <span data-i18n="kpiFocus">دقائق التركيز</span>
                 <div class="stat-icon-pill" style="background:var(--warning-soft);color:var(--warning);">
@@ -1132,7 +1365,7 @@
           </div>
 
           <div class="split-grid">
-            <div class="surface-card">
+            <div class="surface-card cascade-item">
               <div class="card-header">
                 <h3 class="card-title">
                   <i data-lucide="list-todo" style="width:19px;height:19px;color:var(--accent-primary);"></i>
@@ -1148,7 +1381,7 @@
             </div>
 
             <div style="display:flex; flex-direction:column; gap:1.4rem;">
-              <div class="surface-card">
+              <div class="surface-card cascade-item">
                 <div class="card-header">
                   <h3 class="card-title">
                     <i data-lucide="play-circle" style="width:19px;height:19px;color:var(--success);"></i>
@@ -1156,7 +1389,7 @@
                   </h3>
                   <button type="button" class="btn btn-ghost" style="font-size:0.8rem;" onclick="switchView('focus')" data-i18n="openStudio">الاستوديو</button>
                 </div>
-                <div style="text-align:center; padding:1.1rem; background:var(--bg-subtle); border-radius:var(--radius-md);">
+                <div style="text-align:center; padding:1.1rem; background:var(--bg-subtle); border-radius:var(--radius-md); position:relative; overflow:hidden;">
                   <div class="mono" style="font-size:2.4rem; font-weight:800; color:var(--accent-primary);" id="dashMiniClock">25:00</div>
                   <div style="display:flex; justify-content:center; gap:0.5rem; margin-top:0.75rem;">
                     <button type="button" class="btn btn-primary" style="padding:0.48rem 1rem;" onclick="startFocusTimer()">
@@ -1173,7 +1406,7 @@
                 </div>
               </div>
 
-              <div class="surface-card">
+              <div class="surface-card cascade-item">
                 <div class="card-header">
                   <h3 class="card-title">
                     <i data-lucide="pie-chart" style="width:19px;height:19px;color:var(--warning);"></i>
@@ -1186,6 +1419,7 @@
           </div>
         </section>
 
+        <!-- CALENDAR -->
         <section id="view-calendar" class="view-pane">
           <div class="surface-card">
             <div class="card-header">
@@ -1208,6 +1442,7 @@
           </div>
         </section>
 
+        <!-- TASKS -->
         <section id="view-tasks" class="view-pane">
           <div class="surface-card">
             <div class="card-header">
@@ -1231,6 +1466,7 @@
           </div>
         </section>
 
+        <!-- FOCUS STUDIO -->
         <section id="view-focus" class="view-pane">
           <div class="split-grid">
             <div class="surface-card">
@@ -1258,9 +1494,12 @@
               </div>
 
               <div class="focus-stage">
-                <div style="font-size:0.88rem; font-weight:600; color:var(--text-secondary);" id="focusStateText">جاهز للبدء</div>
+                <svg class="focus-water-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+                  <path fill="#6366F1" d="M0,64 C240,120 480,0 720,64 C960,128 1200,16 1440,64 L1440,120 L0,120 Z"></path>
+                </svg>
+                <div style="font-size:0.88rem; font-weight:600; color:var(--text-secondary); position:relative; z-index:2;" id="focusStateText">جاهز للبدء</div>
                 <div class="focus-clock mono" id="studioMainClock">25:00</div>
-                <div style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap;">
+                <div style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap; position:relative; z-index:2;">
                   <button type="button" class="btn btn-primary" onclick="startFocusTimer()">
                     <i data-lucide="play" style="width:17px;height:17px;"></i>
                     <span data-i18n="startFocus">بدء الجلسة</span>
@@ -1313,6 +1552,7 @@
           </div>
         </section>
 
+        <!-- CATEGORIES -->
         <section id="view-categories" class="view-pane">
           <div class="split-grid">
             <div class="surface-card">
@@ -1345,6 +1585,7 @@
           </div>
         </section>
 
+        <!-- PROFILE -->
         <section id="view-profile" class="view-pane">
           <div class="split-grid">
             <div class="surface-card">
@@ -1418,6 +1659,7 @@
     </div>
   </div>
 
+  <!-- TASK MODAL -->
   <div id="taskModal" class="modal-backdrop">
     <div class="modal-dialog">
       <div class="card-header">
@@ -1489,6 +1731,7 @@
     </div>
   </div>
 
+  <!-- FORGOT PASSWORD MODAL -->
   <div id="forgotModal" class="modal-backdrop">
     <div class="modal-dialog" style="max-width:410px; text-align:center;">
       <div style="width:52px;height:52px;border-radius:14px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;margin:0 auto 1rem;">
@@ -1511,7 +1754,7 @@
   <div id="toastStack" class="toast-stack"></div>
 
   <script>
-    const CLOUD_ENDPOINT = "https://script.google.com/macros/s/AKfycbyge-pFE6YMaZdThihtXBKzd9zfT1zdYGYUf0UrhzOJRCFSHsQjVUsQrwDWNsR7bTJ-sg/exec";
+    const CLOUD_ENDPOINT = "https://script.google.com/macros/s/AKfycbxUquhaG3JiRNgzhc9YCLKwajWjG2A9ETl_YzTsqf37RhCtJ7COdta9YczOME9_3Iavkw/exec";
     const ADMIN_PHONE = "01155102419";
     const ADMIN_PASS = "Admin@2026";
 
@@ -1778,6 +2021,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       applyTheme(appState.theme);
       applyLanguage(appState.lang);
+      updateAuthViewportHeight("login");
       lucide.createIcons();
 
       if (appState.user) {
@@ -1787,6 +2031,22 @@
       }
       startClockLoop();
     });
+
+    function setCloudSyncStatus(state) {
+      const pill = document.getElementById("cloudSyncPill");
+      const txt = document.getElementById("cloudSyncText");
+      if (!pill || !txt) return;
+      pill.classList.remove("syncing", "offline");
+      if (state === "syncing") {
+        pill.classList.add("syncing");
+        txt.textContent = appState.lang === "ar" ? "جاري الحفظ في الشيت..." : "Syncing to Sheet...";
+      } else if (state === "offline") {
+        pill.classList.add("offline");
+        txt.textContent = appState.lang === "ar" ? "حفظ محلي (راجع نشر الشيت)" : "Local Only (Check Sheet)";
+      } else {
+        txt.textContent = appState.lang === "ar" ? "متصل ومزامن بالشيت" : "Synced with Sheet";
+      }
+    }
 
     function toggleTheme() {
       appState.theme = appState.theme === "light" ? "dark" : "light";
@@ -1851,11 +2111,35 @@
       lucide.createIcons();
     }
 
+    function updateAuthViewportHeight(mode) {
+      const viewport = document.getElementById("authFormsViewport");
+      const activeSlide = document.getElementById(mode === "login" ? "slideLogin" : "slideRegister");
+      if (viewport && activeSlide) {
+        viewport.style.height = activeSlide.offsetHeight + "px";
+      }
+    }
+
     function switchAuthMode(mode) {
-      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
-      document.getElementById("tabRegister").classList.toggle("active", mode === "register");
-      document.getElementById("loginForm").style.display = mode === "login" ? "block" : "none";
-      document.getElementById("registerForm").style.display = mode === "register" ? "block" : "none";
+      const isReg = mode === "register";
+      document.getElementById("tabLogin").classList.toggle("active", !isReg);
+      document.getElementById("tabRegister").classList.toggle("active", isReg);
+
+      document.getElementById("authSegmentedBar").classList.toggle("is-register", isReg);
+      document.getElementById("authFormsTrack").classList.toggle("show-register", isReg);
+
+      document.getElementById("slideLogin").classList.toggle("inactive-slide", isReg);
+      document.getElementById("slideRegister").classList.toggle("inactive-slide", !isReg);
+
+      updateAuthViewportHeight(mode);
+    }
+
+    async function cloudPost(payload) {
+      const res = await fetch(CLOUD_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
     }
 
     async function handleAuthSubmit(e, mode) {
@@ -1871,11 +2155,7 @@
       btn.style.opacity = "0.75";
 
       try {
-        const res = await fetch(CLOUD_ENDPOINT, {
-          method: "POST",
-          body: JSON.stringify({ action: mode, phone, password, name })
-        });
-        const data = await res.json();
+        const data = await cloudPost({ action: mode, phone, password, name });
         if (data.success) {
           appState.user = data.user;
           appState.workspace = data.workspace;
@@ -1883,7 +2163,8 @@
           localStorage.setItem("miqat_user", JSON.stringify(data.user));
           saveWorkspaceToCache(phone, appState.workspace);
           showWorkspace();
-          toast(appState.lang === "ar" ? `أهلاً بك يا ${data.user.name}` : `Welcome, ${data.user.name}`);
+          setCloudSyncStatus("synced");
+          toast(appState.lang === "ar" ? `أهلاً بك يا ${data.user.name} (تم الربط بالشيت)` : `Welcome, ${data.user.name}`);
           return;
         } else {
           toast(data.message || (appState.lang === "ar" ? "بيانات الدخول غير صحيحة" : "Invalid credentials"), "danger");
@@ -1906,6 +2187,7 @@
           localStorage.setItem("miqat_user", JSON.stringify(appState.user));
           loadWorkspaceFromCache(phone);
           showWorkspace();
+          setCloudSyncStatus("offline");
         } else {
           if (users[phone]) {
             toast(appState.lang === "ar" ? "رقم الهاتف مسجل بالفعل" : "Phone number already registered", "danger");
@@ -1918,6 +2200,7 @@
           appState.workspace = getNewUserWorkspace();
           saveWorkspaceToCache(phone, appState.workspace);
           showWorkspace();
+          setCloudSyncStatus("offline");
         }
       } finally {
         btn.disabled = false;
@@ -1946,34 +2229,37 @@
       if (!appState.user) return;
       saveWorkspaceToCache(appState.user.phone, appState.workspace);
       renderAll();
+      setCloudSyncStatus("syncing");
 
       try {
-        await fetch(CLOUD_ENDPOINT, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "sync_push",
-            phone: appState.user.phone,
-            workspace: appState.workspace
-          })
+        const res = await cloudPost({
+          action: "sync_push",
+          phone: appState.user.phone,
+          workspace: appState.workspace
         });
-      } catch (e) {}
+        setCloudSyncStatus(res.success ? "synced" : "offline");
+      } catch (e) {
+        setCloudSyncStatus("offline");
+      }
     }
 
     async function silentCloudPull() {
       if (!appState.user) return;
+      setCloudSyncStatus("syncing");
       try {
-        const res = await fetch(CLOUD_ENDPOINT, {
-          method: "POST",
-          body: JSON.stringify({ action: "sync_pull", phone: appState.user.phone })
-        });
-        const data = await res.json();
+        const data = await cloudPost({ action: "sync_pull", phone: appState.user.phone });
         if (data.success && data.workspace) {
           appState.workspace = data.workspace;
           if (!appState.workspace.profile) appState.workspace.profile = { track: "student", defaultFocus: 25, goal: "" };
           saveWorkspaceToCache(appState.user.phone, appState.workspace);
           renderAll();
+          setCloudSyncStatus("synced");
+        } else {
+          setCloudSyncStatus("offline");
         }
-      } catch (e) {}
+      } catch (e) {
+        setCloudSyncStatus("offline");
+      }
     }
 
     function showWorkspace() {
@@ -2007,6 +2293,7 @@
       appState.user = null;
       document.getElementById("workspaceShell").classList.remove("active");
       document.getElementById("authPortal").style.display = "grid";
+      switchAuthMode("login");
     }
 
     function switchView(viewId) {
@@ -2101,7 +2388,7 @@
 
       const container = document.getElementById("dashboardAgendaContainer");
       container.innerHTML = list.length
-        ? list.map(t => buildAgendaCardHTML(t)).join("")
+        ? list.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
         : `<div style="text-align:center;padding:2rem;color:var(--text-muted);">${
             appState.lang === "ar" ? "لا توجد مهام مجدولة في هذا النطاق" : "No scheduled items here"
           }</div>`;
@@ -2118,14 +2405,14 @@
               <span class="mono">${cnt} (${barPct}%)</span>
             </div>
             <div style="height:7px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
-              <div style="width:${barPct}%;height:100%;background:${c.color};border-radius:99px;transition:width 0.4s ease;"></div>
+              <div style="width:${barPct}%;height:100%;background:${c.color};border-radius:99px;transition:width 0.65s var(--spring-ease);"></div>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    function buildAgendaCardHTML(t) {
+    function buildAgendaCardHTML(t, idx = 0) {
       const cat = findCategory(t.categoryId);
       const catLabel = appState.lang === "ar" ? cat.nameAr : cat.nameEn;
       const tdy = todayISO();
@@ -2142,8 +2429,10 @@
         meeting: appState.lang === "ar" ? "اجتماع" : "Meeting"
       };
 
+      const delay = Math.min(idx * 0.04, 0.35);
+
       return `
-        <div class="agenda-row ${t.completed ? "is-done" : ""}" style="border-inline-start-color:${cat.color};">
+        <div class="agenda-row cascade-item ${t.completed ? "is-done" : ""}" style="border-inline-start-color:${cat.color}; animation-delay:${delay}s;">
           <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;">
             <button type="button" class="check-circle ${t.completed ? "checked" : ""}" onclick="toggleTaskDone('${t.id}')">
               ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
@@ -2248,7 +2537,7 @@
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
       document.getElementById("allTasksContainer").innerHTML = items.length
-        ? items.map(t => buildAgendaCardHTML(t)).join("")
+        ? items.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
         : `<div style="text-align:center;padding:2rem;color:var(--text-muted);">${
             appState.lang === "ar" ? "لا توجد عناصر مطابقة" : "No matching items"
           }</div>`;
@@ -2598,7 +2887,7 @@
       appState.user.name = newName;
       localStorage.setItem("miqat_user", JSON.stringify(appState.user));
 
-      appState.workspace.profile = { track, defaultFocus, goal };
+      appState.workspace.profile = { displayName: newName, track, defaultFocus, goal };
       applyTimerPreset(defaultFocus);
       syncWorkspace();
       toast(appState.lang === "ar" ? "تم حفظ تفضيلات حسابك الشخصي" : "Personal preferences saved");
@@ -2610,16 +2899,12 @@
       const newPassword = document.getElementById("newPassField").value;
 
       try {
-        const res = await fetch(CLOUD_ENDPOINT, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "change_password",
-            phone: appState.user.phone,
-            oldPassword,
-            newPassword
-          })
+        const data = await cloudPost({
+          action: "change_password",
+          phone: appState.user.phone,
+          oldPassword,
+          newPassword
         });
-        const data = await res.json();
         toast(data.message, data.success ? "info" : "danger");
         if (data.success) e.target.reset();
       } catch (err) {
