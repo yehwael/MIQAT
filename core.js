@@ -616,6 +616,59 @@ function getMiqatAudioContext() {
   return _miqatAudioCtx;
 }
 
+// Unlock Web Audio automatically on first user gesture so background breaks & notifications always play sound
+["pointerdown", "keydown", "touchstart"].forEach((evt) => {
+  document.addEventListener(evt, () => {
+    try { getMiqatAudioContext(); } catch (e) {}
+  }, { once: true, passive: true });
+});
+
+function isSoundEnabled() {
+  return localStorage.getItem("miqat_sound_enabled") !== "0";
+}
+
+function setSoundEnabled(enabled) {
+  localStorage.setItem("miqat_sound_enabled", enabled ? "1" : "0");
+}
+
+function playSoftBreakSound(kind = "micro") {
+  if (!isSoundEnabled()) return;
+  try {
+    const ctx = getMiqatAudioContext();
+    const run = () => {
+      const now = ctx.currentTime;
+      if (kind === "done") {
+        playToneNote(ctx, 587.33, now, 0.28, "sine", 0.11);
+        playToneNote(ctx, 880.0, now + 0.14, 0.42, "sine", 0.11);
+      } else if (kind === "rest") {
+        playToneNote(ctx, 440.0, now, 0.45, "sine", 0.12);
+        playToneNote(ctx, 554.37, now + 0.16, 0.5, "sine", 0.12);
+        playToneNote(ctx, 659.25, now + 0.34, 0.65, "sine", 0.11);
+      } else {
+        // Gentle, light soft chime for short eye-rest breaks
+        playToneNote(ctx, 659.25, now, 0.26, "sine", 0.09);
+        playToneNote(ctx, 880.0, now + 0.13, 0.36, "sine", 0.08);
+      }
+    };
+    if (ctx.state === "suspended") ctx.resume().then(run).catch(() => {});
+    else run();
+  } catch (e) {}
+}
+
+function playSoftNotificationSound() {
+  if (!isSoundEnabled()) return;
+  try {
+    const ctx = getMiqatAudioContext();
+    const run = () => {
+      const now = ctx.currentTime;
+      playToneNote(ctx, 740.0, now, 0.14, "sine", 0.075);
+      playToneNote(ctx, 987.77, now + 0.09, 0.22, "sine", 0.07);
+    };
+    if (ctx.state === "suspended") ctx.resume().then(run).catch(() => {});
+    else run();
+  } catch (e) {}
+}
+
 function playToneNote(ctx, freq, startTime, duration, type = "sine", peakGain = 0.2) {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -640,7 +693,8 @@ function setSelectedAlarmSound(soundId) {
   return valid;
 }
 
-function playRingtone(soundId) {
+function playRingtone(soundId, forcePreview = false) {
+  if (!isSoundEnabled() && !forcePreview) return;
   try {
     const ctx = getMiqatAudioContext();
     const tone = MIQAT_RINGTONES[soundId || getSelectedAlarmSound()] || MIQAT_RINGTONES.classic;
@@ -649,15 +703,52 @@ function playRingtone(soundId) {
 }
 
 function triggerChimeSound(soundId) {
-  playRingtone(soundId);
+  playRingtone(soundId, false);
+}
+
+function showFloatingStopAudioButton() {
+  if (!document.body) return false;
+  let btn = document.getElementById("miqatFloatingStopAudio");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "miqatFloatingStopAudio";
+    btn.type = "button";
+    btn.style.cssText = "position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#EF4444;color:#FFFFFF;border:2px solid #FFFFFF;border-radius:999px;padding:0.7rem 1.45rem;font-family:inherit;font-size:0.95rem;font-weight:800;box-shadow:0 12px 32px rgba(239,68,68,0.5);cursor:pointer;display:flex;align-items:center;gap:8px;";
+    btn.textContent = "🔇 إيقاف صوت المنبه";
+    btn.onclick = () => {
+      stopAlarmLoop();
+      if (typeof dismissRingingAlarm === "function") dismissRingingAlarm();
+    };
+    document.body.appendChild(btn);
+  }
+  btn.style.display = "flex";
+  return btn.isConnected && btn.style.display !== "none";
+}
+
+function hideFloatingStopAudioButton() {
+  const btn = document.getElementById("miqatFloatingStopAudio");
+  if (btn) btn.style.display = "none";
 }
 
 function startAlarmLoop(soundId) {
   stopAlarmLoop();
+  if (!isSoundEnabled()) return;
   const chosen = soundId || getSelectedAlarmSound();
+  const stopBtnVisible = showFloatingStopAudioButton();
   playRingtone(chosen);
-  _miqatAlarmLoopTimer = setInterval(() => playRingtone(chosen), 2300);
-  _miqatAlarmAutoStopTimer = setTimeout(() => stopAlarmLoop(), 60000);
+
+  if (stopBtnVisible) {
+    // Stop button is guaranteed visible on screen: ring for 10 seconds unless stopped early
+    _miqatAlarmLoopTimer = setInterval(() => playRingtone(chosen), 2500);
+    _miqatAlarmAutoStopTimer = setTimeout(() => {
+      stopAlarmLoop();
+    }, 10000);
+  } else {
+    // Fallback if UI is unavailable: play once (~2 seconds) and stop
+    _miqatAlarmAutoStopTimer = setTimeout(() => {
+      stopAlarmLoop();
+    }, 2400);
+  }
 }
 
 function stopAlarmLoop() {
@@ -669,6 +760,12 @@ function stopAlarmLoop() {
     clearTimeout(_miqatAlarmAutoStopTimer);
     _miqatAlarmAutoStopTimer = null;
   }
+  hideFloatingStopAudioButton();
+  // Immediately silence any in-flight oscillator if user clicked Stop early
+  if (_miqatAudioCtx) {
+    try { _miqatAudioCtx.close(); } catch (e) {}
+    _miqatAudioCtx = null;
+  }
 }
 
 function toast(text, level = "info") {
@@ -677,7 +774,12 @@ function toast(text, level = "info") {
   const el = document.createElement("div");
   el.className = "toast-msg";
   if (level === "danger") el.style.borderInlineStartColor = "var(--danger)";
-  if (level === "warning") el.style.borderInlineStartColor = "var(--warning)";
+  if (level === "warning") {
+    el.style.borderInlineStartColor = "var(--warning)";
+    if (!document.getElementById("alarmRingingOverlay")?.classList.contains("open")) {
+      playSoftNotificationSound();
+    }
+  }
   el.textContent = text;
   stack.appendChild(el);
   setTimeout(() => el.remove(), 3600);

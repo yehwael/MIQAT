@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6.2" />
+  <link rel="stylesheet" href="./styles.css?v=6.4" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -172,11 +172,25 @@
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:1rem;">
+                <div class="form-group" style="margin-bottom:0.85rem;">
                   <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
                   <div class="input-icon-box">
                     <i data-lucide="lock" class="field-icon"></i>
                     <input type="password" id="regPassword" class="form-control" placeholder="••••••••" minlength="6" required />
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1rem; padding:0.75rem 0.9rem; background:var(--bg-subtle); border:1px solid var(--border-subtle); border-radius:var(--radius-md);">
+                  <div style="font-size:0.83rem; font-weight:700; margin-bottom:0.5rem;">هل تريد تفعيل أصوات المنبهات والتنبيهات؟</div>
+                  <div style="display:flex; gap:0.75rem; flex-wrap:wrap; font-size:0.82rem;">
+                    <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600;">
+                      <input type="radio" name="regSoundChoice" value="1" checked />
+                      <span>🔊 نعم، صوت + إشعارات</span>
+                    </label>
+                    <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600;">
+                      <input type="radio" name="regSoundChoice" value="0" />
+                      <span>🔕 لا، إشعارات صامتة فقط</span>
+                    </label>
                   </div>
                 </div>
 
@@ -222,7 +236,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=6.2"></script>
+  <script src="./core.js?v=6.6"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const theme = getPreferredTheme();
@@ -280,6 +294,11 @@
 
         showKineticLoader("تم التأكيد! جاري فتح مساحتك...", "Verified! Redirecting...", 95);
         saveSession(data.token, data.user);
+
+        if (mode === "register") {
+          const soundRadio = document.querySelector('input[name="regSoundChoice"]:checked');
+          setSoundEnabled(!soundRadio || soundRadio.value === "1");
+        }
 
         if (data.workspace) {
           localStorage.setItem("miqat_ws_" + data.user.userId, JSON.stringify(data.workspace));

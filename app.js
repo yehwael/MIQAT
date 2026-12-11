@@ -1508,7 +1508,7 @@ function changeAlarmSoundPreference(val) {
 
 function previewSelectedAlarmSound() {
   const sel = document.getElementById("alarmSoundSelect")?.value || getSelectedAlarmSound();
-  playRingtone(sel);
+  playRingtone(sel, true);
 }
 
 let activeRingingAlarm = null;
@@ -1858,7 +1858,7 @@ function triggerBreakModal(type, resumeRemSec = null) {
   document.getElementById("notifyBreakExercise").textContent = appState.lang === "ar" ? ex.ar : ex.en;
 
   if (resumeRemSec === null) {
-    triggerChimeSound();
+    playSoftBreakSound(type);
     if ("Notification" in window && Notification.permission === "granted") {
       new Notification("ميقات — وقت الراحة", { body: appState.lang === "ar" ? ex.ar : ex.en, icon: "./miqat-logo.png" });
     }
@@ -1941,7 +1941,7 @@ function closeBreakModal(completed) {
   saveNotifyRuntimeState();
 
   if (completed) {
-    triggerChimeSound();
+    playSoftBreakSound("done");
     if (!appState.workspace.notifyStats || appState.workspace.notifyStats.date !== todayISO()) {
       appState.workspace.notifyStats = { date: todayISO(), breaksDone: 0 };
     }
@@ -2173,6 +2173,16 @@ function switchSettingsTab(tab) {
   lucide.createIcons();
 }
 
+function toggleAppSoundSetting(enabled) {
+  setSoundEnabled(Boolean(enabled));
+  if (appState.workspace?.profile) {
+    appState.workspace.profile.soundEnabled = Boolean(enabled);
+    syncWorkspace();
+  }
+  if (enabled) playSoftNotificationSound();
+  toast(enabled ? "تم تفعيل أصوات المنبهات والتنبيهات" : "تم كتم الأصوات (إشعارات صامتة فقط)");
+}
+
 function enableBrowserNotifications() {
   if (!("Notification" in window)) {
     toast("المتصفح لا يدعم إشعارات سطح المكتب", "warning");
@@ -2210,6 +2220,9 @@ function renderProfilePane() {
       ? "إشعارات المتصفح مفعّلة ✓"
       : "تفعيل إشعارات المتصفح";
   }
+
+  const sndCheck = document.getElementById("setSoundEnabledCheck");
+  if (sndCheck) sndCheck.checked = isSoundEnabled();
 
   renderAccentPalettes();
   applyUiCustomization();
@@ -2627,15 +2640,17 @@ function selectGuideTopic(topic) {
       </div>
     `,
     focus: `
-      <h4 style="font-size:1.05rem; font-weight:800; margin-bottom:0.6rem;">استوديو التركيز وخزان المياه التفاعلي</h4>
+      <h4 style="font-size:1.05rem; font-weight:800; margin-bottom:0.6rem;">استوديو التركيز، المنبهات، والراحة الذكية</h4>
       <ul style="padding-inline-start:1.25rem; display:flex; flex-direction:column; gap:0.5rem; font-size:0.87rem; color:var(--text-secondary);">
         <li><strong>المؤقت التنازلي (بومودورو):</strong> يبدأ خزان المياه ممتلئاً 100% وينخفض تدريجياً مع كل ثانية حتى يفرغ عند انتهاء الجلسة مع رنين تنبيه.</li>
         <li><strong>الساعة التصاعدية:</strong> احسب وقتك المفتوح في المذاكرة أو العمل بينما ترتفع المياه تدريجياً، ثم اضغط "حفظ الدقائق" لتسجيلها في سجلك.</li>
-        <li><strong>المنبه السريع والتنبيهات:</strong> اضبط منبهات مستقلة بأي وقت مع دعم إشعارات المتصفح.</li>
+        <li><strong>الراحة الذكية وحماية العين:</strong> ينبهك تلقائياً بفترات راحة قصيرة للعين والظهر (مثلاً كل 20 دقيقة) واستراحة رئيسية (كل 50 دقيقة) بصوت هادئ وشاشة استراحة كاملة مع الكتكوت المتحرك، مع دعم الوضع الصارم والحد اليومي.</li>
+        <li><strong>المنبه السريع والتنبيهات:</strong> اضبط منبهات حقيقية بنغمات متعددة مع خيار الغفوة 5 دقائق أو الإيقاف ودعم إشعارات المتصفح.</li>
       </ul>
       <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); switchView('focus');">افتح استوديو التركيز</button>
-        <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="triggerChimeSound()">اختبر صوت التنبيه</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); triggerBreakModal('micro');">تجربة استراحة العين الآن</button>
+        <button type="button" class="btn btn-ghost" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="playSoftBreakSound('micro')">اختبر صوت الراحة الهادئ</button>
       </div>
     `,
     categories: `
@@ -2668,5 +2683,21 @@ function selectGuideTopic(topic) {
   const box = document.getElementById("guideTopicContent");
   if (box) box.innerHTML = contentMap[topic] || contentMap.dashboard;
   lucide.createIcons();
+}
+
+function openAboutMiqatModal() {
+  const modal = document.getElementById("aboutMiqatModal");
+  if (!modal) return;
+  modal.classList.add("open");
+  if (window.lucide) lucide.createIcons();
+}
+
+function copySupportPhone() {
+  const num = "01155102419";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(num).then(() => toast("تم نسخ الرقم: " + num)).catch(() => toast(num));
+  } else {
+    toast("رقم الدعم: " + num);
+  }
 }
 

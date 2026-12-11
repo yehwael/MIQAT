@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6.2" />
+  <link rel="stylesheet" href="./styles.css?v=6.4" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -124,6 +124,13 @@
             <span class="nav-link-main">
               <i data-lucide="book-open-check" style="width:18px;height:18px;color:var(--accent-primary);"></i>
               <span>تعرف على كل شيء بالتفصيل</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link" onclick="openAboutMiqatModal()" id="navAboutBtn">
+            <span class="nav-link-main">
+              <i data-lucide="info" style="width:18px;height:18px;color:var(--success);"></i>
+              <span>من نحن | تواصل معنا</span>
             </span>
           </button>
 
@@ -845,12 +852,16 @@
                 <div class="card-header">
                   <h3 class="card-title">
                     <i data-lucide="bell-ring" style="width:19px;height:19px;color:var(--warning);"></i>
-                    <span>إشعارات المتصفح</span>
+                    <span>إشعارات المتصفح والأصوات</span>
                   </h3>
                 </div>
                 <p style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:0.85rem;">
-                  فعّل إشعارات سطح المكتب ليصلك تنبيه المواعيد والمنبهات حتى عند تصفح تبويب آخر.
+                  فعّل إشعارات سطح المكتب ليصلك تنبيه المواعيد والمنبهات حتى عند تصفح تبويب آخر، وتحكّم في تشغيل أو كتم أصوات التنبيهات.
                 </p>
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:0.75rem 0.95rem; background:var(--bg-subtle); border-radius:var(--radius-md); margin-bottom:0.85rem;">
+                  <span style="font-weight:700; font-size:0.88rem;">🔊 تفعيل أصوات المنبهات والراحات</span>
+                  <input type="checkbox" id="setSoundEnabledCheck" onchange="toggleAppSoundSetting(this.checked)" style="width:20px; height:20px; cursor:pointer;" />
+                </div>
                 <button type="button" class="btn btn-secondary" onclick="enableBrowserNotifications()">
                   <i data-lucide="bell" style="width:16px;height:16px;"></i>
                   <span id="browserNotifStatusBtn">تفعيل إشعارات المتصفح</span>
@@ -1416,9 +1427,70 @@
     </div>
   </div>
 
+  <!-- ABOUT US / DESIGNER / SUPPORT MODAL -->
+  <div id="aboutMiqatModal" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width:540px;">
+      <div class="card-header" style="margin-bottom:0.85rem;">
+        <h3 class="card-title">
+          <i data-lucide="info" style="width:20px;height:20px;color:var(--accent-primary);"></i>
+          <span>من نحن — عن منصة ميقات (MIQAT)</span>
+        </h3>
+        <button type="button" class="btn btn-ghost" style="padding:0.4rem;" onclick="document.getElementById('aboutMiqatModal').classList.remove('open')">
+          <i data-lucide="x" style="width:19px;height:19px;"></i>
+        </button>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:0.95rem;">
+        <div style="display:flex; align-items:center; gap:0.9rem; padding:1rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md);">
+          <img src="./miqat-logo.png" alt="ميقات" style="width:52px; height:52px; border-radius:14px; object-fit:contain;" />
+          <div>
+            <div style="font-size:1.1rem; font-weight:800; color:var(--text-primary);">ميقات | MIQAT</div>
+            <div style="font-size:0.83rem; color:var(--text-secondary); line-height:1.55;">
+              مساعدك الذكي لتنظيم الوقت والمواعيد والمذاكرة والعمل، مع استيراد الجداول بالذكاء الاصطناعي، مؤقت التركيز، حماية العين والراحات الذكية، والمنبهات التفاعلية.
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:1rem; background:var(--bg-subtle); border-radius:var(--radius-md); border:1px solid var(--border-subtle);">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--accent-text); margin-bottom:4px;">تصميم وتطوير المنصة</div>
+          <div style="font-size:1.05rem; font-weight:800; color:var(--text-primary);">يحيى وائل (Yahya Wael)</div>
+          <div style="font-size:0.83rem; color:var(--text-secondary); margin-top:4px; line-height:1.6;">
+            صُمم موقع وتطبيق ميقات ليكون رفيقك اليومي البسيط والقوي في نفس الوقت — سواء كنت طالباً أو موظفاً أو صاحب عمل حر.
+          </div>
+        </div>
+
+        <div style="padding:1rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md);">
+          <div style="font-weight:800; font-size:0.95rem; margin-bottom:0.35rem;">عندك فكرة، اقتراح، أو محتاج دعم فني؟</div>
+          <div style="font-size:0.83rem; color:var(--text-secondary); margin-bottom:0.85rem;">
+            يسعدني تواصلك المباشر لأي فكرة تطوير أو مساعدة على الرقم:
+            <strong class="mono" style="color:var(--text-primary); direction:ltr; display:inline-block;">01155102419</strong>
+          </div>
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%8A%D8%AD%D9%8A%D9%89%D8%8C%20%D8%A3%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%D9%85%D8%B9%D9%83%20%D8%A8%D8%AE%D8%B5%D9%88%D8%B5%20%D9%85%D9%8A%D9%82%D8%A7%D8%AA" target="_blank" class="btn btn-primary" style="flex:1; min-width:150px;">
+              <i data-lucide="message-circle" style="width:16px;height:16px;"></i>
+              <span>تواصل واتساب</span>
+            </a>
+            <a href="tel:+201155102419" class="btn btn-secondary" style="min-width:120px;">
+              <i data-lucide="phone" style="width:16px;height:16px;"></i>
+              <span>اتصال مباشر</span>
+            </a>
+            <button type="button" class="btn btn-ghost" onclick="copySupportPhone()">
+              <i data-lucide="copy" style="width:15px;height:15px;"></i>
+              <span>نسخ الرقم</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:1rem;">
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('aboutMiqatModal').classList.remove('open')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=6.2"></script>
-  <script src="./app.js?v=6.2"></script>
+  <script src="./core.js?v=6.6"></script>
+  <script src="./app.js?v=6.6"></script>
 </body>
 </html>
