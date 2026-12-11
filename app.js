@@ -11,7 +11,7 @@ let appState = {
     profile: {
       uiPrefs: {
         agendaLayout: "grid",
-        sectionOrder: ["kpi", "agenda", "focus", "categories"],
+        sectionOrder: ["greeting", "focus", "kpi", "agenda", "categories"],
         hiddenSections: [],
         hiddenKpis: []
       }
@@ -61,9 +61,11 @@ document.addEventListener("DOMContentLoaded", () => {
   attachGlobalButtonRipples();
 
   loadWorkspaceFromCache(appState.user.userId);
+  initWorkspaceView();
   restoreNotifyRuntimeState();
   restoreFocusTimerState();
-  initWorkspaceView();
+  renderNotifyControls();
+  refreshClockNumbers();
   silentCloudPull(false);
   startClockLoop();
   initMobileSwipeDrawer();
@@ -80,6 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function reloadToHome(e) {
   if (e) e.preventDefault();
+  window.miqatAllowUnload = true;
   window.location.href = "index.html";
 }
 
@@ -96,20 +99,41 @@ function setStatusDot(state) {
 function normalizeWorkspace(ws) {
   const base = ws || { profile: {}, categories: [], tasks: [], focusLogs: [], activityLogs: [] };
   if (!base.profile) base.profile = {};
+  if (!base.profile.notify) {
+    base.profile.notify = {
+      enabled: true,
+      microEveryMin: 20,
+      microDurationSec: 20,
+      restEveryMin: 50,
+      restDurationMin: 5,
+      dailyLimitHours: 8,
+      strictMode: false
+    };
+  }
   if (!Array.isArray(base.profile.customTypes)) base.profile.customTypes = [];
   if (!base.profile.uiPrefs) {
     base.profile.uiPrefs = {
       agendaLayout: "grid",
-      sectionOrder: ["greeting", "kpi", "agenda", "focus", "categories"],
+      sectionOrder: ["greeting", "focus", "kpi", "agenda", "categories"],
       kpiOrder: ["today", "important", "completion", "focusMins"],
       hiddenSections: [],
       hiddenKpis: []
     };
   }
   if (!Array.isArray(base.profile.uiPrefs.sectionOrder)) {
-    base.profile.uiPrefs.sectionOrder = ["greeting", "kpi", "agenda", "focus", "categories"];
-  } else if (!base.profile.uiPrefs.sectionOrder.includes("greeting")) {
-    base.profile.uiPrefs.sectionOrder.unshift("greeting");
+    base.profile.uiPrefs.sectionOrder = ["greeting", "focus", "kpi", "agenda", "categories"];
+    base.profile.uiPrefs.v = 2;
+  } else {
+    if (!base.profile.uiPrefs.sectionOrder.includes("greeting")) {
+      base.profile.uiPrefs.sectionOrder.unshift("greeting");
+    }
+    if ((base.profile.uiPrefs.v || 1) < 2) {
+      const filtered = base.profile.uiPrefs.sectionOrder.filter(x => x !== "focus");
+      const gIdx = filtered.indexOf("greeting");
+      filtered.splice(gIdx + 1, 0, "focus");
+      base.profile.uiPrefs.sectionOrder = filtered;
+      base.profile.uiPrefs.v = 2;
+    }
   }
   if (!Array.isArray(base.profile.uiPrefs.kpiOrder)) {
     base.profile.uiPrefs.kpiOrder = ["today", "important", "completion", "focusMins"];
@@ -170,10 +194,12 @@ function initWorkspaceView() {
   }
 
   const defMins = Number(appState.workspace.profile?.defaultFocus) || 25;
-  applyTimerPreset(defMins);
+  if (!localStorage.getItem("miqat_focus_runtime_" + (appState.user?.userId || ""))) {
+    applyTimerPreset(defMins);
+  }
 
   const nCfg = appState.workspace.profile?.notify;
-  if (nCfg) {
+  if (nCfg && !localStorage.getItem("miqat_notify_runtime_" + (appState.user?.userId || ""))) {
     notifyRuntime.microRemSec = (nCfg.microEveryMin || 20) * 60;
     notifyRuntime.restRemSec = (nCfg.restEveryMin || 50) * 60;
   }
@@ -275,11 +301,7 @@ async function silentCloudPull(logLogin = false) {
       renderAll();
       setStatusDot("ok");
     } else {
-      if (data.message && data.message.includes("جلسة")) {
-        clearSession();
-        window.location.replace("login.html");
-        return;
-      }
+      // Keep user logged in locally even if cloud token expired; only explicit sign-out clears session
       appState.isBackgroundSyncing = false;
       setStatusDot("offline");
     }
@@ -290,6 +312,7 @@ async function silentCloudPull(logLogin = false) {
 }
 
 function logoutUser() {
+  window.miqatAllowUnload = true;
   clearSession();
   window.location.replace("login.html");
 }
@@ -457,7 +480,7 @@ function exitLiveLayoutEdit(save) {
 function applyUiCustomization() {
   const prefs = appState.workspace.profile?.uiPrefs || {};
   const stack = document.getElementById("dashboardSectionsStack");
-  const order = prefs.sectionOrder || ["greeting", "kpi", "agenda", "focus", "categories"];
+  const order = prefs.sectionOrder || ["greeting", "focus", "kpi", "agenda", "categories"];
   const kpiOrder = prefs.kpiOrder || ["today", "important", "completion", "focusMins"];
   const hiddenSec = prefs.hiddenSections || [];
   const hiddenKpis = prefs.hiddenKpis || [];
@@ -558,7 +581,7 @@ function toggleKpiVisibility(kpiId) {
 function resetUiCustomization() {
   appState.workspace.profile.uiPrefs = {
     agendaLayout: "grid",
-    sectionOrder: ["greeting", "kpi", "agenda", "focus", "categories"],
+    sectionOrder: ["greeting", "focus", "kpi", "agenda", "categories"],
     kpiOrder: ["today", "important", "completion", "focusMins"],
     hiddenSections: [],
     hiddenKpis: []
@@ -1321,31 +1344,32 @@ function restoreFocusTimerState() {
 function startFocusTimer() {
   if (timerObj.running) return;
   timerObj.running = true;
-  document.getElementById("focusStateText").textContent =
-    appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
+  const st = document.getElementById("focusStateText");
+  if (st) st.textContent = appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
   saveFocusTimerState();
+}
 
-  timerObj.handle = setInterval(() => {
-    if (timerObj.mode === "pomodoro") {
-      if (timerObj.remainingSec > 0) {
-        timerObj.remainingSec--;
-        timerObj.elapsedSec++;
-      } else {
-        pauseFocusTimer();
-        triggerChimeSound();
-        toast(appState.lang === "ar" ? "انتهى وقت الجلسة! أحسنت 👏" : "Session complete!");
-      }
-    } else {
+function tickFocusTimerOneSecond() {
+  if (!timerObj.running) return;
+  if (timerObj.mode === "pomodoro") {
+    if (timerObj.remainingSec > 0) {
+      timerObj.remainingSec--;
       timerObj.elapsedSec++;
+    } else {
+      pauseFocusTimer();
+      triggerChimeSound();
+      toast(appState.lang === "ar" ? "انتهى وقت الجلسة! أحسنت 👏" : "Session complete!");
     }
-    refreshClockNumbers();
-    saveFocusTimerState();
-  }, 1000);
+  } else {
+    timerObj.elapsedSec++;
+  }
+  refreshClockNumbers();
+  saveFocusTimerState();
 }
 
 function pauseFocusTimer() {
   timerObj.running = false;
-  clearInterval(timerObj.handle);
+  if (timerObj.handle) clearInterval(timerObj.handle);
   const el = document.getElementById("focusStateText");
   if (el) el.textContent = appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
   saveFocusTimerState();
@@ -1598,6 +1622,7 @@ function runClockSecondTick() {
     });
   }
 
+  tickFocusTimerOneSecond();
   tickNotifyBreakEngine();
 }
 
@@ -1618,14 +1643,11 @@ function setupCloseGuard() {
   window.addEventListener("beforeunload", (e) => {
     saveNotifyRuntimeState();
     saveFocusTimerState();
-    if (window.chrome?.webview) return; // Desktop exe minimizes to tray instead
-    const cfg = appState.workspace?.profile?.notify;
-    const hasActiveStuff = Boolean(
-      appState.user && (timerObj.running || appState.alarms.length > 0 || (cfg && cfg.enabled !== false))
-    );
-    if (hasActiveStuff) {
+    if (window.chrome?.webview || window.miqatAllowUnload) return;
+    if (appState.user) {
       e.preventDefault();
-      e.returnValue = "هل أنت متأكد من إغلاق ميقات؟ سيتوقف المنبه ومؤقت الراحة عند إغلاق الصفحة.";
+      e.returnValue = "هل أنت متأكد من إغلاق ميقات؟";
+      return "هل أنت متأكد من إغلاق ميقات؟";
     }
   });
 }
@@ -1695,6 +1717,14 @@ function restoreNotifyRuntimeState() {
     notifyRuntime.microRemSec = defMicro;
     notifyRuntime.restRemSec = defRest;
   }
+}
+
+function openNotifySettingsInFocus() {
+  switchView("focus");
+  setTimeout(() => {
+    const el = document.getElementById("notifySettingsCard");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 100);
 }
 
 function renderNotifyControls() {
@@ -1767,6 +1797,8 @@ function saveNotifySettings() {
   appState.workspace.profile.notify = cfg;
   notifyRuntime.microRemSec = cfg.microEveryMin * 60;
   notifyRuntime.restRemSec = cfg.restEveryMin * 60;
+  saveNotifyRuntimeState();
+  renderNotifyControls();
   logActivity("NOTIFY_SETTINGS", `تحديث إعدادات الراحة (قصيرة كل ${cfg.microEveryMin}د، طويلة كل ${cfg.restEveryMin}د)`);
   syncWorkspace();
   toast("تم حفظ إعدادات الراحات الذكية");
@@ -1784,11 +1816,8 @@ function tickNotifyBreakEngine() {
   const cfg = appState.workspace.profile?.notify;
   if (!cfg || cfg.enabled === false || notifyRuntime.paused || notifyRuntime.activeBreak) return;
 
-  // Auto-pause if user has been idle > 2 minutes (uses OS-level idle time when running inside MIQAT.exe)
-  const effectiveIdleMs = typeof window.miqatHostIdleMs === "number"
-    ? Math.min(window.miqatHostIdleMs, Date.now() - notifyRuntime.lastActivityTs)
-    : (Date.now() - notifyRuntime.lastActivityTs);
-  if (effectiveIdleMs > 120000) return;
+  // Only auto-pause on OS-level idle when running inside MIQAT.exe; in browser tabs keep counting in background
+  if (typeof window.miqatHostIdleMs === "number" && window.miqatHostIdleMs > 120000) return;
 
   if (!appState.workspace.notifyStats || appState.workspace.notifyStats.date !== todayISO()) {
     appState.workspace.notifyStats = { date: todayISO(), breaksDone: 0, activeSec: 0 };

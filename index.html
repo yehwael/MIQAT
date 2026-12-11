@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=5.8" />
+  <link rel="stylesheet" href="./styles.css?v=6.2" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -259,6 +259,70 @@
               </div>
             </div>
 
+            <!-- SECTION: QUICK FOCUS & SMART EYE-REST (SIDE BY SIDE ON DESKTOP, RIGHT AFTER GREETING) -->
+            <div id="dashSec-focus" class="dash-section-block" draggable="true" data-sec="focus">
+              <div class="live-edit-controls">
+                <span>مؤقت التركيز والراحة الذكية</span>
+                <div style="display:flex; gap:4px;">
+                  <button type="button" class="edit-mini-btn" onclick="moveSection('focus', -1)" title="تحريك لأعلى">▲</button>
+                  <button type="button" class="edit-mini-btn" onclick="moveSection('focus', 1)" title="تحريك لأسفل">▼</button>
+                  <button type="button" class="edit-mini-btn" onclick="toggleSectionVisibility('focus')" id="visBtn-focus" title="إظهار / إخفاء">👁</button>
+                </div>
+              </div>
+              <div class="two-col" style="gap:1.15rem; align-items:stretch;">
+                <!-- Card 1: Quick Focus Timer -->
+                <div class="surface-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                  <div class="card-header" id="tourFocusWidget">
+                    <h3 class="card-title">
+                      <i data-lucide="play-circle" style="width:19px;height:19px;color:var(--success);"></i>
+                      <span data-i18n="quickFocusTitle">مؤقت التركيز السريع</span>
+                    </h3>
+                    <button type="button" class="btn btn-ghost" style="font-size:0.8rem;" onclick="switchView('focus')" data-i18n="openStudio">الاستوديو</button>
+                  </div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem; padding:0.9rem 1.1rem; background:var(--bg-subtle); border-radius:var(--radius-md);">
+                    <div class="mono" style="font-size:2.15rem; font-weight:800; color:var(--accent-primary);" id="dashMiniClock">25:00</div>
+                    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-primary" style="padding:0.44rem 0.9rem;" onclick="startFocusTimer()">
+                        <i data-lucide="play" style="width:15px;height:15px;"></i>
+                        <span data-i18n="start">ابدأ</span>
+                      </button>
+                      <button type="button" class="btn btn-secondary" style="padding:0.44rem 0.78rem;" onclick="pauseFocusTimer()">
+                        <i data-lucide="pause" style="width:15px;height:15px;"></i>
+                      </button>
+                      <button type="button" class="btn btn-secondary" style="padding:0.44rem 0.78rem;" onclick="resetFocusTimer()">
+                        <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Card 2: Smart Eye-Rest & Notify Breaks -->
+                <div class="surface-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                  <div class="card-header">
+                    <h3 class="card-title">
+                      <i data-lucide="eye" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                      <span>الراحة الذكية وحماية العين</span>
+                    </h3>
+                    <button type="button" class="btn btn-ghost" style="font-size:0.8rem;" onclick="openNotifySettingsInFocus()">تعديل</button>
+                  </div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; padding:0.9rem 1.1rem; background:var(--bg-subtle); border-radius:var(--radius-md);">
+                    <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
+                      <span class="chip mono" style="background:var(--bg-surface); border:1px solid var(--border-subtle); font-size:0.82rem;">
+                        قصيرة: <strong id="dashNotifyMicroLabel" style="margin-inline-start:4px; color:var(--accent-primary);">20:00</strong>
+                      </span>
+                      <span class="chip mono" style="background:var(--bg-surface); border:1px solid var(--border-subtle); font-size:0.82rem;">
+                        رئيسية: <strong id="dashNotifyRestLabel" style="margin-inline-start:4px; color:var(--success);">50:00</strong>
+                      </span>
+                    </div>
+                    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-secondary" id="dashNotifyPauseBtn" style="padding:0.42rem 0.78rem; min-height:36px; font-size:0.8rem;" onclick="toggleNotifyPause()">إيقاف مؤقت</button>
+                      <button type="button" class="btn btn-primary" style="padding:0.42rem 0.78rem; min-height:36px; font-size:0.8rem;" onclick="triggerBreakModal('micro')">استراحة الآن</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- SECTION: KPI -->
             <div id="dashSec-kpi" class="dash-section-block" draggable="true" data-sec="kpi">
               <div class="live-edit-controls">
@@ -364,60 +428,6 @@
                 </div>
               </div>
               <div id="dashboardAgendaContainer" class="agenda-grid"></div>
-            </div>
-
-            <!-- SECTION: QUICK FOCUS -->
-            <div id="dashSec-focus" class="dash-section-block surface-card" draggable="true" data-sec="focus">
-              <div class="live-edit-controls">
-                <span>مؤقت التركيز السريع</span>
-                <div style="display:flex; gap:4px;">
-                  <button type="button" class="edit-mini-btn" onclick="moveSection('focus', -1)" title="تحريك لأعلى">▲</button>
-                  <button type="button" class="edit-mini-btn" onclick="moveSection('focus', 1)" title="تحريك لأسفل">▼</button>
-                  <button type="button" class="edit-mini-btn" onclick="toggleSectionVisibility('focus')" id="visBtn-focus" title="إظهار / إخفاء">👁</button>
-                </div>
-              </div>
-              <div class="card-header" id="tourFocusWidget">
-                <h3 class="card-title">
-                  <i data-lucide="play-circle" style="width:19px;height:19px;color:var(--success);"></i>
-                  <span data-i18n="quickFocusTitle">مؤقت التركيز السريع</span>
-                </h3>
-                <button type="button" class="btn btn-ghost" style="font-size:0.8rem;" onclick="switchView('focus')" data-i18n="openStudio">الاستوديو</button>
-              </div>
-              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding:1rem 1.25rem; background:var(--bg-subtle); border-radius:var(--radius-md);">
-                <div class="mono" style="font-size:2.3rem; font-weight:800; color:var(--accent-primary);" id="dashMiniClock">25:00</div>
-                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-primary" style="padding:0.48rem 1rem;" onclick="startFocusTimer()">
-                    <i data-lucide="play" style="width:15px;height:15px;"></i>
-                    <span data-i18n="start">ابدأ</span>
-                  </button>
-                  <button type="button" class="btn btn-secondary" style="padding:0.48rem 0.85rem;" onclick="pauseFocusTimer()">
-                    <i data-lucide="pause" style="width:15px;height:15px;"></i>
-                  </button>
-                  <button type="button" class="btn btn-secondary" style="padding:0.48rem 0.85rem;" onclick="resetFocusTimer()">
-                    <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- SMART EYE-REST & BREAK WIDGET ON DASHBOARD -->
-              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem; margin-top:0.85rem; padding:0.9rem 1.15rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md);">
-                <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
-                  <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:0.9rem; color:var(--success);">
-                    <i data-lucide="eye" style="width:17px;height:17px;"></i>
-                    <span>الراحة الذكية وحماية العين</span>
-                  </span>
-                  <span class="chip mono" style="background:var(--bg-subtle); font-size:0.78rem;">
-                    قصيرة: <strong id="dashNotifyMicroLabel" style="margin-inline-start:4px;">20:00</strong>
-                  </span>
-                  <span class="chip mono" style="background:var(--bg-subtle); font-size:0.78rem;">
-                    رئيسية: <strong id="dashNotifyRestLabel" style="margin-inline-start:4px;">50:00</strong>
-                  </span>
-                </div>
-                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-secondary" id="dashNotifyPauseBtn" style="padding:0.4rem 0.75rem; min-height:34px; font-size:0.8rem;" onclick="toggleNotifyPause()">إيقاف مؤقت</button>
-                  <button type="button" class="btn btn-ghost" style="padding:0.4rem 0.75rem; min-height:34px; font-size:0.8rem;" onclick="triggerBreakModal('micro')">استراحة الآن</button>
-                </div>
-              </div>
             </div>
 
             <!-- SECTION: CATEGORY BREAKDOWN -->
@@ -579,7 +589,7 @@
           </div>
 
           <!-- NOTIFY SMART BREAKS & EYE PROTECTION CARD -->
-          <div class="surface-card" style="margin-top:1.35rem;">
+          <div id="notifySettingsCard" class="surface-card" style="margin-top:1.35rem;">
             <div class="card-header">
               <h3 class="card-title">
                 <i data-lucide="eye" style="width:19px;height:19px;color:var(--accent-primary);"></i>
@@ -1408,7 +1418,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=5.8"></script>
-  <script src="./app.js?v=5.8"></script>
+  <script src="./core.js?v=6.2"></script>
+  <script src="./app.js?v=6.2"></script>
 </body>
 </html>
