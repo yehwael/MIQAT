@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6.8" />
+  <link rel="stylesheet" href="./styles.css?v=7.0" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -123,34 +123,33 @@
         </nav>
       </div>
 
-      <div style="border-top: 1px solid var(--border-subtle); padding-top: 0.65rem;">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:0.55rem;">
-          <button type="button" class="btn btn-secondary" id="navGuideBtn" style="padding:0.4rem 0.45rem; min-height:34px; font-size:0.78rem;" onclick="openInteractiveGuide()">
-            <i data-lucide="book-open-check" style="width:14px;height:14px;color:var(--accent-primary);"></i>
-            <span>الدليل</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="navAboutBtn" style="padding:0.4rem 0.45rem; min-height:34px; font-size:0.78rem;" onclick="openAboutMiqatModal()">
-            <i data-lucide="info" style="width:14px;height:14px;color:var(--success);"></i>
-            <span>من نحن</span>
-          </button>
-        </div>
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:0.55rem; cursor:pointer;" onclick="switchView('profile')">
-          <div style="width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:800;" id="avatarInitial">م</div>
+      <div style="border-top: 1px solid var(--border-subtle); padding-top: 0.8rem; display:flex; flex-direction:column; gap:0.55rem;">
+        <button type="button" class="btn btn-secondary btn-full" id="navStopAudioBtn" style="font-size:0.82rem; padding:0.5rem 0.75rem; color:var(--danger); border-color:rgba(239,68,68,0.28);" onclick="stopAllMiqatAudioAndAlarms()">
+          <span>🔇 إطفاء أي صوت ومنبه</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-full" id="navGuideBtn" style="font-size:0.82rem; padding:0.5rem 0.75rem;" onclick="openInteractiveGuide()">
+          <i data-lucide="book-open-check" style="width:15px;height:15px;color:var(--accent-primary);"></i>
+          <span>تعرف على كل شيء بالتفصيل</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-full" id="navAboutBtn" style="font-size:0.82rem; padding:0.5rem 0.75rem;" onclick="openAboutMiqatModal()">
+          <i data-lucide="info" style="width:15px;height:15px;color:var(--success);"></i>
+          <span>من نحن | تواصل معنا</span>
+        </button>
+        <div style="display:flex; align-items:center; gap:10px; padding:0.3rem 0.1rem; cursor:pointer;" onclick="switchView('profile')">
+          <div style="width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:800;" id="avatarInitial">م</div>
           <div style="min-width:0; flex:1;">
-            <div style="font-weight:700; font-size:0.87rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="sidebarUserName">المستخدم</div>
-            <div class="mono" style="font-size:0.72rem; color:var(--text-muted);" id="sidebarUserPhone">USR-1001</div>
+            <div style="font-weight:700; font-size:0.89rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="sidebarUserName">المستخدم</div>
+            <div class="mono" style="font-size:0.74rem; color:var(--text-muted);" id="sidebarUserPhone">USR-1001</div>
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-          <button type="button" class="btn btn-primary pwa-install-btn" style="font-size:0.76rem; padding:0.44rem 0.4rem; min-height:36px;" onclick="triggerPwaInstall()">
-            <i data-lucide="download" style="width:14px;height:14px;"></i>
-            <span>تثبيت التطبيق</span>
-          </button>
-          <button type="button" class="btn btn-secondary" style="font-size:0.76rem; padding:0.44rem 0.4rem; min-height:36px;" onclick="logoutUser()">
-            <i data-lucide="log-out" style="width:14px;height:14px;"></i>
-            <span data-i18n="logoutBtn">تسجيل الخروج</span>
-          </button>
-        </div>
+        <button type="button" class="btn btn-primary btn-full pwa-install-btn" style="font-size:0.83rem; padding:0.56rem;" onclick="triggerPwaInstall()">
+          <i data-lucide="download" style="width:15px;height:15px;"></i>
+          <span>تثبيت التطبيق على الجهاز</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-full" style="font-size:0.83rem; padding:0.56rem;" onclick="logoutUser()">
+          <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+          <span data-i18n="logoutBtn">تسجيل الخروج</span>
+        </button>
       </div>
     </aside>
 
@@ -1518,7 +1517,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=6.7"></script>
-  <script src="./app.js?v=6.9"></script>
+  <script src="./core.js?v=7.0"></script>
+  <script src="./app.js?v=7.0"></script>
 </body>
 </html>

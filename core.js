@@ -632,8 +632,12 @@ function setSoundEnabled(enabled) {
 }
 
 function playSoftBreakSound(kind = "micro") {
-  if (!isSoundEnabled()) return;
+  if (!isSoundEnabled() || document.hidden) return;
   try {
+    showFloatingStopAudioButton();
+    setTimeout(() => {
+      if (!_miqatAlarmLoopTimer) hideFloatingStopAudioButton();
+    }, 1800);
     const ctx = getMiqatAudioContext();
     const run = () => {
       const now = ctx.currentTime;
@@ -656,8 +660,12 @@ function playSoftBreakSound(kind = "micro") {
 }
 
 function playSoftNotificationSound() {
-  if (!isSoundEnabled()) return;
+  if (!isSoundEnabled() || document.hidden) return;
   try {
+    showFloatingStopAudioButton();
+    setTimeout(() => {
+      if (!_miqatAlarmLoopTimer) hideFloatingStopAudioButton();
+    }, 1400);
     const ctx = getMiqatAudioContext();
     const run = () => {
       const now = ctx.currentTime;
@@ -732,7 +740,7 @@ function hideFloatingStopAudioButton() {
 
 function startAlarmLoop(soundId) {
   stopAlarmLoop();
-  if (!isSoundEnabled()) return;
+  if (!isSoundEnabled() || document.hidden) return;
   const chosen = soundId || getSelectedAlarmSound();
   const stopBtnVisible = showFloatingStopAudioButton();
   playRingtone(chosen);
@@ -765,6 +773,16 @@ function stopAlarmLoop() {
   if (_miqatAudioCtx) {
     try { _miqatAudioCtx.close(); } catch (e) {}
     _miqatAudioCtx = null;
+  }
+}
+
+function stopAllMiqatAudioAndAlarms() {
+  stopAlarmLoop();
+  if (typeof dismissRingingAlarm === "function") {
+    try { dismissRingingAlarm(); } catch (e) {}
+  }
+  if (typeof toast === "function") {
+    toast("🔇 تم إيقاف جميع الأصوات والمنبهات الحالية");
   }
 }
 
