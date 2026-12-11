@@ -61,10 +61,13 @@ document.addEventListener("DOMContentLoaded", () => {
   attachGlobalButtonRipples();
 
   loadWorkspaceFromCache(appState.user.userId);
+  restoreNotifyRuntimeState();
+  restoreFocusTimerState();
   initWorkspaceView();
   silentCloudPull(false);
   startClockLoop();
   initMobileSwipeDrawer();
+  setupCloseGuard();
 
   const params = new URLSearchParams(window.location.search);
   if (params.get("tour") === "1") {
@@ -1269,11 +1272,58 @@ function focusTaskNow(id) {
   startFocusTimer();
 }
 
+function saveFocusTimerState() {
+  if (!appState.user) return;
+  try {
+    localStorage.setItem("miqat_focus_runtime_" + appState.user.userId, JSON.stringify({
+      mode: timerObj.mode,
+      running: timerObj.running,
+      remainingSec: timerObj.remainingSec,
+      initialSec: timerObj.initialSec,
+      elapsedSec: timerObj.elapsedSec,
+      savedAt: Date.now()
+    }));
+  } catch (e) {}
+}
+
+function restoreFocusTimerState() {
+  if (!appState.user) return;
+  try {
+    const raw = localStorage.getItem("miqat_focus_runtime_" + appState.user.userId);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    timerObj.mode = saved.mode || "pomodoro";
+    timerObj.initialSec = Number(saved.initialSec) || 25 * 60;
+    timerObj.remainingSec = Number(saved.remainingSec) ?? timerObj.initialSec;
+    timerObj.elapsedSec = Number(saved.elapsedSec) || 0;
+
+    if (saved.running && saved.savedAt) {
+      const diff = Math.max(0, Math.floor((Date.now() - saved.savedAt) / 1000));
+      if (diff <= 3600) {
+        if (timerObj.mode === "pomodoro") {
+          const take = Math.min(timerObj.remainingSec, diff);
+          timerObj.remainingSec -= take;
+          timerObj.elapsedSec += take;
+        } else {
+          timerObj.elapsedSec += diff;
+        }
+      }
+      refreshClockNumbers();
+      if (timerObj.mode === "stopwatch" || timerObj.remainingSec > 0) {
+        setTimeout(() => startFocusTimer(), 250);
+      }
+    } else {
+      refreshClockNumbers();
+    }
+  } catch (e) {}
+}
+
 function startFocusTimer() {
   if (timerObj.running) return;
   timerObj.running = true;
   document.getElementById("focusStateText").textContent =
     appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
+  saveFocusTimerState();
 
   timerObj.handle = setInterval(() => {
     if (timerObj.mode === "pomodoro") {
@@ -1289,6 +1339,7 @@ function startFocusTimer() {
       timerObj.elapsedSec++;
     }
     refreshClockNumbers();
+    saveFocusTimerState();
   }, 1000);
 }
 
@@ -1297,6 +1348,7 @@ function pauseFocusTimer() {
   clearInterval(timerObj.handle);
   const el = document.getElementById("focusStateText");
   if (el) el.textContent = appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
+  saveFocusTimerState();
 }
 
 function resetFocusTimer() {
@@ -1306,6 +1358,7 @@ function resetFocusTimer() {
   const el = document.getElementById("focusStateText");
   if (el) el.textContent = appState.lang === "ar" ? "جاهز للبدء" : "Ready";
   refreshClockNumbers();
+  saveFocusTimerState();
 }
 
 function refreshClockNumbers() {
@@ -1500,54 +1553,81 @@ function subtractMinutesFromTime(hhmm, offsetMins) {
   return `${nh}:${nm}`;
 }
 
-function startClockLoop() {
-  setInterval(() => {
-    const now = new Date();
-    const hdr = document.getElementById("liveHeaderClock");
-    if (hdr) {
-      hdr.textContent = now.toLocaleDateString(appState.lang === "ar" ? "ar-EG" : "en-US", {
-        weekday: "long", year: "numeric", month: "short", day: "numeric"
-      }) + " • " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+function runClockSecondTick() {
+  const now = new Date();
+  const hdr = document.getElementById("liveHeaderClock");
+  if (hdr) {
+    hdr.textContent = now.toLocaleDateString(appState.lang === "ar" ? "ar-EG" : "en-US", {
+      weekday: "long", year: "numeric", month: "short", day: "numeric"
+    }) + " • " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const tdy = todayISO();
+
+  appState.alarms.forEach(a => {
+    const key = `${a.id}_${tdy}_${hhmm}`;
+    if (a.time === hhmm && !appState.firedAlarms.has(key)) {
+      appState.firedAlarms.add(key);
+      const timeStr = format12Hour(a.time, appState.lang);
+      triggerRingingAlarm(a.label, timeStr, a.sound);
+      const msg = `⏰ ${a.label} (${timeStr})`;
+      toast(msg, "warning");
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("ميقات", { body: msg, icon: "./miqat-logo.png" });
+      }
     }
+  });
 
-    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    const tdy = todayISO();
-
-    appState.alarms.forEach(a => {
-      const key = `${a.id}_${tdy}_${hhmm}`;
-      if (a.time === hhmm && !appState.firedAlarms.has(key)) {
+  if (appState.user) {
+    appState.workspace.tasks.forEach(t => {
+      if (t.completed || t.alertEnabled === false || t.date !== tdy) return;
+      const triggerTime = subtractMinutesFromTime(t.time, t.reminderOffset || 0);
+      const key = `${t.id}_${tdy}_${hhmm}`;
+      if (triggerTime === hhmm && !appState.firedAlarms.has(key)) {
         appState.firedAlarms.add(key);
-        const timeStr = format12Hour(a.time, appState.lang);
-        triggerRingingAlarm(a.label, timeStr, a.sound);
-        const msg = `⏰ ${a.label} (${timeStr})`;
+        const timeStr = format12Hour(t.time, appState.lang);
+        triggerRingingAlarm(t.title, timeStr);
+        const msg = `🔔 ${t.title} (${timeStr})`;
         toast(msg, "warning");
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification("ميقات", { body: msg, icon: "./miqat-logo.png" });
+          new Notification("ميقات — تذكير موعد", { body: msg, icon: "./miqat-logo.png" });
         }
+        logActivity("ALERT_FIRED", `انطلاق تنبيه: ${t.title}`);
       }
     });
+  }
 
-    if (appState.user) {
-      appState.workspace.tasks.forEach(t => {
-        if (t.completed || t.alertEnabled === false || t.date !== tdy) return;
-        const triggerTime = subtractMinutesFromTime(t.time, t.reminderOffset || 0);
-        const key = `${t.id}_${tdy}_${hhmm}`;
-        if (triggerTime === hhmm && !appState.firedAlarms.has(key)) {
-          appState.firedAlarms.add(key);
-          const timeStr = format12Hour(t.time, appState.lang);
-          triggerRingingAlarm(t.title, timeStr);
-          const msg = `🔔 ${t.title} (${timeStr})`;
-          toast(msg, "warning");
-          if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("ميقات — تذكير موعد", { body: msg, icon: "./miqat-logo.png" });
-          }
-          logActivity("ALERT_FIRED", `انطلاق تنبيه: ${t.title}`);
-        }
-      });
+  tickNotifyBreakEngine();
+}
+
+function startClockLoop() {
+  // Use a Web Worker timer so Chrome does NOT throttle alarms or break countdowns in background tabs
+  try {
+    const blob = new Blob(["setInterval(() => postMessage(1), 1000);"], { type: "application/javascript" });
+    const worker = new Worker(URL.createObjectURL(blob));
+    worker.onmessage = () => runClockSecondTick();
+    return;
+  } catch (e) {}
+  setInterval(runClockSecondTick, 1000);
+}
+
+function setupCloseGuard() {
+  if (window._miqatCloseGuardAttached) return;
+  window._miqatCloseGuardAttached = true;
+  window.addEventListener("beforeunload", (e) => {
+    saveNotifyRuntimeState();
+    saveFocusTimerState();
+    if (window.chrome?.webview) return; // Desktop exe minimizes to tray instead
+    const cfg = appState.workspace?.profile?.notify;
+    const hasActiveStuff = Boolean(
+      appState.user && (timerObj.running || appState.alarms.length > 0 || (cfg && cfg.enabled !== false))
+    );
+    if (hasActiveStuff) {
+      e.preventDefault();
+      e.returnValue = "هل أنت متأكد من إغلاق ميقات؟ سيتوقف المنبه ومؤقت الراحة عند إغلاق الصفحة.";
     }
-
-    tickNotifyBreakEngine();
-  }, 1000);
+  });
 }
 
 // ==========================================
@@ -1566,6 +1646,56 @@ let notifyRuntime = {
     notifyRuntime.lastActivityTs = Date.now();
   }, { passive: true });
 });
+
+function saveNotifyRuntimeState() {
+  if (!appState.user) return;
+  try {
+    localStorage.setItem("miqat_notify_runtime_" + appState.user.userId, JSON.stringify({
+      paused: notifyRuntime.paused,
+      microRemSec: notifyRuntime.microRemSec,
+      restRemSec: notifyRuntime.restRemSec,
+      savedAt: Date.now(),
+      activeBreakType: notifyRuntime.activeBreak?.type || null,
+      activeBreakRemSec: notifyRuntime.activeBreak?.remSec || 0
+    }));
+  } catch (e) {}
+}
+
+function restoreNotifyRuntimeState() {
+  if (!appState.user) return;
+  const cfg = appState.workspace?.profile?.notify || { microEveryMin: 20, restEveryMin: 50 };
+  const defMicro = (cfg.microEveryMin || 20) * 60;
+  const defRest = (cfg.restEveryMin || 50) * 60;
+  try {
+    const raw = localStorage.getItem("miqat_notify_runtime_" + appState.user.userId);
+    if (!raw) {
+      notifyRuntime.microRemSec = defMicro;
+      notifyRuntime.restRemSec = defRest;
+      return;
+    }
+    const saved = JSON.parse(raw);
+    notifyRuntime.paused = Boolean(saved.paused);
+    let mRem = typeof saved.microRemSec === "number" ? saved.microRemSec : defMicro;
+    let rRem = typeof saved.restRemSec === "number" ? saved.restRemSec : defRest;
+    const elapsed = saved.savedAt ? Math.max(0, Math.floor((Date.now() - saved.savedAt) / 1000)) : 0;
+    if (!notifyRuntime.paused && elapsed > 0 && elapsed <= 300) {
+      mRem = Math.max(1, mRem - elapsed);
+      rRem = Math.max(1, rRem - elapsed);
+    }
+    notifyRuntime.microRemSec = Math.min(defMicro, Math.max(1, mRem));
+    notifyRuntime.restRemSec = Math.min(defRest, Math.max(1, rRem));
+
+    if (saved.activeBreakType && saved.activeBreakRemSec > elapsed && elapsed <= 300) {
+      const remAfter = saved.activeBreakRemSec - elapsed;
+      setTimeout(() => {
+        triggerBreakModal(saved.activeBreakType, remAfter);
+      }, 300);
+    }
+  } catch (e) {
+    notifyRuntime.microRemSec = defMicro;
+    notifyRuntime.restRemSec = defRest;
+  }
+}
 
 function renderNotifyControls() {
   const cfg = appState.workspace.profile?.notify || { enabled: true, microEveryMin: 20, microDurationSec: 20, restEveryMin: 50, restDurationMin: 5 };
@@ -1589,8 +1719,11 @@ function renderNotifyControls() {
   const actEl = document.getElementById("notifyActiveMinsLabel");
   if (actEl) actEl.textContent = `(${Math.floor((appState.workspace.notifyStats?.activeSec || 0) / 60)}m)`;
 
+  const pauseLabel = notifyRuntime.paused ? "استئناف" : "إيقاف مؤقت";
   const pBtn = document.getElementById("notifyPauseBtn");
-  if (pBtn) pBtn.textContent = notifyRuntime.paused ? "استئناف" : "إيقاف مؤقت";
+  if (pBtn) pBtn.textContent = pauseLabel;
+  const dBtn = document.getElementById("dashNotifyPauseBtn");
+  if (dBtn) dBtn.textContent = pauseLabel;
 
   updateNotifyCountdownLabels();
 }
@@ -1603,14 +1736,22 @@ function updateNotifyCountdownLabels() {
   };
   const mEl = document.getElementById("notifyNextMicroLabel");
   const rEl = document.getElementById("notifyNextRestLabel");
+  const dmEl = document.getElementById("dashNotifyMicroLabel");
+  const drEl = document.getElementById("dashNotifyRestLabel");
   const cfg = appState.workspace.profile?.notify;
   if (!cfg || cfg.enabled === false) {
     if (mEl) mEl.textContent = "معطّل";
     if (rEl) rEl.textContent = "معطّل";
+    if (dmEl) dmEl.textContent = "معطّل";
+    if (drEl) drEl.textContent = "معطّل";
     return;
   }
-  if (mEl) mEl.textContent = fmt(notifyRuntime.microRemSec);
-  if (rEl) rEl.textContent = fmt(notifyRuntime.restRemSec);
+  const mTxt = fmt(notifyRuntime.microRemSec);
+  const rTxt = fmt(notifyRuntime.restRemSec);
+  if (mEl) mEl.textContent = mTxt;
+  if (rEl) rEl.textContent = rTxt;
+  if (dmEl) dmEl.textContent = mTxt;
+  if (drEl) drEl.textContent = rTxt;
 }
 
 function saveNotifySettings() {
@@ -1633,6 +1774,7 @@ function saveNotifySettings() {
 
 function toggleNotifyPause() {
   notifyRuntime.paused = !notifyRuntime.paused;
+  saveNotifyRuntimeState();
   renderNotifyControls();
   toast(notifyRuntime.paused ? "تم إيقاف تنبيهات الراحة مؤقتاً" : "تم استئناف تنبيهات الراحة");
 }
@@ -1666,6 +1808,7 @@ function tickNotifyBreakEngine() {
   if (notifyRuntime.restRemSec > 0) notifyRuntime.restRemSec--;
 
   updateNotifyCountdownLabels();
+  saveNotifyRuntimeState();
 
   if (notifyRuntime.restRemSec <= 0) {
     triggerBreakModal("rest");
@@ -1674,23 +1817,26 @@ function tickNotifyBreakEngine() {
   }
 }
 
-function triggerBreakModal(type) {
+function triggerBreakModal(type, resumeRemSec = null) {
   const cfg = appState.workspace.profile?.notify || { microDurationSec: 20, restDurationMin: 5 };
   const isRest = type === "rest";
   const totalSec = isRest ? (cfg.restDurationMin || 5) * 60 : (cfg.microDurationSec || 20);
+  const startRem = typeof resumeRemSec === "number" ? Math.max(1, Math.min(totalSec, resumeRemSec)) : totalSec;
   const pool = isRest ? NOTIFY_EXERCISES.rest : NOTIFY_EXERCISES.micro;
   const ex = pool[Math.floor(Math.random() * pool.length)];
 
   document.getElementById("notifyBreakTitle").textContent = isRest ? "وقت الاستراحة الرئيسية" : "استراحة قصيرة للعين والظهر";
   document.getElementById("notifyBreakExercise").textContent = appState.lang === "ar" ? ex.ar : ex.en;
 
-  triggerChimeSound();
-  if ("Notification" in window && Notification.permission === "granted") {
-    new Notification("ميقات — وقت الراحة", { body: appState.lang === "ar" ? ex.ar : ex.en, icon: "./miqat-logo.png" });
+  if (resumeRemSec === null) {
+    triggerChimeSound();
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("ميقات — وقت الراحة", { body: appState.lang === "ar" ? ex.ar : ex.en, icon: "./miqat-logo.png" });
+    }
   }
 
   if (notifyRuntime.activeBreak?.handle) clearInterval(notifyRuntime.activeBreak.handle);
-  notifyRuntime.activeBreak = { type, totalSec, remSec: totalSec, handle: null };
+  notifyRuntime.activeBreak = { type, totalSec, remSec: startRem, handle: null };
 
   const updateBreakUI = () => {
     const b = notifyRuntime.activeBreak;
@@ -1728,6 +1874,7 @@ function triggerBreakModal(type) {
     if (!notifyRuntime.activeBreak) return;
     notifyRuntime.activeBreak.remSec--;
     updateBreakUI();
+    saveNotifyRuntimeState();
     if (notifyRuntime.activeBreak.remSec <= 0) {
       closeBreakModal(true);
     }
@@ -1762,6 +1909,7 @@ function closeBreakModal(completed) {
   } else {
     notifyRuntime.microRemSec = (cfg.microEveryMin || 20) * 60;
   }
+  saveNotifyRuntimeState();
 
   if (completed) {
     triggerChimeSound();

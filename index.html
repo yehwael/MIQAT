@@ -398,6 +398,26 @@
                   </button>
                 </div>
               </div>
+
+              <!-- SMART EYE-REST & BREAK WIDGET ON DASHBOARD -->
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem; margin-top:0.85rem; padding:0.9rem 1.15rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md);">
+                <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                  <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:0.9rem; color:var(--success);">
+                    <i data-lucide="eye" style="width:17px;height:17px;"></i>
+                    <span>الراحة الذكية وحماية العين</span>
+                  </span>
+                  <span class="chip mono" style="background:var(--bg-subtle); font-size:0.78rem;">
+                    قصيرة: <strong id="dashNotifyMicroLabel" style="margin-inline-start:4px;">20:00</strong>
+                  </span>
+                  <span class="chip mono" style="background:var(--bg-subtle); font-size:0.78rem;">
+                    رئيسية: <strong id="dashNotifyRestLabel" style="margin-inline-start:4px;">50:00</strong>
+                  </span>
+                </div>
+                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary" id="dashNotifyPauseBtn" style="padding:0.4rem 0.75rem; min-height:34px; font-size:0.8rem;" onclick="toggleNotifyPause()">إيقاف مؤقت</button>
+                  <button type="button" class="btn btn-ghost" style="padding:0.4rem 0.75rem; min-height:34px; font-size:0.8rem;" onclick="triggerBreakModal('micro')">استراحة الآن</button>
+                </div>
+              </div>
             </div>
 
             <!-- SECTION: CATEGORY BREAKDOWN -->
