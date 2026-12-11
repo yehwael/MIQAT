@@ -1503,7 +1503,11 @@ function createCustomAlarm() {
 
 function changeAlarmSoundPreference(val) {
   const chosen = setSelectedAlarmSound(val);
-  playRingtone(chosen);
+  const s1 = document.getElementById("alarmSoundSelect");
+  const s2 = document.getElementById("setAlarmSoundSelect");
+  if (s1) s1.value = chosen;
+  if (s2) s2.value = chosen;
+  playRingtone(chosen, true);
 }
 
 function previewSelectedAlarmSound() {
@@ -1557,8 +1561,11 @@ function deleteCustomAlarm(id) {
 }
 
 function renderAlarmsBox() {
+  const snd = getSelectedAlarmSound();
   const sel = document.getElementById("alarmSoundSelect");
-  if (sel) sel.value = getSelectedAlarmSound();
+  if (sel) sel.value = snd;
+  const selSet = document.getElementById("setAlarmSoundSelect");
+  if (selSet) selSet.value = snd;
   document.getElementById("alarmsListBox").innerHTML = appState.alarms.map(a => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.84rem;">
       <span><strong class="mono">${format12Hour(a.time, appState.lang)}</strong> — ${escapeHtml(a.label)}</span>
@@ -1640,14 +1647,24 @@ function startClockLoop() {
 function setupCloseGuard() {
   if (window._miqatCloseGuardAttached) return;
   window._miqatCloseGuardAttached = true;
+
+  // Do not block keyboard reloads (F5 / Ctrl+R / Cmd+R) since timers & session are preserved
+  window.addEventListener("keydown", (e) => {
+    const isReloadKey = e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r");
+    if (isReloadKey) {
+      window.miqatAllowUnload = true;
+      setTimeout(() => { window.miqatAllowUnload = false; }, 1500);
+    }
+  });
+
   window.addEventListener("beforeunload", (e) => {
     saveNotifyRuntimeState();
     saveFocusTimerState();
     if (window.chrome?.webview || window.miqatAllowUnload) return;
     if (appState.user) {
       e.preventDefault();
-      e.returnValue = "هل أنت متأكد من إغلاق ميقات؟";
-      return "هل أنت متأكد من إغلاق ميقات؟";
+      e.returnValue = "هل أنت متأكد من أنك تريد مغادرة الصفحة؟";
+      return "هل أنت متأكد من أنك تريد مغادرة الصفحة؟";
     }
   });
 }
@@ -1720,11 +1737,8 @@ function restoreNotifyRuntimeState() {
 }
 
 function openNotifySettingsInFocus() {
-  switchView("focus");
-  setTimeout(() => {
-    const el = document.getElementById("notifySettingsCard");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, 100);
+  switchView("profile");
+  switchSettingsTab("notifications");
 }
 
 function renderNotifyControls() {

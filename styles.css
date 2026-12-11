@@ -823,16 +823,19 @@ html[dir="ltr"] .auth-forms-track.show-register { transform: translateX(-50%); }
 .sidebar-panel {
   background: var(--bg-surface);
   border-inline-end: 1px solid var(--border-subtle);
-  padding: 1.25rem 0.95rem;
+  padding: 1.05rem 0.9rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 100vh;
+  gap: 0.85rem;
+  height: 100dvh;
+  max-height: 100vh;
   position: sticky;
   top: 0;
   z-index: 30;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
   transition: transform 0.32s var(--spring-ease), opacity 0.25s ease, padding 0.3s ease;
 }
 
@@ -958,9 +961,22 @@ html[dir="ltr"] .nav-link.active {
     bottom: 0;
     inset-inline-start: 0;
     width: 270px;
+    height: 100dvh;
+    max-height: 100dvh;
+    justify-content: flex-start;
+    gap: 0.55rem;
+    padding: 0.85rem 0.85rem 1.25rem;
     z-index: 120;
     transform: translateX(105%);
     transition: transform 0.35s var(--spring-ease);
+  }
+  .sidebar-panel .nav-menu {
+    margin-top: 0.65rem;
+    gap: 2px;
+  }
+  .sidebar-panel .nav-link {
+    padding: 0.52rem 0.72rem;
+    min-height: 38px;
   }
   html[dir="ltr"] .sidebar-panel { transform: translateX(-105%); }
   .sidebar-panel.drawer-open { transform: translateX(0) !important; }

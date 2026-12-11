@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6.4" />
+  <link rel="stylesheet" href="./styles.css?v=6.8" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -84,13 +84,6 @@
             <span class="nav-counter" id="navTodayBadge">0</span>
           </button>
 
-          <button type="button" class="nav-link" data-view="calendar" onclick="switchView('calendar')">
-            <span class="nav-link-main">
-              <i data-lucide="calendar-days" style="width:18px;height:18px;"></i>
-              <span data-i18n="navCalendar">التقويم</span>
-            </span>
-          </button>
-
           <button type="button" class="nav-link" data-view="tasks" onclick="switchView('tasks')">
             <span class="nav-link-main">
               <i data-lucide="check-square" style="width:18px;height:18px;"></i>
@@ -120,20 +113,6 @@
             </span>
           </button>
 
-          <button type="button" class="nav-link" onclick="openInteractiveGuide()" id="navGuideBtn">
-            <span class="nav-link-main">
-              <i data-lucide="book-open-check" style="width:18px;height:18px;color:var(--accent-primary);"></i>
-              <span>تعرف على كل شيء بالتفصيل</span>
-            </span>
-          </button>
-
-          <button type="button" class="nav-link" onclick="openAboutMiqatModal()" id="navAboutBtn">
-            <span class="nav-link-main">
-              <i data-lucide="info" style="width:18px;height:18px;color:var(--success);"></i>
-              <span>من نحن | تواصل معنا</span>
-            </span>
-          </button>
-
           <button type="button" class="nav-link admin-nav" id="navAdminBtn" data-view="admin" onclick="switchView('admin')" style="display:none;">
             <span class="nav-link-main">
               <i data-lucide="shield-alert" style="width:18px;height:18px;color:var(--accent-primary);"></i>
@@ -144,22 +123,34 @@
         </nav>
       </div>
 
-      <div style="border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:0.8rem; cursor:pointer;" onclick="switchView('profile')">
-          <div style="width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:800;" id="avatarInitial">م</div>
+      <div style="border-top: 1px solid var(--border-subtle); padding-top: 0.65rem;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:0.55rem;">
+          <button type="button" class="btn btn-secondary" id="navGuideBtn" style="padding:0.4rem 0.45rem; min-height:34px; font-size:0.78rem;" onclick="openInteractiveGuide()">
+            <i data-lucide="book-open-check" style="width:14px;height:14px;color:var(--accent-primary);"></i>
+            <span>الدليل</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="navAboutBtn" style="padding:0.4rem 0.45rem; min-height:34px; font-size:0.78rem;" onclick="openAboutMiqatModal()">
+            <i data-lucide="info" style="width:14px;height:14px;color:var(--success);"></i>
+            <span>من نحن</span>
+          </button>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:0.55rem; cursor:pointer;" onclick="switchView('profile')">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:800;" id="avatarInitial">م</div>
           <div style="min-width:0; flex:1;">
-            <div style="font-weight:700; font-size:0.89rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="sidebarUserName">المستخدم</div>
-            <div class="mono" style="font-size:0.74rem; color:var(--text-muted);" id="sidebarUserPhone">USR-1001</div>
+            <div style="font-weight:700; font-size:0.87rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="sidebarUserName">المستخدم</div>
+            <div class="mono" style="font-size:0.72rem; color:var(--text-muted);" id="sidebarUserPhone">USR-1001</div>
           </div>
         </div>
-        <button type="button" class="btn btn-primary btn-full pwa-install-btn" style="font-size:0.82rem; padding:0.5rem; margin-bottom:0.5rem;" onclick="triggerPwaInstall()">
-          <i data-lucide="download" style="width:15px;height:15px;"></i>
-          <span>تثبيت التطبيق على الجهاز</span>
-        </button>
-        <button type="button" class="btn btn-secondary btn-full" style="font-size:0.83rem; padding:0.55rem;" onclick="logoutUser()">
-          <i data-lucide="log-out" style="width:15px;height:15px;"></i>
-          <span data-i18n="logoutBtn">تسجيل الخروج</span>
-        </button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <button type="button" class="btn btn-primary pwa-install-btn" style="font-size:0.76rem; padding:0.44rem 0.4rem; min-height:36px;" onclick="triggerPwaInstall()">
+            <i data-lucide="download" style="width:14px;height:14px;"></i>
+            <span>تثبيت التطبيق</span>
+          </button>
+          <button type="button" class="btn btn-secondary" style="font-size:0.76rem; padding:0.44rem 0.4rem; min-height:36px;" onclick="logoutUser()">
+            <i data-lucide="log-out" style="width:14px;height:14px;"></i>
+            <span data-i18n="logoutBtn">تسجيل الخروج</span>
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -472,10 +463,16 @@
                 </button>
                 <button type="button" class="btn btn-ghost" onclick="jumpCalendarToday()" data-i18n="todayBtn">اليوم</button>
               </div>
-              <button type="button" class="btn btn-primary" onclick="openTaskModal(null)">
-                <i data-lucide="plus" style="width:17px;height:17px;"></i>
-                <span data-i18n="newEventBtn">موعد جديد</span>
-              </button>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary" onclick="switchView('tasks')">
+                  <i data-lucide="list-todo" style="width:16px;height:16px;"></i>
+                  <span>قائمة المهام</span>
+                </button>
+                <button type="button" class="btn btn-primary" onclick="openTaskModal(null)">
+                  <i data-lucide="plus" style="width:17px;height:17px;"></i>
+                  <span data-i18n="newEventBtn">موعد جديد</span>
+                </button>
+              </div>
             </div>
             <div class="cal-matrix" id="calendarMatrix"></div>
           </div>
@@ -490,10 +487,16 @@
                 <select id="filterCatSelect" class="form-control plain" style="max-width:190px;" onchange="renderTasksPane()"></select>
                 <select id="filterTypeSelect" class="form-control plain" style="max-width:180px;" onchange="renderTasksPane()"></select>
               </div>
-              <button type="button" class="btn btn-primary" onclick="openTaskModal(null)">
-                <i data-lucide="plus" style="width:17px;height:17px;"></i>
-                <span data-i18n="addTaskBtn">إضافة موعد</span>
-              </button>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary" onclick="switchView('calendar')">
+                  <i data-lucide="calendar-days" style="width:16px;height:16px;"></i>
+                  <span data-i18n="navCalendar">التقويم</span>
+                </button>
+                <button type="button" class="btn btn-primary" onclick="openTaskModal(null)">
+                  <i data-lucide="plus" style="width:17px;height:17px;"></i>
+                  <span data-i18n="addTaskBtn">إضافة موعد</span>
+                </button>
+              </div>
             </div>
             <div id="allTasksContainer" class="agenda-grid"></div>
           </div>
@@ -595,64 +598,17 @@
             </div>
           </div>
 
-          <!-- NOTIFY SMART BREAKS & EYE PROTECTION CARD -->
-          <div id="notifySettingsCard" class="surface-card" style="margin-top:1.35rem;">
-            <div class="card-header">
-              <h3 class="card-title">
-                <i data-lucide="eye" style="width:19px;height:19px;color:var(--accent-primary);"></i>
-                <span>الراحات الذكية وحماية العين (Notify)</span>
-              </h3>
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:700; cursor:pointer;">
-                  <input type="checkbox" id="notifyEnabledCheck" onchange="saveNotifySettings()" />
-                  <span>تفعيل التنبيه التلقائي</span>
-                </label>
-                <button type="button" class="btn btn-secondary" style="padding:0.38rem 0.78rem; min-height:34px; font-size:0.8rem;" id="notifyPauseBtn" onclick="toggleNotifyPause()">إيقاف مؤقت</button>
-                <button type="button" class="btn btn-primary" style="padding:0.38rem 0.78rem; min-height:34px; font-size:0.8rem;" onclick="triggerBreakModal('micro')">تجربة استراحة الآن</button>
-              </div>
+          <!-- COMPACT LINK TO UNIFIED NOTIFY & STRICT MODE SETTINGS -->
+          <div class="surface-card" style="margin-top:1.25rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem;">
+            <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+              <i data-lucide="eye" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+              <span style="font-weight:800;">إعدادات الراحة الذكية، الأصوات، والوضع الصارم</span>
+              <span style="font-size:0.82rem; color:var(--text-secondary);">مجمّعة بالكامل داخل الإعدادات لسهولة الضبط</span>
             </div>
-
-            <div class="kpi-row" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom:1.1rem;">
-              <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
-                <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">الاستراحة القصيرة القادمة</div>
-                <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--accent-primary); margin-top:4px;" id="notifyNextMicroLabel">20:00</div>
-              </div>
-              <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
-                <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">الاستراحة الرئيسية القادمة</div>
-                <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--success); margin-top:4px;" id="notifyNextRestLabel">50:00</div>
-              </div>
-              <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
-                <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">استراحات اليوم / النشاط</div>
-                <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--warning); margin-top:4px;"><span id="notifyBreaksDoneLabel">0</span> <span style="font-size:0.82rem; color:var(--text-muted);" id="notifyActiveMinsLabel">(0m)</span></div>
-              </div>
-            </div>
-
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.8rem;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label">استراحة قصيرة كل (دقيقة)</label>
-                <input type="number" id="notifyMicroEveryInput" class="form-control plain mono" min="5" max="120" value="20" onchange="saveNotifySettings()" />
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label">مدة القصيرة (ثانية)</label>
-                <input type="number" id="notifyMicroDurInput" class="form-control plain mono" min="10" max="180" value="20" onchange="saveNotifySettings()" />
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label">استراحة طويلة كل (دقيقة)</label>
-                <input type="number" id="notifyRestEveryInput" class="form-control plain mono" min="15" max="240" value="50" onchange="saveNotifySettings()" />
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label">مدة الطويلة (دقيقة)</label>
-                <input type="number" id="notifyRestDurInput" class="form-control plain mono" min="1" max="30" value="5" onchange="saveNotifySettings()" />
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label">الحد اليومي (ساعات)</label>
-                <input type="number" id="notifyDailyLimitInput" class="form-control plain mono" min="1" max="16" value="8" onchange="saveNotifySettings()" />
-              </div>
-            </div>
-            <label style="display:inline-flex; align-items:center; gap:7px; margin-top:0.85rem; font-size:0.83rem; font-weight:600; cursor:pointer;">
-              <input type="checkbox" id="notifyStrictCheck" onchange="saveNotifySettings()" />
-              <span>الوضع الصارم (منع تخطي الاستراحة حتى ينتهي العد التنازلي)</span>
-            </label>
+            <button type="button" class="btn btn-secondary" onclick="openNotifySettingsInFocus()">
+              <i data-lucide="sliders" style="width:16px;height:16px;"></i>
+              <span>فتح إعدادات التنبيهات والوضع الصارم</span>
+            </button>
           </div>
         </section>
 
@@ -705,6 +661,10 @@
               <button type="button" class="settings-tab-btn" data-stab="account" onclick="switchSettingsTab('account')">
                 <i data-lucide="user-check" style="width:16px;height:16px;"></i>
                 <span>الحساب والبيانات</span>
+              </button>
+              <button type="button" class="settings-tab-btn" data-stab="notifications" onclick="switchSettingsTab('notifications')">
+                <i data-lucide="bell-ring" style="width:16px;height:16px;"></i>
+                <span>التنبيهات والوضع الصارم</span>
               </button>
               <button type="button" class="settings-tab-btn" data-stab="security" onclick="switchSettingsTab('security')">
                 <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
@@ -848,28 +808,96 @@
                 </form>
               </div>
 
+            <!-- TAB 4: UNIFIED NOTIFICATIONS, SOUNDS, ALARMS & STRICT MODE -->
+            <div id="settingsPanel-notifications" class="settings-panel">
               <div class="surface-card">
                 <div class="card-header">
                   <h3 class="card-title">
                     <i data-lucide="bell-ring" style="width:19px;height:19px;color:var(--warning);"></i>
-                    <span>إشعارات المتصفح والأصوات</span>
+                    <span>الأصوات، نغمات المنبه، وإشعارات المتصفح</span>
                   </h3>
                 </div>
-                <p style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:0.85rem;">
-                  فعّل إشعارات سطح المكتب ليصلك تنبيه المواعيد والمنبهات حتى عند تصفح تبويب آخر، وتحكّم في تشغيل أو كتم أصوات التنبيهات.
-                </p>
                 <div style="display:flex; align-items:center; justify-content:space-between; padding:0.75rem 0.95rem; background:var(--bg-subtle); border-radius:var(--radius-md); margin-bottom:0.85rem;">
                   <span style="font-weight:700; font-size:0.88rem;">🔊 تفعيل أصوات المنبهات والراحات</span>
                   <input type="checkbox" id="setSoundEnabledCheck" onchange="toggleAppSoundSetting(this.checked)" style="width:20px; height:20px; cursor:pointer;" />
                 </div>
-                <button type="button" class="btn btn-secondary" onclick="enableBrowserNotifications()">
-                  <i data-lucide="bell" style="width:16px;height:16px;"></i>
-                  <span id="browserNotifStatusBtn">تفعيل إشعارات المتصفح</span>
-                </button>
+                <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center; margin-bottom:0.85rem;">
+                  <select id="setAlarmSoundSelect" class="form-control plain" style="flex:1; min-width:200px;" onchange="changeAlarmSoundPreference(this.value)">
+                    <option value="classic">🔔 نغمة ميقات الكلاسيكية</option>
+                    <option value="dawn">🌅 فجر هادئ (متصاعد)</option>
+                    <option value="bell">⏰ جرس تنبيه واضح</option>
+                    <option value="digital">⚡ نبض رقمي حديث</option>
+                    <option value="zen">🎵 أجراس راحة هادئة</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary" onclick="previewSelectedAlarmSound()">تجربة النغمة</button>
+                  <button type="button" class="btn btn-secondary" onclick="enableBrowserNotifications()">
+                    <i data-lucide="bell" style="width:16px;height:16px;"></i>
+                    <span id="browserNotifStatusBtn">تفعيل إشعارات المتصفح</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="notifySettingsCard" class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="eye" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                    <span>الراحات الذكية وحماية العين والوضع الصارم</span>
+                  </h3>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:700; cursor:pointer;">
+                      <input type="checkbox" id="notifyEnabledCheck" onchange="saveNotifySettings()" />
+                      <span>تفعيل التنبيه التلقائي</span>
+                    </label>
+                    <button type="button" class="btn btn-secondary" style="padding:0.38rem 0.78rem; min-height:34px; font-size:0.8rem;" id="notifyPauseBtn" onclick="toggleNotifyPause()">إيقاف مؤقت</button>
+                    <button type="button" class="btn btn-primary" style="padding:0.38rem 0.78rem; min-height:34px; font-size:0.8rem;" onclick="triggerBreakModal('micro')">تجربة استراحة الآن</button>
+                  </div>
+                </div>
+
+                <div class="kpi-row" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom:1.1rem;">
+                  <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+                    <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">الاستراحة القصيرة القادمة</div>
+                    <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--accent-primary); margin-top:4px;" id="notifyNextMicroLabel">20:00</div>
+                  </div>
+                  <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+                    <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">الاستراحة الرئيسية القادمة</div>
+                    <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--success); margin-top:4px;" id="notifyNextRestLabel">50:00</div>
+                  </div>
+                  <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+                    <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">استراحات اليوم / النشاط</div>
+                    <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--warning); margin-top:4px;"><span id="notifyBreaksDoneLabel">0</span> <span style="font-size:0.82rem; color:var(--text-muted);" id="notifyActiveMinsLabel">(0m)</span></div>
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.8rem;">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">استراحة قصيرة كل (دقيقة)</label>
+                    <input type="number" id="notifyMicroEveryInput" class="form-control plain mono" min="5" max="120" value="20" onchange="saveNotifySettings()" />
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">مدة القصيرة (ثانية)</label>
+                    <input type="number" id="notifyMicroDurInput" class="form-control plain mono" min="10" max="180" value="20" onchange="saveNotifySettings()" />
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">استراحة طويلة كل (دقيقة)</label>
+                    <input type="number" id="notifyRestEveryInput" class="form-control plain mono" min="15" max="240" value="50" onchange="saveNotifySettings()" />
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">مدة الطويلة (دقيقة)</label>
+                    <input type="number" id="notifyRestDurInput" class="form-control plain mono" min="1" max="30" value="5" onchange="saveNotifySettings()" />
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">الحد اليومي (ساعات)</label>
+                    <input type="number" id="notifyDailyLimitInput" class="form-control plain mono" min="1" max="16" value="8" onchange="saveNotifySettings()" />
+                  </div>
+                </div>
+                <label style="display:inline-flex; align-items:center; gap:7px; margin-top:0.85rem; padding:0.7rem 0.9rem; background:var(--bg-subtle); border-radius:var(--radius-sm); font-size:0.85rem; font-weight:700; cursor:pointer; width:100%;">
+                  <input type="checkbox" id="notifyStrictCheck" onchange="saveNotifySettings()" />
+                  <span>🔒 الوضع الصارم (منع تخطي أو تأجيل الاستراحة حتى ينتهي العد التنازلي)</span>
+                </label>
               </div>
             </div>
 
-            <!-- TAB 4: SECURITY & ACTIVITY LOG -->
+            <!-- TAB 5: SECURITY & ACTIVITY LOG -->
             <div id="settingsPanel-security" class="settings-panel">
               <div class="surface-card">
                 <div class="card-header">
@@ -1490,7 +1518,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=6.6"></script>
-  <script src="./app.js?v=6.6"></script>
+  <script src="./core.js?v=6.7"></script>
+  <script src="./app.js?v=6.9"></script>
 </body>
 </html>
