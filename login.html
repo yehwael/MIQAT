@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6.4" />
+  <link rel="stylesheet" href="./styles.css?v=7.8" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -135,9 +135,12 @@
 
                 <div class="form-group">
                   <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
-                  <div class="input-icon-box">
+                  <div class="input-icon-box pass-toggle-wrap">
                     <i data-lucide="lock" class="field-icon"></i>
                     <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required />
+                    <button type="button" class="pass-eye-btn" onclick="togglePasswordVisibility('loginPassword', this)" aria-label="إظهار كلمة المرور">
+                      <i data-lucide="eye" style="width:17px;height:17px;"></i>
+                    </button>
                   </div>
                 </div>
 
@@ -174,9 +177,12 @@
 
                 <div class="form-group" style="margin-bottom:0.85rem;">
                   <label class="form-label" data-i18n="passLabel">كلمة المرور</label>
-                  <div class="input-icon-box">
+                  <div class="input-icon-box pass-toggle-wrap">
                     <i data-lucide="lock" class="field-icon"></i>
                     <input type="password" id="regPassword" class="form-control" placeholder="••••••••" minlength="6" required />
+                    <button type="button" class="pass-eye-btn" onclick="togglePasswordVisibility('regPassword', this)" aria-label="إظهار كلمة المرور">
+                      <i data-lucide="eye" style="width:17px;height:17px;"></i>
+                    </button>
                   </div>
                 </div>
 
@@ -236,7 +242,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=6.6"></script>
+  <script src="./core.js?v=7.8"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const theme = getPreferredTheme();

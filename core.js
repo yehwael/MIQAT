@@ -400,6 +400,18 @@ function clearSession() {
   localStorage.removeItem("miqat_session");
 }
 
+function togglePasswordVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPass = input.type === "password";
+  input.type = isPass ? "text" : "password";
+  if (btn) {
+    btn.innerHTML = `<i data-lucide="${isPass ? "eye-off" : "eye"}" style="width:17px;height:17px;"></i>`;
+    btn.setAttribute("aria-label", isPass ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+    if (window.lucide) lucide.createIcons();
+  }
+}
+
 function getPreferredTheme() {
   const saved = localStorage.getItem("miqat_theme");
   if (saved === "soft-light" || saved === "dim" || saved === "soft-dark") return saved;

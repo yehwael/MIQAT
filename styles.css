@@ -1837,3 +1837,33 @@ html[dir="ltr"] .nav-link.active {
   50% { transform: rotate(-8deg); }
 }
 
+.pass-toggle-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pass-toggle-wrap .form-control {
+  padding-inline-end: 2.6rem !important;
+}
+
+.pass-eye-btn {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  padding: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.pass-eye-btn:hover {
+  color: var(--accent-primary);
+}
+

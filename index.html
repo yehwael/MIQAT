@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=7.4" />
+  <link rel="stylesheet" href="./styles.css?v=7.8" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -910,11 +910,21 @@
                 <form onsubmit="handleChangePassword(event)">
                   <div class="form-group">
                     <label class="form-label" data-i18n="oldPassLabel">كلمة المرور الحالية</label>
-                    <input type="password" id="currPassField" class="form-control plain" required />
+                    <div class="pass-toggle-wrap">
+                      <input type="password" id="currPassField" class="form-control plain" required />
+                      <button type="button" class="pass-eye-btn" onclick="togglePasswordVisibility('currPassField', this)" aria-label="إظهار كلمة المرور">
+                        <i data-lucide="eye" style="width:17px;height:17px;"></i>
+                      </button>
+                    </div>
                   </div>
                   <div class="form-group">
                     <label class="form-label" data-i18n="newPassLabel">كلمة المرور الجديدة</label>
-                    <input type="password" id="newPassField" class="form-control plain" minlength="6" required />
+                    <div class="pass-toggle-wrap">
+                      <input type="password" id="newPassField" class="form-control plain" minlength="6" required />
+                      <button type="button" class="pass-eye-btn" onclick="togglePasswordVisibility('newPassField', this)" aria-label="إظهار كلمة المرور">
+                        <i data-lucide="eye" style="width:17px;height:17px;"></i>
+                      </button>
+                    </div>
                   </div>
                   <button type="submit" class="btn btn-secondary btn-full" data-i18n="updatePassBtn">تحديث كلمة المرور</button>
                 </form>
@@ -1519,7 +1529,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=7.3"></script>
+  <script src="./core.js?v=7.8"></script>
   <script src="./app.js?v=7.7"></script>
 </body>
 </html>

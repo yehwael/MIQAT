@@ -1,11 +1,11 @@
-const CACHE_NAME = "miqat-pwa-v7.7";
+const CACHE_NAME = "miqat-pwa-v7.8";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./login.html",
   "./onboarding.html",
-  "./styles.css?v=7.4",
-  "./core.js?v=7.3",
+  "./styles.css?v=7.8",
+  "./core.js?v=7.8",
   "./app.js?v=7.7",
   "./miqat-logo.png",
   "./manifest.webmanifest"
