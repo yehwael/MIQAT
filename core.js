@@ -624,6 +624,7 @@ function getMiqatAudioContext() {
 });
 
 function isSoundEnabled() {
+  if (window._miqatEmergencyMuteUntil && Date.now() < window._miqatEmergencyMuteUntil) return false;
   return localStorage.getItem("miqat_sound_enabled") !== "0";
 }
 
@@ -777,12 +778,36 @@ function stopAlarmLoop() {
 }
 
 function stopAllMiqatAudioAndAlarms() {
+  const now = Date.now();
+  const isSecondPressWithin10s = window._miqatLastStopAudioPress && (now - window._miqatLastStopAudioPress) <= 10000;
+  window._miqatLastStopAudioPress = now;
+
+  // Mute all audio outputs immediately for at least 15 seconds
+  window._miqatEmergencyMuteUntil = now + 15000;
   stopAlarmLoop();
+
   if (typeof dismissRingingAlarm === "function") {
     try { dismissRingingAlarm(); } catch (e) {}
   }
+  if (typeof closeBreakModal === "function" && document.getElementById("notifyBreakOverlay")?.classList.contains("open")) {
+    try { closeBreakModal(false); } catch (e) {}
+  }
+  if (_miqatAudioCtx) {
+    try { _miqatAudioCtx.close(); } catch (e) {}
+    _miqatAudioCtx = null;
+  }
+
+  if (isSecondPressWithin10s) {
+    // Second press within 10s: emergency full tear-down via clean reload
+    window.miqatAllowUnload = true;
+    if (typeof saveNotifyRuntimeState === "function") try { saveNotifyRuntimeState(); } catch (e) {}
+    if (typeof saveFocusTimerState === "function") try { saveFocusTimerState(); } catch (e) {}
+    window.location.reload();
+    return;
+  }
+
   if (typeof toast === "function") {
-    toast("🔇 تم إيقاف جميع الأصوات والمنبهات الحالية");
+    toast("🔇 تم إيقاف جميع الأصوات والمنبهات (اضغط مرة أخرى خلال 10 ثوانٍ لإعادة التحميل القسري عند الحاجة)");
   }
 }
 

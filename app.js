@@ -1612,7 +1612,53 @@ function runClockSecondTick() {
 
   if (appState.user) {
     appState.workspace.tasks.forEach(t => {
-      if (t.completed || t.alertEnabled === false || t.date !== tdy) return;
+      if (t.completed || t.alertEnabled === false || !t.date || !t.time) return;
+
+      // 3-Stage Automatic Escalation Alerts (60m, 30m, 10m before deadline)
+      const dueMs = new Date(`${t.date}T${t.time}:00`).getTime();
+      if (!Number.isNaN(dueMs)) {
+        const remSec = Math.floor((dueMs - now.getTime()) / 1000);
+        const timeStr = format12Hour(t.time, appState.lang);
+
+        // 1) 60 minutes before: early warning notification
+        const k60 = `${t.id}_${t.date}_pre60`;
+        if (remSec <= 3600 && remSec > 3540 && !appState.firedAlarms.has(k60)) {
+          appState.firedAlarms.add(k60);
+          const msg60 = `⏳ متبقي ساعة على موعد: ${t.title} (${timeStr}) — تأكد من الاستعداد والتسليم`;
+          toast(msg60, "info");
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("ميقات — إنذار قبل ساعة", { body: msg60, icon: "./miqat-logo.png", silent: true });
+          }
+          logActivity("ALERT_PRE60", `تنبيه قبل ساعة: ${t.title}`);
+        }
+
+        // 2) 30 minutes before: strong confirmation check
+        const k30 = `${t.id}_${t.date}_pre30`;
+        if (remSec <= 1800 && remSec > 1740 && !appState.firedAlarms.has(k30)) {
+          appState.firedAlarms.add(k30);
+          const msg30 = `⚠️ متبقي نصف ساعة فقط على: ${t.title} (${timeStr}) — تأكد أنك جاهز ومسلّم!`;
+          toast(msg30, "warning");
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("ميقات — تأكيد قبل 30 دقيقة", { body: msg30, icon: "./miqat-logo.png" });
+          }
+          logActivity("ALERT_PRE30", `تأكيد قبل 30 دقيقة: ${t.title}`);
+        }
+
+        // 3) 10 minutes before: audible ringing alarm
+        const k10 = `${t.id}_${t.date}_pre10`;
+        if (remSec <= 600 && remSec > 540 && !appState.firedAlarms.has(k10)) {
+          appState.firedAlarms.add(k10);
+          const msg10 = `🔔 متبقي 10 دقائق فقط على: ${t.title} (${timeStr})!`;
+          triggerRingingAlarm(`باقي 10 دقائق: ${t.title}`, timeStr);
+          toast(msg10, "warning");
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("ميقات — تنبيه عاجل (10 دقائق)", { body: msg10, icon: "./miqat-logo.png" });
+          }
+          logActivity("ALERT_PRE10", `تنبيه صوتي قبل 10 دقائق: ${t.title}`);
+        }
+      }
+
+      if (t.date !== tdy) return;
       const triggerTime = subtractMinutesFromTime(t.time, t.reminderOffset || 0);
       const key = `${t.id}_${tdy}_${hhmm}`;
       if (triggerTime === hhmm && !appState.firedAlarms.has(key)) {
