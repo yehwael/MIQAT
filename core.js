@@ -772,3 +772,69 @@ function normalizeExtractedTask(item, categories, idx) {
     completed: Boolean(item.completed)
   };
 }
+
+// ==========================================
+// NOTIFY BREAK EXERCISES & PWA INSTALL ENGINE
+// ==========================================
+const NOTIFY_EXERCISES = {
+  micro: [
+    { ar: "قاعدة 20-20-20: انظر لشيء يبعد 6 أمتار لمدة 20 ثانية لإراحة عينيك.", en: "20-20-20 Rule: Look at something 20 feet away for 20 seconds." },
+    { ar: "ارمش بعينيك ببطء 10 مرات متتالية لترطيب العين وتقليل الجفاف.", en: "Blink slowly 10 times to refresh and lubricate your eyes." },
+    { ar: "عدّل جلستك، ارفع رأسك، وأرخِ كتفيك بعيداً عن الأذنين.", en: "Check your posture: sit tall and relax your shoulders." },
+    { ar: "تنفس بعمق: شهيق 4 ثوانٍ، حبس 4 ثوانٍ، زفير بطيء 4 ثوانٍ.", en: "Box breathing: inhale 4s, hold 4s, exhale slowly 4s." }
+  ],
+  rest: [
+    { ar: "قم من مقعدك وامشِ قليلاً في الغرفة، واشرب كوباً من الماء.", en: "Stand up, walk around for a minute, and drink a glass of water." },
+    { ar: "تمرين الرقبة: أمل رأسك بلطف لليمين 15 ثانية ثم لليسار 15 ثانية.", en: "Neck stretch: gently tilt your head right for 15s, then left for 15s." },
+    { ar: "تمديد الكتفين والظهر: شبّك يديك وارفع ذراعيك للأعلى لمدة 20 ثانية.", en: "Shoulder & back stretch: interlace fingers and reach upward for 20s." },
+    { ar: "إراحة المعصمين: مد ذراعك للأمام واثنِ كفك بلطف للأعلى ثم للأسفل.", en: "Wrist stretch: extend your arm and gently stretch your palm up and down." }
+  ]
+};
+
+let deferredPwaPrompt = null;
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  document.querySelectorAll(".pwa-install-btn").forEach(btn => {
+    btn.style.display = "inline-flex";
+  });
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredPwaPrompt = null;
+  document.querySelectorAll(".pwa-install-btn").forEach(btn => {
+    btn.style.display = "none";
+  });
+  toast("تم تثبيت تطبيق ميقات على جهازك بنجاح!");
+});
+
+async function triggerPwaInstall() {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    const choice = await deferredPwaPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      deferredPwaPrompt = null;
+    }
+    return;
+  }
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (isStandalone) {
+    toast("التطبيق مثبت ويعمل بالفعل على جهازك!");
+  } else {
+    const m = document.getElementById("pwaInstallModal");
+    if (m) {
+      m.classList.add("open");
+      if (window.lucide) lucide.createIcons();
+    } else {
+      toast("لتثبيت ميقات: اضغط أيقونة التثبيت في شريط عنوان المتصفح (أو القائمة ← تثبيت التطبيق).");
+    }
+  }
+}
+

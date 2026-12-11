@@ -113,6 +113,21 @@ function normalizeWorkspace(ws) {
   if (!Array.isArray(base.profile.uiPrefs.hiddenKpis)) base.profile.uiPrefs.hiddenKpis = [];
   if (!base.profile.uiPrefs.agendaLayout) base.profile.uiPrefs.agendaLayout = "grid";
 
+  if (!base.profile.notify) {
+    base.profile.notify = {
+      enabled: true,
+      microEveryMin: 20,
+      microDurationSec: 20,
+      restEveryMin: 50,
+      restDurationMin: 5,
+      dailyLimitHours: 8,
+      strictMode: false
+    };
+  }
+  if (!base.notifyStats || base.notifyStats.date !== todayISO()) {
+    base.notifyStats = { date: todayISO(), breaksDone: 0, activeSec: 0 };
+  }
+
   if (!Array.isArray(base.categories) || !base.categories.length) {
     base.categories = [
       { id: "cat_daily", nameAr: "المهام اليومية", nameEn: "Daily Tasks", color: "#4F46E5" },
@@ -151,6 +166,12 @@ function initWorkspaceView() {
 
   const defMins = Number(appState.workspace.profile?.defaultFocus) || 25;
   applyTimerPreset(defMins);
+
+  const nCfg = appState.workspace.profile?.notify;
+  if (nCfg) {
+    notifyRuntime.microRemSec = (nCfg.microEveryMin || 20) * 60;
+    notifyRuntime.restRemSec = (nCfg.restEveryMin || 50) * 60;
+  }
   renderAll();
 }
 
@@ -1353,6 +1374,7 @@ function renderFocusPane() {
       }</div>`;
 
   renderAlarmsBox();
+  renderNotifyControls();
 }
 
 function createCustomAlarm() {
@@ -1435,7 +1457,211 @@ function startClockLoop() {
         }
       });
     }
+
+    tickNotifyBreakEngine();
   }, 1000);
+}
+
+// ==========================================
+// NOTIFY SMART BREAK ENGINE (SYNCED TO CLOUD)
+// ==========================================
+let notifyRuntime = {
+  paused: false,
+  microRemSec: 20 * 60,
+  restRemSec: 50 * 60,
+  activeBreak: null, // { type, totalSec, remSec, handle }
+  lastActivityTs: Date.now()
+};
+
+["mousemove", "keydown", "click", "touchstart"].forEach(evt => {
+  document.addEventListener(evt, () => {
+    notifyRuntime.lastActivityTs = Date.now();
+  }, { passive: true });
+});
+
+function renderNotifyControls() {
+  const cfg = appState.workspace.profile?.notify || { enabled: true, microEveryMin: 20, microDurationSec: 20, restEveryMin: 50, restDurationMin: 5 };
+  const en = document.getElementById("notifyEnabledCheck");
+  const me = document.getElementById("notifyMicroEveryInput");
+  const md = document.getElementById("notifyMicroDurInput");
+  const re = document.getElementById("notifyRestEveryInput");
+  const rd = document.getElementById("notifyRestDurInput");
+  if (en) en.checked = cfg.enabled !== false;
+  if (me) me.value = cfg.microEveryMin || 20;
+  if (md) md.value = cfg.microDurationSec || 20;
+  if (re) re.value = cfg.restEveryMin || 50;
+  if (rd) rd.value = cfg.restDurationMin || 5;
+  const dl = document.getElementById("notifyDailyLimitInput");
+  const st = document.getElementById("notifyStrictCheck");
+  if (dl) dl.value = cfg.dailyLimitHours || 8;
+  if (st) st.checked = Boolean(cfg.strictMode);
+
+  const doneEl = document.getElementById("notifyBreaksDoneLabel");
+  if (doneEl) doneEl.textContent = appState.workspace.notifyStats?.breaksDone || 0;
+  const actEl = document.getElementById("notifyActiveMinsLabel");
+  if (actEl) actEl.textContent = `(${Math.floor((appState.workspace.notifyStats?.activeSec || 0) / 60)}m)`;
+
+  const pBtn = document.getElementById("notifyPauseBtn");
+  if (pBtn) pBtn.textContent = notifyRuntime.paused ? "استئناف" : "إيقاف مؤقت";
+
+  updateNotifyCountdownLabels();
+}
+
+function updateNotifyCountdownLabels() {
+  const fmt = (sec) => {
+    const m = Math.floor(Math.max(0, sec) / 60);
+    const s = Math.max(0, sec) % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+  const mEl = document.getElementById("notifyNextMicroLabel");
+  const rEl = document.getElementById("notifyNextRestLabel");
+  const cfg = appState.workspace.profile?.notify;
+  if (!cfg || cfg.enabled === false) {
+    if (mEl) mEl.textContent = "معطّل";
+    if (rEl) rEl.textContent = "معطّل";
+    return;
+  }
+  if (mEl) mEl.textContent = fmt(notifyRuntime.microRemSec);
+  if (rEl) rEl.textContent = fmt(notifyRuntime.restRemSec);
+}
+
+function saveNotifySettings() {
+  const cfg = {
+    enabled: document.getElementById("notifyEnabledCheck").checked,
+    microEveryMin: Math.max(5, Number(document.getElementById("notifyMicroEveryInput").value) || 20),
+    microDurationSec: Math.max(10, Number(document.getElementById("notifyMicroDurInput").value) || 20),
+    restEveryMin: Math.max(15, Number(document.getElementById("notifyRestEveryInput").value) || 50),
+    restDurationMin: Math.max(1, Number(document.getElementById("notifyRestDurInput").value) || 5),
+    dailyLimitHours: Math.max(1, Number(document.getElementById("notifyDailyLimitInput").value) || 8),
+    strictMode: document.getElementById("notifyStrictCheck").checked
+  };
+  appState.workspace.profile.notify = cfg;
+  notifyRuntime.microRemSec = cfg.microEveryMin * 60;
+  notifyRuntime.restRemSec = cfg.restEveryMin * 60;
+  logActivity("NOTIFY_SETTINGS", `تحديث إعدادات الراحة (قصيرة كل ${cfg.microEveryMin}د، طويلة كل ${cfg.restEveryMin}د)`);
+  syncWorkspace();
+  toast("تم حفظ إعدادات الراحات الذكية");
+}
+
+function toggleNotifyPause() {
+  notifyRuntime.paused = !notifyRuntime.paused;
+  renderNotifyControls();
+  toast(notifyRuntime.paused ? "تم إيقاف تنبيهات الراحة مؤقتاً" : "تم استئناف تنبيهات الراحة");
+}
+
+function tickNotifyBreakEngine() {
+  if (!appState.user) return;
+  const cfg = appState.workspace.profile?.notify;
+  if (!cfg || cfg.enabled === false || notifyRuntime.paused || notifyRuntime.activeBreak) return;
+
+  // Auto-pause if user has been idle > 2 minutes
+  if (Date.now() - notifyRuntime.lastActivityTs > 120000) return;
+
+  if (!appState.workspace.notifyStats || appState.workspace.notifyStats.date !== todayISO()) {
+    appState.workspace.notifyStats = { date: todayISO(), breaksDone: 0, activeSec: 0 };
+  }
+  appState.workspace.notifyStats.activeSec = (appState.workspace.notifyStats.activeSec || 0) + 1;
+
+  const dailyLimitSec = (cfg.dailyLimitHours || 8) * 3600;
+  if (appState.workspace.notifyStats.activeSec === dailyLimitSec) {
+    triggerChimeSound();
+    toast("وصلت للحد اليومي المحدد للاستخدام! خذ قسطاً من الراحة.", "warning");
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("ميقات — الحد اليومي", { body: "لقد وصلت للحد اليومي المحدد للاستخدام.", icon: "./miqat-logo.png" });
+    }
+  }
+
+  if (notifyRuntime.microRemSec > 0) notifyRuntime.microRemSec--;
+  if (notifyRuntime.restRemSec > 0) notifyRuntime.restRemSec--;
+
+  updateNotifyCountdownLabels();
+
+  if (notifyRuntime.restRemSec <= 0) {
+    triggerBreakModal("rest");
+  } else if (notifyRuntime.microRemSec <= 0) {
+    triggerBreakModal("micro");
+  }
+}
+
+function triggerBreakModal(type) {
+  const cfg = appState.workspace.profile?.notify || { microDurationSec: 20, restDurationMin: 5 };
+  const isRest = type === "rest";
+  const totalSec = isRest ? (cfg.restDurationMin || 5) * 60 : (cfg.microDurationSec || 20);
+  const pool = isRest ? NOTIFY_EXERCISES.rest : NOTIFY_EXERCISES.micro;
+  const ex = pool[Math.floor(Math.random() * pool.length)];
+
+  document.getElementById("notifyBreakTitle").textContent = isRest ? "وقت الاستراحة الرئيسية" : "استراحة قصيرة للعين والظهر";
+  document.getElementById("notifyBreakExercise").textContent = appState.lang === "ar" ? ex.ar : ex.en;
+
+  triggerChimeSound();
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification("ميقات — وقت الراحة", { body: appState.lang === "ar" ? ex.ar : ex.en, icon: "./miqat-logo.png" });
+  }
+
+  if (notifyRuntime.activeBreak?.handle) clearInterval(notifyRuntime.activeBreak.handle);
+  notifyRuntime.activeBreak = { type, totalSec, remSec: totalSec, handle: null };
+
+  const updateBreakUI = () => {
+    const b = notifyRuntime.activeBreak;
+    if (!b) return;
+    const m = Math.floor(b.remSec / 60);
+    const s = b.remSec % 60;
+    document.getElementById("notifyBreakClock").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    document.getElementById("notifyBreakProgress").style.width = ((b.remSec / b.totalSec) * 100).toFixed(1) + "%";
+  };
+
+  updateBreakUI();
+  const actionsWrap = document.getElementById("notifyBreakActions");
+  if (actionsWrap) actionsWrap.style.display = cfg.strictMode ? "none" : "flex";
+  document.getElementById("notifyBreakOverlay").classList.add("open");
+  lucide.createIcons();
+
+  notifyRuntime.activeBreak.handle = setInterval(() => {
+    if (!notifyRuntime.activeBreak) return;
+    notifyRuntime.activeBreak.remSec--;
+    updateBreakUI();
+    if (notifyRuntime.activeBreak.remSec <= 0) {
+      closeBreakModal(true);
+    }
+  }, 1000);
+}
+
+function postponeBreakModal() {
+  if (!notifyRuntime.activeBreak) return;
+  const type = notifyRuntime.activeBreak.type;
+  clearInterval(notifyRuntime.activeBreak.handle);
+  notifyRuntime.activeBreak = null;
+  document.getElementById("notifyBreakOverlay").classList.remove("open");
+  if (type === "rest") notifyRuntime.restRemSec = 180;
+  else notifyRuntime.microRemSec = 180;
+  toast("تم تأجيل الاستراحة 3 دقائق");
+}
+
+function closeBreakModal(completed) {
+  const cfg = appState.workspace.profile?.notify || { microEveryMin: 20, restEveryMin: 50 };
+  const type = notifyRuntime.activeBreak?.type || "micro";
+  if (notifyRuntime.activeBreak?.handle) clearInterval(notifyRuntime.activeBreak.handle);
+  notifyRuntime.activeBreak = null;
+  document.getElementById("notifyBreakOverlay").classList.remove("open");
+
+  if (type === "rest") {
+    notifyRuntime.restRemSec = (cfg.restEveryMin || 50) * 60;
+    notifyRuntime.microRemSec = (cfg.microEveryMin || 20) * 60;
+  } else {
+    notifyRuntime.microRemSec = (cfg.microEveryMin || 20) * 60;
+  }
+
+  if (completed) {
+    triggerChimeSound();
+    if (!appState.workspace.notifyStats || appState.workspace.notifyStats.date !== todayISO()) {
+      appState.workspace.notifyStats = { date: todayISO(), breaksDone: 0 };
+    }
+    appState.workspace.notifyStats.breaksDone++;
+    logActivity("NOTIFY_BREAK_DONE", `إتمام ${type === "rest" ? "استراحة رئيسية" : "استراحة قصيرة"}`);
+    syncWorkspace();
+    toast("أحسنت! استراحة موفقة 👏");
+  }
+  renderNotifyControls();
 }
 
 // ==========================================

@@ -1,0 +1,27 @@
+{
+  "name": "ميقات | MIQAT",
+  "short_name": "ميقات",
+  "description": "نظام ميقات لإدارة الوقت، المواعيد، التركيز، واستراحات العمل الذكية",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3F4F6",
+  "theme_color": "#3730A3",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "./miqat-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./miqat-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

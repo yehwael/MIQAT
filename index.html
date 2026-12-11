@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ميقات — تنظيم الوقت والإنتاجية</title>
   <link rel="icon" type="image/png" href="./miqat-logo.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#3730A3" />
 
   <script>
     // Instant pre-paint routing guard: zero flash of login or unauthenticated UI
@@ -35,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=5.6" />
+  <link rel="stylesheet" href="./styles.css?v=5.8" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -143,6 +145,10 @@
             <div class="mono" style="font-size:0.74rem; color:var(--text-muted);" id="sidebarUserPhone">USR-1001</div>
           </div>
         </div>
+        <button type="button" class="btn btn-primary btn-full pwa-install-btn" style="font-size:0.82rem; padding:0.5rem; margin-bottom:0.5rem;" onclick="triggerPwaInstall()">
+          <i data-lucide="download" style="width:15px;height:15px;"></i>
+          <span>تثبيت التطبيق على الجهاز</span>
+        </button>
         <button type="button" class="btn btn-secondary btn-full" style="font-size:0.83rem; padding:0.55rem;" onclick="logoutUser()">
           <i data-lucide="log-out" style="width:15px;height:15px;"></i>
           <span data-i18n="logoutBtn">تسجيل الخروج</span>
@@ -541,6 +547,66 @@
                 <div id="focusLogsBox" style="display:flex; flex-direction:column; gap:0.55rem; max-height:260px; overflow-y:auto;"></div>
               </div>
             </div>
+          </div>
+
+          <!-- NOTIFY SMART BREAKS & EYE PROTECTION CARD -->
+          <div class="surface-card" style="margin-top:1.35rem;">
+            <div class="card-header">
+              <h3 class="card-title">
+                <i data-lucide="eye" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                <span>الراحات الذكية وحماية العين (Notify)</span>
+              </h3>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:700; cursor:pointer;">
+                  <input type="checkbox" id="notifyEnabledCheck" onchange="saveNotifySettings()" />
+                  <span>تفعيل التنبيه التلقائي</span>
+                </label>
+                <button type="button" class="btn btn-secondary" style="padding:0.38rem 0.78rem; min-height:34px; font-size:0.8rem;" id="notifyPauseBtn" onclick="toggleNotifyPause()">إيقاف مؤقت</button>
+                <button type="button" class="btn btn-primary" style="padding:0.38rem 0.78rem; min-height:34px; font-size:0.8rem;" onclick="triggerBreakModal('micro')">تجربة استراحة الآن</button>
+              </div>
+            </div>
+
+            <div class="kpi-row" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom:1.1rem;">
+              <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+                <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">الاستراحة القصيرة القادمة</div>
+                <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--accent-primary); margin-top:4px;" id="notifyNextMicroLabel">20:00</div>
+              </div>
+              <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+                <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">الاستراحة الرئيسية القادمة</div>
+                <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--success); margin-top:4px;" id="notifyNextRestLabel">50:00</div>
+              </div>
+              <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+                <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">استراحات اليوم / النشاط</div>
+                <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--warning); margin-top:4px;"><span id="notifyBreaksDoneLabel">0</span> <span style="font-size:0.82rem; color:var(--text-muted);" id="notifyActiveMinsLabel">(0m)</span></div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.8rem;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">استراحة قصيرة كل (دقيقة)</label>
+                <input type="number" id="notifyMicroEveryInput" class="form-control plain mono" min="5" max="120" value="20" onchange="saveNotifySettings()" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">مدة القصيرة (ثانية)</label>
+                <input type="number" id="notifyMicroDurInput" class="form-control plain mono" min="10" max="180" value="20" onchange="saveNotifySettings()" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">استراحة طويلة كل (دقيقة)</label>
+                <input type="number" id="notifyRestEveryInput" class="form-control plain mono" min="15" max="240" value="50" onchange="saveNotifySettings()" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">مدة الطويلة (دقيقة)</label>
+                <input type="number" id="notifyRestDurInput" class="form-control plain mono" min="1" max="30" value="5" onchange="saveNotifySettings()" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">الحد اليومي (ساعات)</label>
+                <input type="number" id="notifyDailyLimitInput" class="form-control plain mono" min="1" max="16" value="8" onchange="saveNotifySettings()" />
+              </div>
+            </div>
+            <label style="display:inline-flex; align-items:center; gap:7px; margin-top:0.85rem; font-size:0.83rem; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="notifyStrictCheck" onchange="saveNotifySettings()" />
+              <span>الوضع الصارم (منع تخطي الاستراحة حتى ينتهي العد التنازلي)</span>
+            </label>
           </div>
         </section>
 
@@ -1175,9 +1241,56 @@
     </div>
   </div>
 
+  <!-- NOTIFY BREAK OVERLAY -->
+  <div id="notifyBreakOverlay" class="modal-backdrop" style="z-index:500;">
+    <div class="modal-dialog" style="max-width:470px; text-align:center;">
+      <div style="width:58px;height:58px;border-radius:16px;background:var(--success-soft);color:var(--success);display:grid;place-items:center;margin:0 auto 0.9rem;">
+        <i data-lucide="coffee" style="width:28px;height:28px;"></i>
+      </div>
+      <h3 id="notifyBreakTitle" style="font-size:1.25rem; font-weight:800;">وقت الاستراحة القصيرة</h3>
+      <p id="notifyBreakExercise" style="font-size:0.93rem; color:var(--text-secondary); margin:0.65rem 0 1.1rem; line-height:1.65;"></p>
+      <div class="mono" id="notifyBreakClock" style="font-size:3rem; font-weight:800; color:var(--accent-primary); margin-bottom:0.75rem;">00:20</div>
+      <div style="height:8px; background:var(--bg-subtle); border-radius:99px; overflow:hidden; margin-bottom:1.25rem;">
+        <div id="notifyBreakProgress" style="width:100%; height:100%; background:var(--success); transition:width 0.9s linear;"></div>
+      </div>
+      <div id="notifyBreakActions" style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" onclick="postponeBreakModal()">تأجيل 3 دقائق</button>
+        <button type="button" class="btn btn-ghost" onclick="closeBreakModal(false)">تخطي</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA INSTALL GUIDE MODAL -->
+  <div id="pwaInstallModal" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width:460px;">
+      <div class="card-header">
+        <h3 class="card-title">
+          <i data-lucide="download" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+          <span>تثبيت ميقات كتطبيق على جهازك</span>
+        </h3>
+        <button type="button" class="btn btn-ghost" style="padding:0.4rem;" onclick="document.getElementById('pwaInstallModal').classList.remove('open')">
+          <i data-lucide="x" style="width:18px;height:18px;"></i>
+        </button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:0.85rem; font-size:0.87rem; color:var(--text-secondary); line-height:1.65;">
+        <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+          <strong style="color:var(--text-primary);">💻 على الكمبيوتر (Windows - Chrome / Edge):</strong>
+          <div>اضغط على أيقونة <strong>التثبيت (Install)</strong> الموجودة في أقصى يمين/يسار شريط العنوان بالأعلى، أو من قائمة المتصفح (⋮) اختر <strong>تثبيت ميقات (Install app)</strong> ليصبح برنامجاً مستقلاً على سطح المكتب.</div>
+        </div>
+        <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
+          <strong style="color:var(--text-primary);">📱 على الهاتف (Android / iPhone):</strong>
+          <div>في أندرويد (Chrome): القائمة (⋮) ← <strong>تثبيت التطبيق</strong>.<br/>في آيفون (Safari): زر المشاركة (Share) ← <strong>إضافة إلى الشاشة الرئيسية</strong>.</div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:1.1rem;">
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('pwaInstallModal').classList.remove('open')">حسناً</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=5.6"></script>
-  <script src="./app.js?v=5.6"></script>
+  <script src="./core.js?v=5.8"></script>
+  <script src="./app.js?v=5.8"></script>
 </body>
 </html>
