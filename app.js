@@ -1357,7 +1357,7 @@ function updateLiveFocusNotification(force = false) {
         return;
       }
       const now = Date.now();
-      if (!force && window._lastFocusNotifTs && (now - window._lastFocusNotifTs) < 5000) return;
+      if (!force && window._lastFocusNotifTs && (now - window._lastFocusNotifTs) < 950) return;
       window._lastFocusNotifTs = now;
       const sec = timerObj.mode === "pomodoro" ? timerObj.remainingSec : timerObj.elapsedSec;
       const m = Math.floor(sec / 60);
