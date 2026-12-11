@@ -553,23 +553,122 @@ function burstTaskConfetti(x, y) {
   }
 }
 
-function triggerChimeSound() {
+const MIQAT_RINGTONES = {
+  classic: {
+    nameAr: "نغمة ميقات الكلاسيكية",
+    nameEn: "MIQAT Classic Chime",
+    play(ctx, now) {
+      [[523.25, 0], [659.25, 0.14], [783.99, 0.28], [1046.5, 0.42], [783.99, 0.62], [1046.5, 0.78]].forEach(([f, t]) => {
+        playToneNote(ctx, f, now + t, 0.45, "triangle", 0.22);
+      });
+    }
+  },
+  dawn: {
+    nameAr: "فجر هادئ (متصاعد)",
+    nameEn: "Gentle Dawn",
+    play(ctx, now) {
+      [[392.0, 0], [493.88, 0.18], [587.33, 0.36], [783.99, 0.54], [987.77, 0.76]].forEach(([f, t]) => {
+        playToneNote(ctx, f, now + t, 0.65, "sine", 0.24);
+      });
+    }
+  },
+  bell: {
+    nameAr: "جرس تنبيه واضح",
+    nameEn: "Crisp Alarm Bell",
+    play(ctx, now) {
+      [0, 0.22, 0.44, 0.78, 1.0].forEach((t) => {
+        playToneNote(ctx, 1174.66, now + t, 0.18, "triangle", 0.28);
+        playToneNote(ctx, 1760.0, now + t, 0.14, "sine", 0.14);
+      });
+    }
+  },
+  digital: {
+    nameAr: "نبض رقمي حديث",
+    nameEn: "Digital Pulse",
+    play(ctx, now) {
+      [[880, 0], [880, 0.16], [1174.66, 0.34], [880, 0.56], [1318.5, 0.74]].forEach(([f, t]) => {
+        playToneNote(ctx, f, now + t, 0.14, "square", 0.11);
+      });
+    }
+  },
+  zen: {
+    nameAr: "أجراس راحة هادئة",
+    nameEn: "Zen Bells",
+    play(ctx, now) {
+      [[440, 0], [554.37, 0.25], [659.25, 0.5], [880, 0.8]].forEach(([f, t]) => {
+        playToneNote(ctx, f, now + t, 0.9, "sine", 0.2);
+      });
+    }
+  }
+};
+
+let _miqatAudioCtx = null;
+let _miqatAlarmLoopTimer = null;
+let _miqatAlarmAutoStopTimer = null;
+
+function getMiqatAudioContext() {
+  if (!_miqatAudioCtx) {
+    _miqatAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (_miqatAudioCtx.state === "suspended") {
+    _miqatAudioCtx.resume().catch(() => {});
+  }
+  return _miqatAudioCtx;
+}
+
+function playToneNote(ctx, freq, startTime, duration, type = "sine", peakGain = 0.2) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, startTime);
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.02);
+}
+
+function getSelectedAlarmSound() {
+  return localStorage.getItem("miqat_alarm_sound") || "classic";
+}
+
+function setSelectedAlarmSound(soundId) {
+  const valid = MIQAT_RINGTONES[soundId] ? soundId : "classic";
+  localStorage.setItem("miqat_alarm_sound", valid);
+  return valid;
+}
+
+function playRingtone(soundId) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const now = ctx.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(f, now + i * 0.16);
-      gain.gain.setValueAtTime(0.22, now + i * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.45);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.16);
-      osc.stop(now + i * 0.16 + 0.45);
-    });
+    const ctx = getMiqatAudioContext();
+    const tone = MIQAT_RINGTONES[soundId || getSelectedAlarmSound()] || MIQAT_RINGTONES.classic;
+    tone.play(ctx, ctx.currentTime);
   } catch (e) {}
+}
+
+function triggerChimeSound(soundId) {
+  playRingtone(soundId);
+}
+
+function startAlarmLoop(soundId) {
+  stopAlarmLoop();
+  const chosen = soundId || getSelectedAlarmSound();
+  playRingtone(chosen);
+  _miqatAlarmLoopTimer = setInterval(() => playRingtone(chosen), 2300);
+  _miqatAlarmAutoStopTimer = setTimeout(() => stopAlarmLoop(), 60000);
+}
+
+function stopAlarmLoop() {
+  if (_miqatAlarmLoopTimer) {
+    clearInterval(_miqatAlarmLoopTimer);
+    _miqatAlarmLoopTimer = null;
+  }
+  if (_miqatAlarmAutoStopTimer) {
+    clearTimeout(_miqatAlarmAutoStopTimer);
+    _miqatAlarmAutoStopTimer = null;
+  }
 }
 
 function toast(text, level = "info") {

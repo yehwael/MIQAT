@@ -1,4 +1,4 @@
-const CACHE_NAME = "miqat-pwa-v5.8";
+const CACHE_NAME = "miqat-pwa-v5.9";
 const CORE_ASSETS = [
   "./",
   "./index.html",

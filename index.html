@@ -524,11 +524,20 @@
                     <i data-lucide="bell-ring" style="width:19px;height:19px;color:var(--danger);"></i>
                     <span data-i18n="quickAlarmTitle">منبه تنبيه سريع</span>
                   </h3>
-                  <button type="button" class="btn btn-ghost" style="font-size:0.8rem;" onclick="triggerChimeSound()" data-i18n="testSound">تجربة النغمة</button>
+                  <button type="button" class="btn btn-ghost" style="font-size:0.8rem;" onclick="previewSelectedAlarmSound()" data-i18n="testSound">تجربة النغمة</button>
                 </div>
                 <div class="two-col">
                   <input type="time" id="alarmTimeField" class="form-control plain mono" />
                   <input type="text" id="alarmNoteField" class="form-control plain" placeholder="عنوان التنبيه..." />
+                </div>
+                <div style="margin-top:0.65rem;">
+                  <select id="alarmSoundSelect" class="form-control plain" onchange="changeAlarmSoundPreference(this.value)">
+                    <option value="classic">🔔 نغمة ميقات الكلاسيكية</option>
+                    <option value="dawn">🌅 فجر هادئ (متصاعد)</option>
+                    <option value="bell">⏰ جرس تنبيه واضح</option>
+                    <option value="digital">⚡ نبض رقمي حديث</option>
+                    <option value="zen">🎵 أجراس راحة هادئة</option>
+                  </select>
                 </div>
                 <button type="button" class="btn btn-primary btn-full" style="margin-top:0.75rem;" onclick="createCustomAlarm()">
                   <i data-lucide="alarm-clock" style="width:16px;height:16px;"></i>
@@ -1241,21 +1250,110 @@
     </div>
   </div>
 
-  <!-- NOTIFY BREAK OVERLAY -->
-  <div id="notifyBreakOverlay" class="modal-backdrop" style="z-index:500;">
-    <div class="modal-dialog" style="max-width:470px; text-align:center;">
-      <div style="width:58px;height:58px;border-radius:16px;background:var(--success-soft);color:var(--success);display:grid;place-items:center;margin:0 auto 0.9rem;">
-        <i data-lucide="coffee" style="width:28px;height:28px;"></i>
+  <!-- REAL ALARM RINGING OVERLAY -->
+  <div id="alarmRingingOverlay" class="modal-backdrop" style="z-index:520;">
+    <div class="modal-dialog" style="max-width:440px; text-align:center;">
+      <div style="width:68px;height:68px;border-radius:50%;background:var(--danger-soft, rgba(239,68,68,0.14));color:var(--danger);display:grid;place-items:center;margin:0 auto 1rem;animation:miqatPulseRing 1.1s ease-in-out infinite;">
+        <i data-lucide="alarm-clock" style="width:34px;height:34px;"></i>
       </div>
-      <h3 id="notifyBreakTitle" style="font-size:1.25rem; font-weight:800;">وقت الاستراحة القصيرة</h3>
-      <p id="notifyBreakExercise" style="font-size:0.93rem; color:var(--text-secondary); margin:0.65rem 0 1.1rem; line-height:1.65;"></p>
-      <div class="mono" id="notifyBreakClock" style="font-size:3rem; font-weight:800; color:var(--accent-primary); margin-bottom:0.75rem;">00:20</div>
-      <div style="height:8px; background:var(--bg-subtle); border-radius:99px; overflow:hidden; margin-bottom:1.25rem;">
-        <div id="notifyBreakProgress" style="width:100%; height:100%; background:var(--success); transition:width 0.9s linear;"></div>
+      <div style="font-size:0.82rem; font-weight:700; color:var(--danger); letter-spacing:0.03em; margin-bottom:0.35rem;">تنبيه ميقات</div>
+      <h3 id="ringingAlarmTitle" style="font-size:1.35rem; font-weight:800; margin-bottom:0.4rem;">موعد منبه</h3>
+      <div id="ringingAlarmTime" class="mono" style="font-size:2.1rem; font-weight:800; color:var(--accent-primary); margin-bottom:1.25rem;">00:00</div>
+      <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" onclick="snoozeRingingAlarm(5)">
+          <i data-lucide="clock" style="width:16px;height:16px;"></i>
+          <span>غفوة 5 دقائق</span>
+        </button>
+        <button type="button" class="btn btn-primary" style="background:var(--danger); border-color:var(--danger);" onclick="dismissRingingAlarm()">
+          <i data-lucide="bell-off" style="width:16px;height:16px;"></i>
+          <span>إيقاف المنبه</span>
+        </button>
       </div>
-      <div id="notifyBreakActions" style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap;">
+    </div>
+  </div>
+
+  <!-- NOTIFY BREAK OVERLAY (FULLSCREEN CHICK & EYE-REST EXPERIENCE) -->
+  <div id="notifyBreakOverlay" class="modal-backdrop notify-fullscreen-break" style="z-index:500;">
+    <div class="notify-break-stage">
+      <div class="notify-chick-wrap" aria-hidden="true">
+        <svg class="notify-chick-svg" viewBox="0 0 140 140" width="128" height="128">
+          <defs>
+            <radialGradient id="chickBodyGrad" cx="45%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#FEF08A"/>
+              <stop offset="65%" stop-color="#FACC15"/>
+              <stop offset="100%" stop-color="#EAB308"/>
+            </radialGradient>
+          </defs>
+          <!-- Soft shadow -->
+          <ellipse cx="70" cy="126" rx="34" ry="7" fill="rgba(0,0,0,0.22)"/>
+          <!-- Little feet -->
+          <path d="M55 114 L50 124 M55 114 L55 125 M55 114 L60 124" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M85 114 L80 124 M85 114 L85 125 M85 114 L90 124" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Wings (flapping gently) -->
+          <ellipse class="chick-wing-left" cx="27" cy="78" rx="12" ry="18" transform="rotate(20 27 78)" fill="#FDE047" stroke="#EAB308" stroke-width="2"/>
+          <ellipse class="chick-wing-right" cx="113" cy="78" rx="12" ry="18" transform="rotate(-20 113 78)" fill="#FDE047" stroke="#EAB308" stroke-width="2"/>
+          <!-- Chubby body + head -->
+          <circle cx="70" cy="76" r="42" fill="url(#chickBodyGrad)"/>
+          <!-- Top tuft -->
+          <path d="M68 34 Q64 20 72 24 Q78 16 78 33" fill="#FACC15" stroke="#EAB308" stroke-width="2" stroke-linecap="round"/>
+          <!-- Rosy cheeks -->
+          <ellipse cx="45" cy="74" rx="7" ry="4.5" fill="#FB7185" opacity="0.55"/>
+          <ellipse cx="95" cy="74" rx="7" ry="4.5" fill="#FB7185" opacity="0.55"/>
+          <!-- Blinking eyes -->
+          <g class="chick-eyes">
+            <circle cx="53" cy="64" r="5.5" fill="#1E293B"/>
+            <circle cx="51.5" cy="62" r="2" fill="#FFFFFF"/>
+            <circle cx="87" cy="64" r="5.5" fill="#1E293B"/>
+            <circle cx="85.5" cy="62" r="2" fill="#FFFFFF"/>
+          </g>
+          <!-- Cute beak -->
+          <polygon points="64,71 76,71 70,80" fill="#F97316" stroke="#EA580C" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="notify-break-badge" id="notifyBreakBadge">استراحة للعين والتركيز</div>
+      <h3 id="notifyBreakTitle" class="notify-break-heading">وقت الاستراحة القصيرة</h3>
+      <p id="notifyBreakExercise" class="notify-break-text"></p>
+      <div class="mono notify-break-timer" id="notifyBreakClock">00:20</div>
+      <div class="notify-break-bar-track">
+        <div id="notifyBreakProgress" class="notify-break-bar-fill"></div>
+      </div>
+      <div id="notifyBreakStrictHint" class="notify-strict-hint" style="display:none;">🔒 الوضع الصارم مفعّل — أرح عينيك حتى ينتهي المؤقت</div>
+      <div id="notifyBreakActions" style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
         <button type="button" class="btn btn-secondary" onclick="postponeBreakModal()">تأجيل 3 دقائق</button>
-        <button type="button" class="btn btn-ghost" onclick="closeBreakModal(false)">تخطي</button>
+        <button type="button" class="btn btn-ghost" style="color:#E2E8F0; border-color:rgba(255,255,255,0.2);" onclick="closeBreakModal(false)">تخطي</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHROME / PWA PERMISSIONS WELCOME MODAL -->
+  <div id="miqatPermissionsModal" class="modal-backdrop" style="z-index:510;">
+    <div class="modal-dialog" style="max-width:460px;">
+      <div class="card-header">
+        <h3 class="card-title">
+          <i data-lucide="shield-check" style="width:20px;height:20px;color:var(--accent-primary);"></i>
+          <span>تفعيل تجربة التنبيهات والشاشة الكاملة</span>
+        </h3>
+        <button type="button" class="btn btn-ghost" style="padding:0.4rem;" onclick="dismissPermissionsPrompt()">
+          <i data-lucide="x" style="width:18px;height:18px;"></i>
+        </button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-secondary); line-height:1.65; margin-bottom:0.9rem;">
+        للحصول على تجربة <strong>Notify</strong> الكاملة على المتصفح أو تطبيق كروم المثبّت، اسمح لميقات بالأذونات التالية:
+      </p>
+      <div style="display:flex; flex-direction:column; gap:0.6rem; font-size:0.84rem; color:var(--text-primary); margin-bottom:1.15rem;">
+        <div style="display:flex; align-items:center; gap:0.6rem; padding:0.6rem 0.75rem; background:var(--bg-subtle); border-radius:var(--radius-sm);">
+          <span>🔔</span><span>إشعارات النظام لتنبيهك بالمواعيد والراحات حتى في الخلفية</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.6rem; padding:0.6rem 0.75rem; background:var(--bg-subtle); border-radius:var(--radius-sm);">
+          <span>🖥️</span><span>الدخول في وضع ملء الشاشة (Fullscreen) تلقائياً عند حلول وقت الراحة</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.6rem; padding:0.6rem 0.75rem; background:var(--bg-subtle); border-radius:var(--radius-sm);">
+          <span>🔊</span><span>تشغيل أصوات المنبهات والنغمات مباشرة دون حظر من المتصفح</span>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
+        <button type="button" class="btn btn-ghost" onclick="dismissPermissionsPrompt()">لاحقاً</button>
+        <button type="button" class="btn btn-primary" onclick="grantMiqatWebPermissions()">موافقة وتفعيل الآن</button>
       </div>
     </div>
   </div>

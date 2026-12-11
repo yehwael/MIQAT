@@ -1699,3 +1699,122 @@ html[dir="ltr"] .nav-link.active {
   color: #FFFFFF;
 }
 
+@keyframes miqatPulseRing {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+  50% { transform: scale(1.08); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+}
+
+/* Notify-style Fullscreen Break & Animated Chick */
+.notify-fullscreen-break.open {
+  background: radial-gradient(circle at 50% 30%, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.99) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.notify-break-stage {
+  max-width: 540px;
+  width: 92%;
+  padding: 2.2rem 1.8rem;
+  text-align: center;
+  color: #F8FAFC;
+  animation: popModal 0.35s var(--spring-ease);
+}
+
+.notify-chick-wrap {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  animation: chickFloat 3.2s ease-in-out infinite;
+}
+
+.notify-chick-svg .chick-eyes {
+  transform-origin: center 64px;
+  animation: chickBlink 4.2s ease-in-out infinite;
+}
+
+.notify-chick-svg .chick-wing-left {
+  transform-origin: 35px 75px;
+  animation: chickWingLeft 2.4s ease-in-out infinite;
+}
+
+.notify-chick-svg .chick-wing-right {
+  transform-origin: 105px 75px;
+  animation: chickWingRight 2.4s ease-in-out infinite;
+}
+
+.notify-break-badge {
+  display: inline-block;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #6EE7B7;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.65rem;
+}
+
+.notify-break-heading {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin: 0 0 0.55rem;
+}
+
+.notify-break-text {
+  font-size: 1.02rem;
+  color: #CBD5E1;
+  line-height: 1.7;
+  margin: 0 0 1.4rem;
+}
+
+.notify-break-timer {
+  font-size: 4rem;
+  font-weight: 800;
+  color: #FACC15;
+  line-height: 1.1;
+  margin-bottom: 1rem;
+  text-shadow: 0 4px 24px rgba(250, 204, 21, 0.25);
+}
+
+.notify-break-bar-track {
+  height: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 1.35rem;
+}
+
+.notify-break-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #10B981, #34D399);
+  transition: width 0.9s linear;
+}
+
+.notify-strict-hint {
+  font-size: 0.84rem;
+  color: #FCD34D;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+@keyframes chickFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes chickBlink {
+  0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); }
+  46%, 94% { transform: scaleY(0.1); }
+}
+
+@keyframes chickWingLeft {
+  0%, 100% { transform: rotate(20deg); }
+  50% { transform: rotate(8deg); }
+}
+
+@keyframes chickWingRight {
+  0%, 100% { transform: rotate(-20deg); }
+  50% { transform: rotate(-8deg); }
+}
+

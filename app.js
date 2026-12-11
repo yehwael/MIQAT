@@ -70,6 +70,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (params.get("tour") === "1") {
     history.replaceState({}, "", "index.html");
     setTimeout(startGuidedTour, 550);
+  } else {
+    setTimeout(maybeShowPermissionsPrompt, 900);
   }
 });
 
@@ -1377,16 +1379,98 @@ function renderFocusPane() {
   renderNotifyControls();
 }
 
+// ==========================================
+// CHROME / PWA PERMISSIONS WELCOME PROMPT
+// ==========================================
+function maybeShowPermissionsPrompt() {
+  if (window.chrome?.webview) return; // Desktop exe already grants permissions natively
+  if (localStorage.getItem("miqat_perms_prompted") === "1") return;
+  const modal = document.getElementById("miqatPermissionsModal");
+  if (modal) {
+    modal.classList.add("open");
+    if (window.lucide) lucide.createIcons();
+  }
+}
+
+function dismissPermissionsPrompt() {
+  localStorage.setItem("miqat_perms_prompted", "1");
+  document.getElementById("miqatPermissionsModal")?.classList.remove("open");
+}
+
+async function grantMiqatWebPermissions() {
+  try { getMiqatAudioContext(); playRingtone(getSelectedAlarmSound()); } catch (e) {}
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch (e) {}
+  }
+  localStorage.setItem("miqat_break_fullscreen", "1");
+  localStorage.setItem("miqat_perms_prompted", "1");
+  if ("wakeLock" in navigator) {
+    try { await navigator.wakeLock.request("screen"); } catch (e) {}
+  }
+  document.getElementById("miqatPermissionsModal")?.classList.remove("open");
+  toast("تم تفعيل التنبيهات والأصوات ووضع الراحة الكامل بنجاح!");
+}
+
 function createCustomAlarm() {
   const time = document.getElementById("alarmTimeField").value;
   const label = document.getElementById("alarmNoteField").value.trim() || "تنبيه ميقات";
+  const sound = document.getElementById("alarmSoundSelect")?.value || getSelectedAlarmSound();
   if (!time) return;
-  appState.alarms.push({ id: "al_" + Date.now(), time, label });
+  appState.alarms.push({ id: "al_" + Date.now(), time, label, sound });
   localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
   document.getElementById("alarmNoteField").value = "";
   logActivity("ALARM_SET", `ضبط منبه على ${time} (${label})`);
   syncWorkspace();
   toast(`تم ضبط المنبه على ${format12Hour(time, appState.lang)}`);
+}
+
+function changeAlarmSoundPreference(val) {
+  const chosen = setSelectedAlarmSound(val);
+  playRingtone(chosen);
+}
+
+function previewSelectedAlarmSound() {
+  const sel = document.getElementById("alarmSoundSelect")?.value || getSelectedAlarmSound();
+  playRingtone(sel);
+}
+
+let activeRingingAlarm = null;
+function triggerRingingAlarm(title, timeStr, soundId) {
+  activeRingingAlarm = { title, timeStr, soundId: soundId || getSelectedAlarmSound() };
+  const tEl = document.getElementById("ringingAlarmTitle");
+  const tmEl = document.getElementById("ringingAlarmTime");
+  const ov = document.getElementById("alarmRingingOverlay");
+  if (tEl) tEl.textContent = title;
+  if (tmEl) tmEl.textContent = timeStr;
+  if (ov) {
+    ov.classList.add("open");
+    if (window.lucide) lucide.createIcons();
+  }
+  startAlarmLoop(activeRingingAlarm.soundId);
+  try {
+    window.chrome?.webview?.postMessage(JSON.stringify({ type: "MIQAT_ALARM", title, time: timeStr }));
+  } catch (e) {}
+}
+
+function dismissRingingAlarm() {
+  stopAlarmLoop();
+  activeRingingAlarm = null;
+  document.getElementById("alarmRingingOverlay")?.classList.remove("open");
+  try {
+    window.chrome?.webview?.postMessage(JSON.stringify({ type: "MIQAT_ALARM_STOP" }));
+  } catch (e) {}
+}
+
+function snoozeRingingAlarm(mins = 5) {
+  const info = activeRingingAlarm;
+  dismissRingingAlarm();
+  if (!info) return;
+  const d = new Date(Date.now() + mins * 60000);
+  const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  appState.alarms.push({ id: "al_snz_" + Date.now(), time: hhmm, label: info.title + " (غفوة)", sound: info.soundId });
+  localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+  renderAlarmsBox();
+  toast(`تم تأجيل المنبه ${mins} دقائق (${format12Hour(hhmm, appState.lang)})`);
 }
 
 function deleteCustomAlarm(id) {
@@ -1396,6 +1480,8 @@ function deleteCustomAlarm(id) {
 }
 
 function renderAlarmsBox() {
+  const sel = document.getElementById("alarmSoundSelect");
+  if (sel) sel.value = getSelectedAlarmSound();
   document.getElementById("alarmsListBox").innerHTML = appState.alarms.map(a => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.84rem;">
       <span><strong class="mono">${format12Hour(a.time, appState.lang)}</strong> — ${escapeHtml(a.label)}</span>
@@ -1431,8 +1517,9 @@ function startClockLoop() {
       const key = `${a.id}_${tdy}_${hhmm}`;
       if (a.time === hhmm && !appState.firedAlarms.has(key)) {
         appState.firedAlarms.add(key);
-        triggerChimeSound();
-        const msg = `⏰ ${a.label} (${format12Hour(a.time, appState.lang)})`;
+        const timeStr = format12Hour(a.time, appState.lang);
+        triggerRingingAlarm(a.label, timeStr, a.sound);
+        const msg = `⏰ ${a.label} (${timeStr})`;
         toast(msg, "warning");
         if ("Notification" in window && Notification.permission === "granted") {
           new Notification("ميقات", { body: msg, icon: "./miqat-logo.png" });
@@ -1447,8 +1534,9 @@ function startClockLoop() {
         const key = `${t.id}_${tdy}_${hhmm}`;
         if (triggerTime === hhmm && !appState.firedAlarms.has(key)) {
           appState.firedAlarms.add(key);
-          triggerChimeSound();
-          const msg = `🔔 ${t.title} (${format12Hour(t.time, appState.lang)})`;
+          const timeStr = format12Hour(t.time, appState.lang);
+          triggerRingingAlarm(t.title, timeStr);
+          const msg = `🔔 ${t.title} (${timeStr})`;
           toast(msg, "warning");
           if ("Notification" in window && Notification.permission === "granted") {
             new Notification("ميقات — تذكير موعد", { body: msg, icon: "./miqat-logo.png" });
@@ -1554,8 +1642,11 @@ function tickNotifyBreakEngine() {
   const cfg = appState.workspace.profile?.notify;
   if (!cfg || cfg.enabled === false || notifyRuntime.paused || notifyRuntime.activeBreak) return;
 
-  // Auto-pause if user has been idle > 2 minutes
-  if (Date.now() - notifyRuntime.lastActivityTs > 120000) return;
+  // Auto-pause if user has been idle > 2 minutes (uses OS-level idle time when running inside MIQAT.exe)
+  const effectiveIdleMs = typeof window.miqatHostIdleMs === "number"
+    ? Math.min(window.miqatHostIdleMs, Date.now() - notifyRuntime.lastActivityTs)
+    : (Date.now() - notifyRuntime.lastActivityTs);
+  if (effectiveIdleMs > 120000) return;
 
   if (!appState.workspace.notifyStats || appState.workspace.notifyStats.date !== todayISO()) {
     appState.workspace.notifyStats = { date: todayISO(), breaksDone: 0, activeSec: 0 };
@@ -1613,8 +1704,25 @@ function triggerBreakModal(type) {
   updateBreakUI();
   const actionsWrap = document.getElementById("notifyBreakActions");
   if (actionsWrap) actionsWrap.style.display = cfg.strictMode ? "none" : "flex";
+  const strictHint = document.getElementById("notifyBreakStrictHint");
+  if (strictHint) strictHint.style.display = cfg.strictMode ? "block" : "none";
+  const badgeEl = document.getElementById("notifyBreakBadge");
+  if (badgeEl) badgeEl.textContent = isRest ? "استراحة رئيسية للجسم والذهن" : "استراحة قصيرة للعين والظهر";
   document.getElementById("notifyBreakOverlay").classList.add("open");
   lucide.createIcons();
+
+  // In Chrome/PWA, enter Fullscreen if user granted screen permission
+  if (!window.chrome?.webview && localStorage.getItem("miqat_break_fullscreen") === "1") {
+    try {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  try {
+    window.chrome?.webview?.postMessage(JSON.stringify({ type: "MIQAT_BREAK_START", breakType: type }));
+  } catch (e) {}
 
   notifyRuntime.activeBreak.handle = setInterval(() => {
     if (!notifyRuntime.activeBreak) return;
@@ -1632,6 +1740,8 @@ function postponeBreakModal() {
   clearInterval(notifyRuntime.activeBreak.handle);
   notifyRuntime.activeBreak = null;
   document.getElementById("notifyBreakOverlay").classList.remove("open");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  try { window.chrome?.webview?.postMessage(JSON.stringify({ type: "MIQAT_BREAK_END" })); } catch (e) {}
   if (type === "rest") notifyRuntime.restRemSec = 180;
   else notifyRuntime.microRemSec = 180;
   toast("تم تأجيل الاستراحة 3 دقائق");
@@ -1643,6 +1753,8 @@ function closeBreakModal(completed) {
   if (notifyRuntime.activeBreak?.handle) clearInterval(notifyRuntime.activeBreak.handle);
   notifyRuntime.activeBreak = null;
   document.getElementById("notifyBreakOverlay").classList.remove("open");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  try { window.chrome?.webview?.postMessage(JSON.stringify({ type: "MIQAT_BREAK_END" })); } catch (e) {}
 
   if (type === "rest") {
     notifyRuntime.restRemSec = (cfg.restEveryMin || 50) * 60;
@@ -1662,6 +1774,38 @@ function closeBreakModal(completed) {
     toast("أحسنت! استراحة موفقة 👏");
   }
   renderNotifyControls();
+}
+
+// ==========================================
+// CHROME / PWA PERMISSIONS WELCOME PROMPT
+// ==========================================
+function maybeShowPermissionsPrompt() {
+  if (window.chrome?.webview) return; // Desktop exe already grants permissions natively
+  if (localStorage.getItem("miqat_perms_prompted") === "1") return;
+  const modal = document.getElementById("miqatPermissionsModal");
+  if (modal) {
+    modal.classList.add("open");
+    if (window.lucide) lucide.createIcons();
+  }
+}
+
+function dismissPermissionsPrompt() {
+  localStorage.setItem("miqat_perms_prompted", "1");
+  document.getElementById("miqatPermissionsModal")?.classList.remove("open");
+}
+
+async function grantMiqatWebPermissions() {
+  try { getMiqatAudioContext(); playRingtone(getSelectedAlarmSound()); } catch (e) {}
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch (e) {}
+  }
+  localStorage.setItem("miqat_break_fullscreen", "1");
+  localStorage.setItem("miqat_perms_prompted", "1");
+  if ("wakeLock" in navigator) {
+    try { await navigator.wakeLock.request("screen"); } catch (e) {}
+  }
+  document.getElementById("miqatPermissionsModal")?.classList.remove("open");
+  toast("تم تفعيل التنبيهات والأصوات ووضع الراحة الكامل بنجاح!");
 }
 
 // ==========================================
