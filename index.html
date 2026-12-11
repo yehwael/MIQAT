@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ميقات | MIQAT — نظام إدارة الوقت والإنتاجية</title>
-  
+  <title>MIQAT | ميقات — نظام إدارة الوقت والإنتاجية</title>
+  <link rel="icon" type="image/png" href="./miqat-logo.png" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -113,16 +114,18 @@
     button, input, select, textarea { font-family: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
 
-    /* Keyframe Animations */
+    /* ==========================================
+       RICH KEYFRAME ANIMATIONS
+       ========================================== */
     @keyframes cascadeUp {
-      0% { opacity: 0; transform: translateY(22px) scale(0.97); }
+      0% { opacity: 0; transform: translateY(22px) scale(0.96); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     @keyframes floatBlob {
       0%, 100% { transform: translate(0, 0) scale(1); }
-      33% { transform: translate(24px, -18px) scale(1.06); }
-      66% { transform: translate(-18px, 14px) scale(0.96); }
+      33% { transform: translate(26px, -20px) scale(1.08); }
+      66% { transform: translate(-20px, 16px) scale(0.95); }
     }
 
     @keyframes waveFlow {
@@ -130,14 +133,52 @@
       100% { transform: translateX(-50%); }
     }
 
-    @keyframes clockHandSpin {
+    @keyframes spinCW {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
+    }
+
+    @keyframes spinCCW {
+      0% { transform: rotate(360deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    @keyframes corePulse {
+      0%, 100% { transform: scale(0.82); opacity: 0.75; }
+      50% { transform: scale(1.32); opacity: 1; }
     }
 
     @keyframes popIn {
       0% { opacity: 0; transform: scale(0.92); }
       100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes checkBounce {
+      0% { transform: scale(0.55); }
+      45% { transform: scale(1.42) rotate(-10deg); }
+      75% { transform: scale(0.9) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes rowCompleteFlash {
+      0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.48); transform: scale(1); }
+      40% { box-shadow: 0 0 0 14px rgba(13, 148, 136, 0); transform: scale(1.018); }
+      100% { box-shadow: none; transform: scale(1); }
+    }
+
+    @keyframes lightSweep {
+      0% { left: -75%; opacity: 0.9; }
+      100% { left: 135%; opacity: 0; }
+    }
+
+    @keyframes rippleExpand {
+      0% { transform: scale(0); opacity: 0.45; }
+      100% { transform: scale(3.5); opacity: 0; }
+    }
+
+    @keyframes shimmerSlide {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
     }
 
     .cascade-item {
@@ -151,6 +192,133 @@
     .cascade-item:nth-child(5) { animation-delay: 0.28s; }
     .cascade-item:nth-child(6) { animation-delay: 0.34s; }
 
+    /* ==========================================
+       KINETIC ORBITAL LOADER + CLOCK HAND
+       ========================================== */
+    .kinetic-loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 12, 18, 0.72);
+      backdrop-filter: blur(10px);
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.15rem;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+
+    .kinetic-loader-overlay.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    .orbital-loader-box {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: grid;
+      place-items: center;
+    }
+
+    .orbit-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3.5px solid transparent;
+      border-top-color: #6366F1;
+      border-right-color: #818CF8;
+      animation: spinCW 1.3s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+
+    .orbit-ring-mid {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 3.5px solid transparent;
+      border-bottom-color: #14B8A6;
+      border-left-color: #34D399;
+      animation: spinCCW 0.95s linear infinite;
+    }
+
+    .orbit-ring-inner {
+      position: absolute;
+      inset: 28px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: #F59E0B;
+      border-left-color: #FBBF24;
+      animation: spinCW 0.7s ease-in-out infinite;
+    }
+
+    .orbit-clock-hand {
+      position: absolute;
+      width: 3px;
+      height: 30px;
+      bottom: 50%;
+      left: calc(50% - 1.5px);
+      transform-origin: bottom center;
+      border-radius: 99px;
+      background: linear-gradient(to top, #FFFFFF, #34D399);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.85);
+      animation: spinCW 1.6s linear infinite;
+      z-index: 2;
+    }
+
+    .orbit-core-dot {
+      position: relative;
+      z-index: 3;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 0 18px #818CF8, 0 0 32px #14B8A6;
+      animation: corePulse 1s ease-in-out infinite;
+    }
+
+    .loader-caption {
+      color: #F8FAFC;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.09);
+      padding: 0.5rem 1.3rem;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-align: center;
+    }
+
+    .loader-progress-track {
+      width: 220px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .loader-progress-fill {
+      height: 100%;
+      width: 45%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #6366F1, #14B8A6, #F59E0B);
+      background-size: 200% 100%;
+      animation: shimmerSlide 1.2s linear infinite;
+      transition: width 0.35s var(--spring-ease);
+    }
+
+    /* Confetti Particle */
+    .confetti-piece {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 9998;
+      transition: transform 0.78s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.78s ease-out;
+    }
+
     /* Brand Logo Mark */
     .miqat-logo-wrap {
       display: inline-flex;
@@ -159,20 +327,38 @@
       user-select: none;
     }
 
-    .miqat-svg-mark {
-      width: 40px;
-      height: 40px;
+    .miqat-logo-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      padding: 5px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(99, 102, 241, 0.22);
+      display: grid;
+      place-items: center;
       flex-shrink: 0;
-      filter: drop-shadow(0 6px 14px rgba(79, 70, 229, 0.28));
+      box-shadow: 0 6px 16px rgba(55, 48, 163, 0.22);
       transition: transform 0.45s var(--bounce-ease);
     }
 
-    .miqat-logo-wrap:hover .miqat-svg-mark {
-      transform: rotate(-10deg) scale(1.08);
+    [data-theme="dark"] .miqat-logo-badge {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .miqat-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .miqat-logo-wrap:hover .miqat-logo-badge {
+      transform: rotate(-10deg) scale(1.1);
     }
 
     /* ==========================================
-       AUTH PORTAL (ZERO SCROLLBAR + SMOOTH MORPH)
+       AUTH PORTAL (CLEAN, NO TOPBAR TOGGLES)
        ========================================== */
     .auth-portal {
       height: 100dvh;
@@ -229,7 +415,7 @@
       left: 0;
       width: 200%;
       height: 95px;
-      opacity: 0.14;
+      opacity: 0.16;
       pointer-events: none;
       animation: waveFlow 14s linear infinite;
     }
@@ -252,7 +438,7 @@
     }
 
     .visual-glass-card:hover {
-      transform: translateY(-4px) scale(1.01);
+      transform: translateY(-4px) scale(1.015);
       background: rgba(255, 255, 255, 0.12);
     }
 
@@ -267,16 +453,6 @@
       overflow: hidden;
     }
 
-    .auth-floating-bar {
-      position: absolute;
-      top: 1.15rem;
-      inset-inline-end: 1.35rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      z-index: 10;
-    }
-
     .auth-card {
       width: 100%;
       max-width: 425px;
@@ -286,10 +462,8 @@
       padding: 1.75rem 2rem;
       box-shadow: var(--shadow-md);
       animation: popIn 0.5s var(--spring-ease);
-      transition: transform 0.35s var(--spring-ease);
     }
 
-    /* Animated Segmented Control */
     .auth-segmented {
       position: relative;
       display: grid;
@@ -329,11 +503,8 @@
       transition: color 0.3s ease;
     }
 
-    .auth-seg-btn.active {
-      color: var(--text-primary);
-    }
+    .auth-seg-btn.active { color: var(--text-primary); }
 
-    /* Smooth Sliding Forms Container (No Scrollbar, Smooth Height) */
     .auth-forms-viewport {
       overflow: hidden;
       position: relative;
@@ -361,14 +532,14 @@
       transform: scale(0.96);
     }
 
-    .form-group { margin-bottom: 0.82rem; }
+    .form-group { margin-bottom: 0.85rem; }
 
     .form-label {
       display: block;
       font-size: 0.82rem;
       font-weight: 600;
       color: var(--text-secondary);
-      margin-bottom: 0.3rem;
+      margin-bottom: 0.32rem;
     }
 
     .input-icon-box {
@@ -389,18 +560,17 @@
 
     .form-control {
       width: 100%;
+      max-width: 100%;
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       padding: 0.64rem 0.95rem;
       padding-inline-start: 2.7rem;
       font-size: 0.91rem;
-      transition: border-color 0.2s, box-shadow 0.25s, transform 0.2s;
+      transition: border-color 0.2s, box-shadow 0.25s;
     }
 
-    .form-control.plain {
-      padding-inline-start: 0.95rem;
-    }
+    .form-control.plain { padding-inline-start: 0.95rem; }
 
     .form-control:focus {
       outline: none;
@@ -410,7 +580,34 @@
 
     .input-icon-box:focus-within .field-icon {
       color: var(--accent-primary);
-      transform: scale(1.12);
+      transform: scale(1.15);
+    }
+
+    /* Fixed Notes & Code Textareas - Never resize horizontally or break modal */
+    .fixed-notes-area {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 100% !important;
+      height: 82px !important;
+      min-height: 82px !important;
+      max-height: 82px !important;
+      resize: none !important;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+
+    .fixed-code-area {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 135px !important;
+      min-height: 135px !important;
+      max-height: 135px !important;
+      resize: none !important;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      direction: ltr;
+      text-align: left;
     }
 
     /* Interactive Ripple Buttons */
@@ -429,7 +626,19 @@
     }
 
     .btn:hover { transform: translateY(-2px); }
-    .btn:active { transform: scale(0.96); }
+    .btn:active { transform: scale(0.95); }
+
+    .btn-ripple-circle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);
+      width: 40px;
+      height: 40px;
+      margin-top: -20px;
+      margin-left: -20px;
+      pointer-events: none;
+      animation: rippleExpand 0.6s linear;
+    }
 
     .btn-primary {
       background: var(--accent-primary);
@@ -457,6 +666,11 @@
       color: var(--text-primary);
     }
 
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
     .btn-full { width: 100%; }
 
     .support-strip {
@@ -471,7 +685,7 @@
     }
 
     /* ==========================================
-       WORKSPACE SHELL & RICH MOTION
+       WORKSPACE SHELL & ADMIN BANNER
        ========================================== */
     .workspace-shell {
       display: none;
@@ -501,9 +715,9 @@
       left: 0;
       width: 200%;
       height: 75px;
-      opacity: 0.06;
+      opacity: 0.08;
       pointer-events: none;
-      animation: waveFlow 18s linear infinite;
+      animation: waveFlow 16s linear infinite;
     }
 
     .mobile-drawer-overlay {
@@ -536,27 +750,27 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      margin-top: 1.35rem;
+      margin-top: 1.25rem;
     }
 
     .nav-link {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.72rem 0.9rem;
+      padding: 0.7rem 0.9rem;
       border-radius: var(--radius-md);
       color: var(--text-secondary);
       font-weight: 600;
-      font-size: 0.91rem;
+      font-size: 0.9rem;
       transition: all 0.25s var(--spring-ease);
     }
 
     .nav-link:hover {
       background: var(--bg-subtle);
       color: var(--text-primary);
-      transform: translateX(-4px);
+      transform: translateX(-5px);
     }
-    html[dir="ltr"] .nav-link:hover { transform: translateX(4px); }
+    html[dir="ltr"] .nav-link:hover { transform: translateX(5px); }
 
     .nav-link.active {
       background: var(--accent-soft);
@@ -565,6 +779,11 @@
     }
     html[dir="ltr"] .nav-link.active {
       box-shadow: inset -3px 0 0 var(--accent-primary);
+    }
+
+    .nav-link.admin-nav {
+      margin-top: 0.4rem;
+      border: 1px dashed var(--accent-primary);
     }
 
     .nav-link-main {
@@ -583,13 +802,28 @@
       transition: transform 0.3s var(--bounce-ease);
     }
 
-    .nav-link:hover .nav-counter { transform: scale(1.12); }
+    .nav-link:hover .nav-counter { transform: scale(1.15); }
 
     .workspace-content-col {
       display: flex;
       flex-direction: column;
       min-width: 0;
     }
+
+    .supervision-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #B45309, #D97706);
+      color: #FFFBEB;
+      padding: 0.65rem 1.5rem;
+      font-size: 0.87rem;
+      font-weight: 700;
+      z-index: 28;
+    }
+    .supervision-banner.active { display: flex; }
 
     .workspace-topbar {
       background: var(--bg-surface);
@@ -649,6 +883,11 @@
       background: currentColor;
     }
 
+    .sync-pill.syncing .sync-dot {
+      animation: spinCW 0.8s linear infinite;
+      border-radius: 2px;
+    }
+
     .mobile-burger { display: none; }
     @media (max-width: 1024px) { .mobile-burger { display: inline-flex; } }
 
@@ -687,7 +926,7 @@
     }
 
     .stat-card:hover {
-      transform: translateY(-5px) scale(1.015);
+      transform: translateY(-6px) scale(1.02);
       box-shadow: var(--shadow-md);
       border-color: var(--accent-primary);
     }
@@ -698,7 +937,7 @@
       left: 0;
       width: 200%;
       height: 36px;
-      opacity: 0.12;
+      opacity: 0.14;
       pointer-events: none;
       animation: waveFlow 9s linear infinite;
     }
@@ -723,7 +962,7 @@
     }
 
     .stat-card:hover .stat-icon-pill {
-      transform: rotate(-8deg) scale(1.12);
+      transform: rotate(-10deg) scale(1.15);
     }
 
     .stat-number {
@@ -772,6 +1011,8 @@
     }
 
     .agenda-row {
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
@@ -781,39 +1022,62 @@
       border: 1px solid var(--border-subtle);
       border-inline-start-width: 4px;
       border-radius: var(--radius-md);
-      transition: transform 0.28s var(--spring-ease), box-shadow 0.28s, border-color 0.25s;
+      transition: transform 0.28s var(--spring-ease), box-shadow 0.28s, opacity 0.35s ease;
+    }
+
+    .agenda-row::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -80%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(110deg, transparent 10%, rgba(255, 255, 255, 0.55) 50%, transparent 90%);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .agenda-row.just-completed {
+      animation: rowCompleteFlash 0.7s ease;
+    }
+
+    .agenda-row.just-completed::after {
+      animation: lightSweep 0.75s ease-out forwards;
     }
 
     .agenda-row:hover {
-      transform: translateX(-4px) translateY(-2px);
+      transform: translateX(-5px) translateY(-2px);
       box-shadow: var(--shadow-sm);
     }
     html[dir="ltr"] .agenda-row:hover {
-      transform: translateX(4px) translateY(-2px);
+      transform: translateX(5px) translateY(-2px);
     }
 
-    .agenda-row.is-done { opacity: 0.56; }
+    .agenda-row.is-done { opacity: 0.58; }
     .agenda-row.is-done .agenda-name { text-decoration: line-through; }
 
     .check-circle {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
       border: 2px solid var(--border-strong);
       display: grid;
       place-items: center;
       flex-shrink: 0;
       margin-top: 2px;
-      transition: all 0.25s var(--bounce-ease);
+      transition: background-color 0.2s, border-color 0.2s, transform 0.25s var(--bounce-ease);
     }
 
-    .check-circle:hover { transform: scale(1.15); border-color: var(--success); }
+    .check-circle:hover {
+      transform: scale(1.18);
+      border-color: var(--success);
+    }
 
     .check-circle.checked {
       background: var(--success);
       border-color: var(--success);
       color: #fff;
-      transform: scale(1.05);
+      animation: checkBounce 0.48s var(--bounce-ease);
     }
 
     .agenda-tags {
@@ -865,7 +1129,7 @@
       flex-direction: column;
       gap: 4px;
       cursor: pointer;
-      transition: background-color 0.2s, transform 0.2s;
+      transition: background-color 0.2s;
     }
 
     .cal-day-box:hover { background: var(--bg-subtle); }
@@ -897,7 +1161,7 @@
       text-overflow: ellipsis;
       transition: transform 0.2s;
     }
-    .cal-pill:hover { transform: scale(1.03); }
+    .cal-pill:hover { transform: scale(1.04); }
 
     .focus-stage {
       position: relative;
@@ -915,10 +1179,10 @@
       bottom: 0;
       left: 0;
       width: 200%;
-      height: 65px;
-      opacity: 0.14;
+      height: 68px;
+      opacity: 0.16;
       pointer-events: none;
-      animation: waveFlow 7s linear infinite;
+      animation: waveFlow 6.5s linear infinite;
     }
 
     .focus-clock {
@@ -948,12 +1212,123 @@
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-xl);
       width: 100%;
-      max-width: 520px;
-      max-height: 90vh;
+      max-width: 600px;
+      max-height: 92vh;
       overflow-y: auto;
-      padding: 1.75rem;
+      overflow-x: hidden;
+      padding: 1.65rem;
       box-shadow: var(--shadow-lg);
       animation: popIn 0.32s var(--spring-ease);
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      margin-bottom: 1.15rem;
+    }
+
+    .modal-tab-btn {
+      padding: 0.52rem 0.75rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.25s;
+    }
+
+    .modal-tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--accent-text);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .quick-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .quick-pill {
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .quick-pill:hover, .quick-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: var(--accent-primary);
+    }
+
+    .color-swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s var(--bounce-ease), box-shadow 0.2s;
+      display: grid;
+      place-items: center;
+    }
+
+    .color-swatch:hover { transform: scale(1.16); }
+    .color-swatch.active {
+      border-color: var(--text-primary);
+      box-shadow: 0 0 0 3px var(--bg-surface), 0 0 0 5px var(--accent-primary);
+    }
+
+    .theme-card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .theme-palette-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0.55rem 0.7rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-subtle);
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .theme-palette-btn.active {
+      border-color: var(--accent-primary);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .alarm-box-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.9rem;
     }
 
     .two-col {
@@ -961,7 +1336,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 0.85rem;
     }
-    @media (max-width: 520px) { .two-col { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
 
     .toast-stack {
       position: fixed;
@@ -984,13 +1359,52 @@
       font-weight: 600;
       animation: cascadeUp 0.35s var(--spring-ease);
     }
+
+    /* Admin Supervision Table / Cards */
+    .admin-client-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .admin-client-card:hover {
+      border-color: var(--accent-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .skeleton-line {
+      height: 54px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--bg-hover) 50%, var(--bg-subtle) 75%);
+      background-size: 200% 100%;
+      animation: shimmerSlide 1.2s infinite;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ==========================================
-       AUTH PORTAL (FIT VIEWPORT, NO SCROLLBAR)
-       ========================================== -->
+  <!-- KINETIC ORBITAL LOADER WITH CLOCK HAND -->
+  <div id="kineticLoader" class="kinetic-loader-overlay">
+    <div class="orbital-loader-box">
+      <div class="orbit-ring-outer"></div>
+      <div class="orbit-ring-mid"></div>
+      <div class="orbit-ring-inner"></div>
+      <div class="orbit-clock-hand"></div>
+      <div class="orbit-core-dot"></div>
+    </div>
+    <div class="loader-caption" id="kineticLoaderText">جاري الاتصال والمزامنة...</div>
+    <div class="loader-progress-track">
+      <div class="loader-progress-fill" id="kineticLoaderProgress"></div>
+    </div>
+  </div>
+
+  <!-- AUTH PORTAL (NO TOPBAR THEME/LANG BUTTONS) -->
   <div id="authPortal" class="auth-portal">
     <div class="auth-visual-pane">
       <div class="auth-orb-1"></div>
@@ -1002,21 +1416,12 @@
 
       <div style="position:relative; z-index:2;">
         <div class="miqat-logo-wrap" style="margin-bottom:1.5rem;">
-          <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="48" height="48" rx="14" fill="url(#miqatGrad1)"/>
-            <circle cx="24" cy="24" r="13" stroke="white" stroke-width="2.6" stroke-opacity="0.9"/>
-            <path d="M24 16V24L29.5 27.5" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="24" cy="24" r="2.2" fill="white"/>
-            <defs>
-              <linearGradient id="miqatGrad1" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#4F46E5"/>
-                <stop offset="1" stop-color="#1E1B4B"/>
-              </linearGradient>
-            </defs>
-          </svg>
+          <div class="miqat-logo-badge" style="width:50px; height:50px; border-radius:15px;">
+            <img src="./miqat-logo.png" alt="MIQAT Logo" class="miqat-logo-img" />
+          </div>
           <div>
-            <div class="brand-name" style="font-size:1.3rem; font-weight:800; color:#fff;" data-i18n="appName">ميقات | MIQAT</div>
-            <div style="font-size:0.76rem; color:#A5B4FC;">Time & Focus Architecture</div>
+            <div class="brand-name" style="font-size:1.38rem; font-weight:800; color:#fff;" data-i18n="appName">MIQAT | ميقات</div>
+            <div style="font-size:0.78rem; color:#A5B4FC;">Time & Focus Architecture</div>
           </div>
         </div>
 
@@ -1024,17 +1429,17 @@
           مساحتك التنفيذية لإدارة الوقت، الدراسة، والمشاريع.
         </h1>
         <p style="margin-top: 0.75rem; color: #CBD5E1; font-size: 0.96rem; max-width: 460px;" data-i18n="heroSub">
-          تقويم تفاعلي ذكي، مؤقتات تركيز تحسب كل دقيقة، تنبيهات صوتية دقيقة، وحساب سحابي خاص يحفظ جدولك أينما كنت.
+          تقويم تفاعلي ذكي، مؤقتات تركيز تحسب كل دقيقة، تنبيهات صوتية دقيقة، وشيت سحابي خاص يحفظ جدولك وكل حركاتك.
         </p>
 
         <div class="visual-feature-stack">
           <div class="visual-glass-card">
             <div style="font-weight:700; display:flex; align-items:center; gap:9px;">
               <i data-lucide="calendar-check" style="width:18px;height:18px;color:#818CF8;"></i>
-              <span data-i18n="feat1Title">تقويم وجدول أسبوعي متكامل</span>
+              <span data-i18n="feat1Title">تقويم وجدول متكامل مع دعم الـ AI</span>
             </div>
             <p style="font-size:0.84rem; color:#CBD5E1; margin-top:3px;" data-i18n="feat1Desc">
-              صنّف محاضراتك، كويزاتك، ومهام عملك بألوان واضحة مع عرض فوري لمهام اليوم وغداً.
+              أضف مواعيدك بألوان وأنواع مخصصة أو انسخ كود الـ AI واستورد جدولك كاملاً بضغطة زر.
             </p>
           </div>
           <div class="visual-glass-card">
@@ -1043,7 +1448,7 @@
               <span data-i18n="feat2Title">استوديو التركيز وحساب الدقائق</span>
             </div>
             <p style="font-size:0.84rem; color:#CBD5E1; margin-top:3px;" data-i18n="feat2Desc">
-              مؤقت بومودورو وساعة إيقاف تسجل عدد الدقائق الفعلية لكل مادة وتنبهك تلقائياً.
+              مؤقت بومودورو وساعة إيقاف تسجل الدقائق الفعلية لكل مادة وتنبهك تلقائياً.
             </p>
           </div>
         </div>
@@ -1051,37 +1456,18 @@
 
       <div style="position:relative; z-index:2; font-size:0.8rem; color:#94A3B8; display:flex; justify-content:space-between;">
         <span>MIQAT Cloud Engine</span>
-        <span>v3.2 Animated</span>
+        <span>v4.0 Kinetic Edition</span>
       </div>
     </div>
 
     <div class="auth-form-pane">
-      <div class="auth-floating-bar">
-        <button type="button" class="btn btn-secondary" style="padding:0.46rem 0.8rem;" onclick="toggleLanguage()">
-          <i data-lucide="languages" style="width:15px;height:15px;"></i>
-          <span id="authLangBtnText">English</span>
-        </button>
-        <button type="button" class="btn btn-secondary" style="padding:0.46rem 0.7rem;" onclick="toggleTheme()" aria-label="Toggle Theme">
-          <i data-lucide="moon" id="authThemeIcon" style="width:15px;height:15px;"></i>
-        </button>
-      </div>
-
       <div class="auth-card">
-        <div style="display:flex; align-items:center; gap:11px; margin-bottom:1.15rem;">
-          <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="48" height="48" rx="14" fill="url(#miqatGrad2)"/>
-            <circle cx="24" cy="24" r="13" stroke="white" stroke-width="2.6"/>
-            <path d="M24 16V24L29.5 27.5" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="24" cy="24" r="2.2" fill="white"/>
-            <defs>
-              <linearGradient id="miqatGrad2" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#4F46E5"/>
-                <stop offset="1" stop-color="#312E81"/>
-              </linearGradient>
-            </defs>
-          </svg>
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:1.15rem;">
+          <div class="miqat-logo-badge">
+            <img src="./miqat-logo.png" alt="MIQAT" class="miqat-logo-img" />
+          </div>
           <div>
-            <h2 class="brand-name" style="font-size:1.25rem; font-weight:800;" data-i18n="appName">ميقات | MIQAT</h2>
+            <h2 class="brand-name" style="font-size:1.28rem; font-weight:800;" data-i18n="appName">MIQAT | ميقات</h2>
             <p style="font-size:0.8rem; color:var(--text-secondary);" data-i18n="authSub">سجّل دخولك للوصول إلى جدولك الشخصي</p>
           </div>
         </div>
@@ -1094,7 +1480,6 @@
 
         <div class="auth-forms-viewport" id="authFormsViewport">
           <div class="auth-forms-track" id="authFormsTrack">
-            <!-- Slide 1: Login -->
             <div class="auth-form-slide" id="slideLogin">
               <form id="loginForm" onsubmit="handleAuthSubmit(event, 'login')">
                 <div class="form-group">
@@ -1126,7 +1511,6 @@
               </form>
             </div>
 
-            <!-- Slide 2: Register -->
             <div class="auth-form-slide inactive-slide" id="slideRegister">
               <form id="registerForm" onsubmit="handleAuthSubmit(event, 'register')">
                 <div class="form-group">
@@ -1173,9 +1557,7 @@
     </div>
   </div>
 
-  <!-- ==========================================
-       WORKSPACE SHELL
-       ========================================== -->
+  <!-- WORKSPACE SHELL -->
   <div id="workspaceShell" class="workspace-shell">
     <div id="mobileDrawerOverlay" class="mobile-drawer-overlay" onclick="toggleDrawer(false)"></div>
 
@@ -1185,22 +1567,13 @@
       </svg>
 
       <div style="position:relative; z-index:2;">
-        <div style="padding: 0 0.4rem 1.25rem; border-bottom: 1px solid var(--border-subtle);">
+        <div style="padding: 0 0.4rem 1.15rem; border-bottom: 1px solid var(--border-subtle);">
           <div class="miqat-logo-wrap">
-            <svg class="miqat-svg-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect width="48" height="48" rx="14" fill="url(#miqatGrad3)"/>
-              <circle cx="24" cy="24" r="13" stroke="white" stroke-width="2.6"/>
-              <path d="M24 16V24L29.5 27.5" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="24" cy="24" r="2.2" fill="white"/>
-              <defs>
-                <linearGradient id="miqatGrad3" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#4F46E5"/>
-                  <stop offset="1" stop-color="#312E81"/>
-                </linearGradient>
-              </defs>
-            </svg>
+            <div class="miqat-logo-badge">
+              <img src="./miqat-logo.png" alt="MIQAT" class="miqat-logo-img" />
+            </div>
             <div>
-              <div class="brand-name" style="font-weight:800; font-size:1.12rem;" data-i18n="appName">ميقات | MIQAT</div>
+              <div class="brand-name" style="font-weight:800; font-size:1.15rem;" data-i18n="appName">MIQAT | ميقات</div>
               <div style="font-size:0.74rem; color:var(--text-muted);" id="sidebarRoleSubtitle">Personal Workspace</div>
             </div>
           </div>
@@ -1250,6 +1623,15 @@
               <span data-i18n="navProfile">حسابي والإعدادات</span>
             </span>
           </button>
+
+          <!-- ADMIN SUPERVISION TAB (Visible ONLY for role === 'admin') -->
+          <button type="button" class="nav-link admin-nav" id="navAdminBtn" data-view="admin" onclick="switchView('admin')" style="display:none;">
+            <span class="nav-link-main">
+              <i data-lucide="shield-alert" style="width:18px;height:18px;color:var(--accent-primary);"></i>
+              <span data-i18n="navAdmin">الإشراف العام</span>
+            </span>
+            <span class="nav-counter" id="navAdminBadge">ADMIN</span>
+          </button>
         </nav>
       </div>
 
@@ -1269,13 +1651,26 @@
     </aside>
 
     <div class="workspace-content-col">
+      <!-- LIVE ADMIN IMPERSONATION / SUPERVISION BANNER -->
+      <div id="supervisionBanner" class="supervision-banner">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <i data-lucide="eye" style="width:18px;height:18px;"></i>
+          <span id="supervisionBannerText">أنت تشرف وتعدل على حساب العميل</span>
+        </div>
+        <button type="button" class="btn" style="background:#FFFBEB; color:#92400E; padding:0.4rem 0.9rem; font-size:0.82rem;" onclick="exitAdminImpersonation()">
+          <i data-lucide="arrow-right-circle" style="width:15px;height:15px;"></i>
+          <span data-i18n="backToAdminBtn">العودة لحساب المشرف</span>
+        </button>
+      </div>
+
+      <!-- TOPBAR (NO OUTSIDE LANGUAGE/THEME BUTTONS) -->
       <header class="workspace-topbar">
         <div class="topbar-start">
           <button type="button" class="btn btn-secondary mobile-burger" style="padding:0.5rem;" onclick="toggleDrawer(true)">
             <i data-lucide="menu" style="width:19px;height:19px;"></i>
           </button>
           <div>
-            <div style="display:flex; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
               <h2 id="activeViewTitle" style="font-size:1.12rem; font-weight:800;" data-i18n="navDashboard">لوحة القيادة واليوم</h2>
               <span id="cloudSyncPill" class="sync-pill">
                 <span class="sync-dot"></span>
@@ -1287,18 +1682,13 @@
         </div>
 
         <div class="topbar-end">
-          <button type="button" class="btn btn-primary" style="padding:0.58rem 1rem;" onclick="openTaskModal()">
+          <button type="button" class="btn btn-secondary" style="padding:0.56rem 0.9rem;" onclick="openTaskModal(null, 'importexport')" title="Import / Export & AI">
+            <i data-lucide="sparkles" style="width:16px;height:16px;color:var(--accent-primary);"></i>
+            <span data-i18n="importExportBtn">استيراد / AI</span>
+          </button>
+          <button type="button" class="btn btn-primary" style="padding:0.58rem 1rem;" onclick="openTaskModal(null, 'event')">
             <i data-lucide="plus" style="width:17px;height:17px;"></i>
             <span data-i18n="addTaskBtn">إضافة موعد</span>
-          </button>
-
-          <button type="button" class="btn btn-secondary" style="padding:0.58rem 0.85rem;" onclick="toggleLanguage()" title="Switch Language">
-            <i data-lucide="languages" style="width:16px;height:16px;"></i>
-            <span id="topLangBtnText">EN</span>
-          </button>
-
-          <button type="button" class="btn btn-secondary" style="padding:0.58rem 0.75rem;" onclick="toggleTheme()" title="Toggle Dark/Light">
-            <i data-lucide="moon" id="topThemeIcon" style="width:16px;height:16px;"></i>
           </button>
         </div>
       </header>
@@ -1433,7 +1823,7 @@
                 </button>
                 <button type="button" class="btn btn-ghost" onclick="jumpCalendarToday()" data-i18n="todayBtn">اليوم</button>
               </div>
-              <button type="button" class="btn btn-primary" onclick="openTaskModal()">
+              <button type="button" class="btn btn-primary" onclick="openTaskModal(null, 'event')">
                 <i data-lucide="plus" style="width:17px;height:17px;"></i>
                 <span data-i18n="newEventBtn">حدث جديد</span>
               </button>
@@ -1449,18 +1839,18 @@
               <div style="display:flex; flex-wrap:wrap; gap:0.65rem; flex:1;">
                 <input type="text" id="searchTaskInput" class="form-control plain" style="max-width:250px;" placeholder="ابحث عن مهمة أو مادة..." oninput="renderTasksPane()" />
                 <select id="filterCatSelect" class="form-control plain" style="max-width:200px;" onchange="renderTasksPane()"></select>
-                <select id="filterTypeSelect" class="form-control plain" style="max-width:175px;" onchange="renderTasksPane()">
-                  <option value="all" data-i18n="allTypes">كل الأنواع</option>
-                  <option value="quiz" data-i18n="typeQuiz">كويز / عرض</option>
-                  <option value="assignment" data-i18n="typeAssignment">أساينمنت / تاسك</option>
-                  <option value="study" data-i18n="typeStudy">مذاكرة</option>
-                  <option value="meeting" data-i18n="typeMeeting">اجتماع / عمل</option>
-                </select>
+                <select id="filterTypeSelect" class="form-control plain" style="max-width:185px;" onchange="renderTasksPane()"></select>
               </div>
-              <button type="button" class="btn btn-primary" onclick="openTaskModal()">
-                <i data-lucide="plus" style="width:17px;height:17px;"></i>
-                <span data-i18n="addTaskBtn">إضافة موعد</span>
-              </button>
+              <div style="display:flex; gap:0.5rem;">
+                <button type="button" class="btn btn-secondary" onclick="openTaskModal(null, 'importexport')">
+                  <i data-lucide="file-json" style="width:16px;height:16px;"></i>
+                  <span data-i18n="importExportBtn">استيراد / AI</span>
+                </button>
+                <button type="button" class="btn btn-primary" onclick="openTaskModal(null, 'event')">
+                  <i data-lucide="plus" style="width:17px;height:17px;"></i>
+                  <span data-i18n="addTaskBtn">إضافة موعد</span>
+                </button>
+              </div>
             </div>
             <div id="allTasksContainer" class="agenda-stack"></div>
           </div>
@@ -1552,105 +1942,244 @@
           </div>
         </section>
 
-        <!-- CATEGORIES -->
+        <!-- CATEGORIES & CUSTOM TYPES -->
         <section id="view-categories" class="view-pane">
           <div class="split-grid">
-            <div class="surface-card">
-              <div class="card-header">
-                <h3 class="card-title" data-i18n="addCategoryTitle">إضافة تصنيف أو مادة جديدة</h3>
+            <div style="display:flex; flex-direction:column; gap:1.4rem;">
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title" id="catFormHeading" data-i18n="addCategoryTitle">إضافة / تعديل تصنيف أو مادة</h3>
+                  <button type="button" class="btn btn-ghost" id="catCancelEditBtn" style="display:none; font-size:0.8rem;" onclick="resetCategoryForm()">إلغاء التعديل</button>
+                </div>
+                <form onsubmit="handleSaveCategory(event)">
+                  <input type="hidden" id="editCatIdField" />
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="catNameAr">اسم التصنيف بالعربية</label>
+                    <input type="text" id="catArField" class="form-control plain" placeholder="مثال: برمجة الحاسب" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="catNameEn">اسم التصنيف بالإنجليزية</label>
+                    <input type="text" id="catEnField" class="form-control plain" placeholder="e.g. Computer Programming" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="catColor">لون التمييز</label>
+                    <div class="color-swatch-row" id="catSwatchRow"></div>
+                    <input type="color" id="catColorField" value="#4F46E5" style="width:100%; height:40px; margin-top:8px; border:1px solid var(--border-subtle); border-radius:10px; cursor:pointer;" />
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-full" id="catSubmitBtn" data-i18n="saveCatBtn">حفظ التصنيف</button>
+                </form>
               </div>
-              <form onsubmit="handleCreateCategory(event)">
-                <div class="form-group">
-                  <label class="form-label" data-i18n="catNameAr">اسم التصنيف بالعربية</label>
-                  <input type="text" id="catArField" class="form-control plain" placeholder="مثال: برمجة الحاسب" required />
+
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="tags" style="width:18px;height:18px;color:var(--accent-primary);"></i>
+                    <span data-i18n="customTypesTitle">الأنواع المخصصة للمواعيد</span>
+                  </h3>
                 </div>
-                <div class="form-group">
-                  <label class="form-label" data-i18n="catNameEn">اسم التصنيف بالإنجليزية</label>
-                  <input type="text" id="catEnField" class="form-control plain" placeholder="e.g. Computer Programming" required />
+                <div style="display:flex; gap:0.5rem; margin-bottom:0.85rem;">
+                  <input type="text" id="newCustomTypeInput" class="form-control plain" placeholder="مثال: تدريب عملي / معمل..." />
+                  <button type="button" class="btn btn-primary" onclick="addCustomTaskType()">+</button>
                 </div>
-                <div class="form-group">
-                  <label class="form-label" data-i18n="catColor">لون التمييز</label>
-                  <input type="color" id="catColorField" value="#4F46E5" style="width:100%; height:44px; border:none; border-radius:10px; cursor:pointer;" />
-                </div>
-                <button type="submit" class="btn btn-primary btn-full" data-i18n="saveCatBtn">حفظ التصنيف</button>
-              </form>
+                <div id="customTypesListBox" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+              </div>
             </div>
 
             <div class="surface-card">
               <div class="card-header">
-                <h3 class="card-title" data-i18n="existingCatsTitle">التصنيفات النشطة</h3>
+                <h3 class="card-title" data-i18n="existingCatsTitle">التصنيفات والمواد النشطة (اضغط للتعديل)</h3>
               </div>
               <div id="categoriesListBox" style="display:flex; flex-direction:column; gap:0.7rem;"></div>
             </div>
           </div>
         </section>
 
-        <!-- PROFILE -->
+        <!-- PROFILE & SETTINGS (INCLUDES LANGUAGE, DARK MODE, AND ACCENT COLORS) -->
         <section id="view-profile" class="view-pane">
+          <div class="split-grid">
+            <div style="display:flex; flex-direction:column; gap:1.4rem;">
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="user-check" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                    <span data-i18n="profileInfoTitle">البيانات الشخصية وتفضيلات العمل</span>
+                  </h3>
+                </div>
+                <form onsubmit="handleSaveProfilePrefs(event)">
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="displayNameLabel">الاسم المعروض في الحساب</label>
+                    <input type="text" id="profNameInput" class="form-control plain" required />
+                  </div>
+
+                  <div class="two-col">
+                    <div class="form-group">
+                      <label class="form-label" data-i18n="userRoleTrackLabel">المسار / التخصص</label>
+                      <select id="profTrackSelect" class="form-control plain">
+                        <option value="student" data-i18n="trackStudent">طالب جامعي / دراسات</option>
+                        <option value="engineer" data-i18n="trackEngineer">مهندس / تقني</option>
+                        <option value="business" data-i18n="trackBusiness">رائد أعمال / مدير</option>
+                        <option value="general" data-i18n="trackGeneral">تنظيم شخصي عام</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" data-i18n="defaultFocusLenLabel">مدة جلسة التركيز الافتراضية (دقيقة)</label>
+                      <input type="number" id="profFocusDefaultInput" class="form-control plain mono" min="5" max="180" value="25" />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="personalGoalLabel">هدفي الرئيسي هذا الأسبوع</label>
+                    <input type="text" id="profGoalInput" class="form-control plain" placeholder="مثال: إنهاء جميع الكويزات والأساينمنتات بتفوق" />
+                  </div>
+
+                  <button type="submit" class="btn btn-primary" data-i18n="saveProfileBtn">حفظ التعديلات</button>
+                </form>
+              </div>
+
+              <!-- APPEARANCE, LANGUAGE & MULTIPLE ACCENT COLORS (INSIDE ACCOUNT SETTINGS) -->
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="palette" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                    <span data-i18n="appearanceTitle">المظهر، اللغة، وألوان النظام</span>
+                  </h3>
+                </div>
+
+                <div class="two-col" style="margin-bottom:1.1rem;">
+                  <div>
+                    <label class="form-label" data-i18n="languageSettingLabel">لغة الواجهة</label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                      <button type="button" class="btn btn-secondary" id="setLangArBtn" onclick="setLanguage('ar')">العربية</button>
+                      <button type="button" class="btn btn-secondary" id="setLangEnBtn" onclick="setLanguage('en')">English</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label" data-i18n="themeModeLabel">وضع العرض</label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                      <button type="button" class="btn btn-secondary" id="setThemeLightBtn" onclick="setTheme('light')">
+                        <i data-lucide="sun" style="width:15px;height:15px;"></i>
+                        <span data-i18n="lightMode">فاتح</span>
+                      </button>
+                      <button type="button" class="btn btn-secondary" id="setThemeDarkBtn" onclick="setTheme('dark')">
+                        <i data-lucide="moon" style="width:15px;height:15px;"></i>
+                        <span data-i18n="darkMode">داكن</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" data-i18n="accentThemeLabel">لون الهوية المفضل (يُحفظ في حسابك)</label>
+                  <div class="theme-card-grid" id="accentPaletteGrid"></div>
+                  <div style="display:flex; align-items:center; gap:10px; margin-top:0.85rem;">
+                    <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);" data-i18n="customAccentLabel">أو اختر لوناً مخصصاً:</span>
+                    <input type="color" id="customAccentPicker" value="#3730A3" onchange="setAccentColor(this.value, true)" style="width:46px; height:32px; border:1px solid var(--border-subtle); border-radius:8px; cursor:pointer;" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:1.4rem;">
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="shield-check" style="width:19px;height:19px;color:var(--success);"></i>
+                    <span data-i18n="securityTitle">أمان الحساب وكلمة المرور</span>
+                  </h3>
+                </div>
+                <form onsubmit="handleChangePassword(event)">
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="oldPassLabel">كلمة المرور الحالية</label>
+                    <input type="password" id="currPassField" class="form-control plain" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" data-i18n="newPassLabel">كلمة المرور الجديدة</label>
+                    <input type="password" id="newPassField" class="form-control plain" minlength="6" required />
+                  </div>
+                  <button type="submit" class="btn btn-secondary btn-full" data-i18n="updatePassBtn">تحديث كلمة المرور</button>
+                </form>
+
+                <div class="support-strip" style="margin-top:1.35rem;">
+                  <span data-i18n="needHelp">تحتاج مساعدة في حسابك؟</span>
+                  <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
+                    <i data-lucide="headphones" style="width:15px;height:15px;"></i>
+                    <span data-i18n="contactSupport">تواصل مع الدعم</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="surface-card">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    <i data-lucide="activity" style="width:19px;height:19px;color:var(--warning);"></i>
+                    <span data-i18n="myActivityTitle">سجل حركاتي وتنبيهاتي الأخيرة</span>
+                  </h3>
+                </div>
+                <div id="myActivityLogsBox" style="display:flex; flex-direction:column; gap:0.5rem; max-height:240px; overflow-y:auto;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN SUPERVISION PANEL -->
+        <section id="view-admin" class="view-pane">
+          <div class="kpi-row" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="stat-card">
+              <div class="stat-card-head">
+                <span data-i18n="adminTotalClients">إجمالي العملاء المسجلين</span>
+                <div class="stat-icon-pill" style="background:var(--accent-soft);color:var(--accent-text);">
+                  <i data-lucide="users" style="width:18px;height:18px;"></i>
+                </div>
+              </div>
+              <div class="stat-number mono" id="adminKpiUsers">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-head">
+                <span data-i18n="adminTotalTasks">إجمالي المهام عبر الشيتات</span>
+                <div class="stat-icon-pill" style="background:var(--success-soft);color:var(--success);">
+                  <i data-lucide="layers" style="width:18px;height:18px;"></i>
+                </div>
+              </div>
+              <div class="stat-number mono" id="adminKpiTasks">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-head">
+                <span data-i18n="adminTotalFocus">إجمالي دقائق التركيز</span>
+                <div class="stat-icon-pill" style="background:var(--warning-soft);color:var(--warning);">
+                  <i data-lucide="clock" style="width:18px;height:18px;"></i>
+                </div>
+              </div>
+              <div class="stat-number mono" id="adminKpiFocus">0m</div>
+            </div>
+          </div>
+
           <div class="split-grid">
             <div class="surface-card">
               <div class="card-header">
                 <h3 class="card-title">
-                  <i data-lucide="user-check" style="width:19px;height:19px;color:var(--accent-primary);"></i>
-                  <span data-i18n="profileInfoTitle">البيانات الشخصية وتفضيلات العمل</span>
+                  <i data-lucide="shield-alert" style="width:19px;height:19px;color:var(--accent-primary);"></i>
+                  <span data-i18n="adminClientsDir">دليل العملاء والشيتات السحابية</span>
                 </h3>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <input type="text" id="adminSearchClient" class="form-control plain" style="max-width:210px;" placeholder="بحث بالاسم أو الهاتف..." oninput="renderAdminClientsList()" />
+                  <button type="button" class="btn btn-primary" onclick="loadAdminUsersList()">
+                    <i data-lucide="refresh-cw" style="width:15px;height:15px;"></i>
+                    <span data-i18n="refreshBtn">تحديث</span>
+                  </button>
+                </div>
               </div>
-              <form onsubmit="handleSaveProfilePrefs(event)">
-                <div class="form-group">
-                  <label class="form-label" data-i18n="displayNameLabel">الاسم المعروض في الحساب</label>
-                  <input type="text" id="profNameInput" class="form-control plain" required />
-                </div>
-
-                <div class="two-col">
-                  <div class="form-group">
-                    <label class="form-label" data-i18n="userRoleTrackLabel">المسار / التخصص</label>
-                    <select id="profTrackSelect" class="form-control plain">
-                      <option value="student" data-i18n="trackStudent">طالب جامعي / دراسات</option>
-                      <option value="engineer" data-i18n="trackEngineer">مهندس / تقني</option>
-                      <option value="business" data-i18n="trackBusiness">رائد أعمال / مدير</option>
-                      <option value="general" data-i18n="trackGeneral">تنظيم شخصي عام</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" data-i18n="defaultFocusLenLabel">مدة جلسة التركيز الافتراضية (دقيقة)</label>
-                    <input type="number" id="profFocusDefaultInput" class="form-control plain mono" min="5" max="180" value="25" />
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label" data-i18n="personalGoalLabel">هدفي الرئيسي هذا الأسبوع</label>
-                  <input type="text" id="profGoalInput" class="form-control plain" placeholder="مثال: إنهاء جميع الكويزات والأساينمنتات بتفوق" />
-                </div>
-
-                <button type="submit" class="btn btn-primary" data-i18n="saveProfileBtn">حفظ التعديلات</button>
-              </form>
+              <div id="adminClientsListBox" style="display:flex; flex-direction:column; gap:0.75rem;"></div>
             </div>
 
-            <div class="surface-card">
+            <div class="surface-card" id="adminInspectorCard">
               <div class="card-header">
                 <h3 class="card-title">
-                  <i data-lucide="shield-check" style="width:19px;height:19px;color:var(--success);"></i>
-                  <span data-i18n="securityTitle">أمان الحساب وكلمة المرور</span>
+                  <i data-lucide="sliders" style="width:19px;height:19px;color:var(--success);"></i>
+                  <span data-i18n="adminInspectorTitle">معاينة وتعديل العميل</span>
                 </h3>
               </div>
-              <form onsubmit="handleChangePassword(event)">
-                <div class="form-group">
-                  <label class="form-label" data-i18n="oldPassLabel">كلمة المرور الحالية</label>
-                  <input type="password" id="currPassField" class="form-control plain" required />
-                </div>
-                <div class="form-group">
-                  <label class="form-label" data-i18n="newPassLabel">كلمة المرور الجديدة</label>
-                  <input type="password" id="newPassField" class="form-control plain" minlength="6" required />
-                </div>
-                <button type="submit" class="btn btn-secondary btn-full" data-i18n="updatePassBtn">تحديث كلمة المرور</button>
-              </form>
-
-              <div class="support-strip" style="margin-top:1.35rem;">
-                <span data-i18n="needHelp">تحتاج مساعدة في حسابك؟</span>
-                <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
-                  <i data-lucide="headphones" style="width:15px;height:15px;"></i>
-                  <span data-i18n="contactSupport">تواصل مع الدعم</span>
-                </a>
+              <div id="adminInspectorBody" style="color:var(--text-secondary); font-size:0.88rem;">
+                اختر أي عميل من القائمة لعرض شيته وتعديل مهامه أو بياناته أو الدخول لمساحته مباشرة.
               </div>
             </div>
           </div>
@@ -1659,75 +2188,193 @@
     </div>
   </div>
 
-  <!-- TASK MODAL -->
+  <!-- UPGRADED ADD/EDIT TASK + IMPORT/EXPORT & AI PROMPT MODAL -->
   <div id="taskModal" class="modal-backdrop">
     <div class="modal-dialog">
-      <div class="card-header">
-        <h3 class="card-title" data-i18n="modalTaskHeading">إضافة / تعديل موعد أو مهمة</h3>
+      <div class="card-header" style="margin-bottom:0.85rem;">
+        <h3 class="card-title" id="taskModalHeading" data-i18n="modalTaskHeading">إضافة / تعديل موعد أو مهمة</h3>
         <button type="button" class="btn btn-ghost" style="padding:0.4rem;" onclick="closeTaskModal()">
           <i data-lucide="x" style="width:19px;height:19px;"></i>
         </button>
       </div>
-      <form onsubmit="handleSaveTask(event)">
-        <input type="hidden" id="editTaskIdField" />
-        <div class="form-group">
-          <label class="form-label" data-i18n="taskTitleLabel">العنوان</label>
-          <input type="text" id="mTitleInput" class="form-control plain" required />
-        </div>
 
-        <div class="two-col">
-          <div class="form-group">
-            <label class="form-label" data-i18n="taskCatLabel">التصنيف / المادة</label>
-            <select id="mCatSelect" class="form-control plain" required></select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" data-i18n="taskTypeLabel">النوع</label>
-            <select id="mTypeSelect" class="form-control plain">
-              <option value="quiz">كويز / عرض (Quiz)</option>
-              <option value="assignment">أساينمنت / تاسك (Assignment)</option>
-              <option value="study">مذاكرة (Study)</option>
-              <option value="meeting">اجتماع / عمل (Work)</option>
-            </select>
-          </div>
-        </div>
+      <div class="modal-tabs" id="modalTabsBar">
+        <button type="button" class="modal-tab-btn active" id="tabBtnEvent" onclick="switchModalTab('event')">
+          <i data-lucide="calendar-plus" style="width:15px;height:15px;"></i>
+          <span data-i18n="tabEventForm">تفاصيل الموعد</span>
+        </button>
+        <button type="button" class="modal-tab-btn" id="tabBtnImportExport" onclick="switchModalTab('importexport')">
+          <i data-lucide="sparkles" style="width:15px;height:15px;"></i>
+          <span data-i18n="tabImportExportAI">تصدير / استيراد & AI</span>
+        </button>
+      </div>
 
-        <div class="two-col">
+      <!-- TAB 1: EVENT FORM -->
+      <div id="modalTabEvent">
+        <form onsubmit="handleSaveTask(event)">
+          <input type="hidden" id="editTaskIdField" />
           <div class="form-group">
-            <label class="form-label" data-i18n="taskDateLabel">التاريخ</label>
-            <input type="date" id="mDateInput" class="form-control plain mono" required />
+            <label class="form-label" data-i18n="taskTitleLabel">العنوان</label>
+            <input type="text" id="mTitleInput" class="form-control plain" placeholder="مثال: كويز رياضيات محاضرة 8" required />
           </div>
-          <div class="form-group">
-            <label class="form-label" data-i18n="taskTimeLabel">الساعة (التنبيه)</label>
-            <input type="time" id="mTimeInput" class="form-control plain mono" value="10:30" required />
-          </div>
-        </div>
 
-        <div class="two-col">
-          <div class="form-group">
-            <label class="form-label" data-i18n="taskDurationLabel">المدة المقدرة (دقيقة)</label>
-            <input type="number" id="mDurationInput" class="form-control plain mono" value="60" min="5" />
+          <div class="two-col">
+            <div class="form-group">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label class="form-label" data-i18n="taskCatLabel">التصنيف / المادة</label>
+                <button type="button" style="font-size:0.74rem; color:var(--accent-text); font-weight:700; margin-bottom:0.32rem;" onclick="closeTaskModal(); switchView('categories');">+ تعديل التصنيفات</button>
+              </div>
+              <select id="mCatSelect" class="form-control plain" required></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="taskTypeLabel">النوع</label>
+              <select id="mTypeSelect" class="form-control plain" onchange="onTaskTypeChange()"></select>
+            </div>
           </div>
+
+          <div class="form-group" id="customTypeBox" style="display:none; background:var(--bg-subtle); padding:0.7rem; border-radius:var(--radius-md);">
+            <label class="form-label" data-i18n="customTypeInputLabel">اكتب النوع المخصص:</label>
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+              <input type="text" id="mCustomTypeInput" class="form-control plain" placeholder="مثال: تسليم مشروع تخرج / تدريب" />
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.77rem; white-space:nowrap; cursor:pointer;">
+                <input type="checkbox" id="mSaveCustomTypeCheck" checked />
+                <span>حفظ بالقائمة</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="form-group">
+              <label class="form-label" data-i18n="taskDateLabel">التاريخ</label>
+              <input type="date" id="mDateInput" class="form-control plain mono" required />
+              <div class="quick-pills-row">
+                <button type="button" class="quick-pill" onclick="setModalQuickDate(0)">اليوم</button>
+                <button type="button" class="quick-pill" onclick="setModalQuickDate(1)">غداً</button>
+                <button type="button" class="quick-pill" onclick="setModalQuickDate(2)">بعد غد</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label class="form-label" data-i18n="taskTimeLabel">ساعة التنبيه</label>
+                <span class="mono" id="mTimeFriendlyBadge" style="font-size:0.75rem; font-weight:700; color:var(--accent-text); margin-bottom:0.32rem;">10:30 AM</span>
+              </div>
+              <div class="alarm-box-card">
+                <input type="time" id="mTimeInput" class="form-control plain mono" value="10:30" oninput="updateFriendlyTimeBadge()" required />
+                <div class="quick-pills-row">
+                  <button type="button" class="quick-pill" onclick="setModalQuickTime('09:00')">9 ص</button>
+                  <button type="button" class="quick-pill" onclick="setModalQuickTime('12:00')">12 م</button>
+                  <button type="button" class="quick-pill" onclick="setModalQuickTime('16:00')">4 م</button>
+                  <button type="button" class="quick-pill" onclick="setModalQuickTime('20:00')">8 م</button>
+                  <button type="button" class="quick-pill" onclick="setModalQuickTime('23:59')">11:59 م</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:8px; padding-top:7px; border-top:1px solid var(--border-subtle); font-size:0.77rem;">
+                  <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
+                    <input type="checkbox" id="mAlertEnabledCheck" checked />
+                    <span>تفعيل التنبيه</span>
+                  </label>
+                  <select id="mReminderOffsetSelect" class="form-control plain" style="width:auto; padding:0.24rem 0.55rem; font-size:0.76rem;">
+                    <option value="0">في الموعد بالضبط</option>
+                    <option value="15">قبل بـ 15 دقيقة</option>
+                    <option value="30">قبل بـ 30 دقيقة</option>
+                    <option value="60">قبل بساعة</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="form-group">
+              <label class="form-label" data-i18n="taskDurationLabel">المدة المقدرة (دقيقة)</label>
+              <input type="number" id="mDurationInput" class="form-control plain mono" value="60" min="5" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="taskPriorityLabel">الأولوية</label>
+              <select id="mPrioritySelect" class="form-control plain">
+                <option value="urgent">🔴 عاجل جداً (Urgent)</option>
+                <option value="high" selected>🟠 مرتفعة (High)</option>
+                <option value="medium">🟡 متوسطة (Medium)</option>
+                <option value="low">🟢 عادية (Low)</option>
+              </select>
+            </div>
+          </div>
+
           <div class="form-group">
-            <label class="form-label" data-i18n="taskPriorityLabel">الأولوية</label>
-            <select id="mPrioritySelect" class="form-control plain">
-              <option value="urgent">عاجل جداً (Urgent)</option>
-              <option value="high" selected>مرتفعة (High)</option>
-              <option value="medium">متوسطة (Medium)</option>
-              <option value="low">عادية (Low)</option>
-            </select>
+            <label class="form-label" data-i18n="taskColorLabel">لون البطاقة المميز</label>
+            <input type="hidden" id="mTaskColorInput" value="" />
+            <div class="color-swatch-row" id="taskColorSwatches"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" data-i18n="taskNotesLabel">ملاحظات وتفاصيل</label>
+            <textarea id="mNotesInput" class="form-control plain fixed-notes-area" placeholder="أضف تفاصيل إضافية هنا (الحجم ثابت للحفاظ على تناسق النافذة)..."></textarea>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:1.1rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeTaskModal()" data-i18n="cancelBtn">إلغاء</button>
+            <button type="submit" class="btn btn-primary" data-i18n="saveTaskBtn">حفظ في الجدول</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- TAB 2: EXPORT / IMPORT & AI PROMPT -->
+      <div id="modalTabImportExport" style="display:none;">
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <!-- AI Prompt Generator Box -->
+          <div style="background:var(--accent-soft); border:1px solid var(--accent-primary); border-radius:var(--radius-md); padding:0.95rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:0.55rem;">
+              <div style="font-weight:800; font-size:0.9rem; color:var(--accent-text); display:flex; align-items:center; gap:6px;">
+                <i data-lucide="bot" style="width:17px;height:17px;"></i>
+                <span data-i18n="aiPromptHeading">كود / برومبت جاهز للـ AI (انسخه مع كلامك)</span>
+              </div>
+              <button type="button" class="btn btn-primary" style="padding:0.42rem 0.85rem; font-size:0.8rem;" onclick="copyAiPrompt()">
+                <i data-lucide="copy" style="width:14px;height:14px;"></i>
+                <span data-i18n="copyAiPromptBtn">نسخ برومبت الـ AI</span>
+              </button>
+            </div>
+            <p style="font-size:0.78rem; color:var(--text-secondary); margin-bottom:0.55rem;" data-i18n="aiPromptDesc">
+              اضغط نسخ ثم الصقه في ChatGPT أو Gemini أو Claude واكتب تحته جدولك أو مواعيدك، سيعطيك كود JSON جاهز للصق بالأسفل.
+            </p>
+            <textarea id="aiPromptCodeBox" class="form-control plain fixed-code-area" style="height:110px !important; min-height:110px !important; max-height:110px !important; direction:rtl; text-align:right;" readonly></textarea>
+          </div>
+
+          <!-- Import Box -->
+          <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.95rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:0.55rem;">
+              <span style="font-weight:700; font-size:0.89rem;" data-i18n="importJsonHeading">استيراد مواعيد (Import JSON)</span>
+              <label class="btn btn-secondary" style="padding:0.38rem 0.8rem; font-size:0.78rem; cursor:pointer;">
+                <i data-lucide="upload" style="width:14px;height:14px;"></i>
+                <span data-i18n="uploadFileBtn">رفع ملف .json</span>
+                <input type="file" accept=".json,application/json" style="display:none;" onchange="handleImportFileUpload(event)" />
+              </label>
+            </div>
+            <textarea id="importJsonTextarea" class="form-control plain fixed-code-area" placeholder='[{"title":"Quiz 1","type":"quiz","categoryId":"cat_math","date":"2026-12-15","time":"10:30","duration":45,"priority":"urgent","notes":"..."}]'></textarea>
+            <button type="button" class="btn btn-primary btn-full" style="margin-top:0.65rem;" onclick="handleImportJsonText()">
+              <i data-lucide="download-cloud" style="width:16px;height:16px;"></i>
+              <span data-i18n="runImportBtn">استيراد وإضافة للجدول فوراً</span>
+            </button>
+          </div>
+
+          <!-- Export Box -->
+          <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.95rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <div style="font-weight:700; font-size:0.89rem;" data-i18n="exportHeading">تصدير جدولك (Export)</div>
+              <div style="font-size:0.77rem; color:var(--text-muted);" data-i18n="exportDesc">احفظ نسخة كاملة من مواعيدك وتصنيفاتك بصيغة JSON</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.85rem; font-size:0.8rem;" onclick="copyExportJson()">
+                <i data-lucide="copy" style="width:14px;height:14px;"></i>
+                <span data-i18n="copyJsonBtn">نسخ JSON</span>
+              </button>
+              <button type="button" class="btn btn-primary" style="padding:0.45rem 0.85rem; font-size:0.8rem;" onclick="downloadExportJson()">
+                <i data-lucide="download" style="width:14px;height:14px;"></i>
+                <span data-i18n="downloadJsonBtn">تنزيل ملف</span>
+              </button>
+            </div>
           </div>
         </div>
-
-        <div class="form-group">
-          <label class="form-label" data-i18n="taskNotesLabel">ملاحظات وتفاصيل</label>
-          <textarea id="mNotesInput" class="form-control plain" rows="2"></textarea>
-        </div>
-
-        <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:1.25rem;">
-          <button type="button" class="btn btn-secondary" onclick="closeTaskModal()" data-i18n="cancelBtn">إلغاء</button>
-          <button type="submit" class="btn btn-primary" data-i18n="saveTaskBtn">حفظ في الجدول</button>
-        </div>
-      </form>
+      </div>
     </div>
   </div>
 
@@ -1742,7 +2389,7 @@
         لحماية خصوصية حسابك، يمكنك طلب إعادة تعيين كلمة المرور مباشرة عبر فريق الدعم وسيتم الرد خلال 24 ساعة.
       </p>
       <div style="display:flex; flex-direction:column; gap:0.6rem;">
-        <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9%20%D9%81%D9%8A%20%D8%A7%D8%B3%D8%AA%D8%B9%D8%A7%D8%AF%D8%A9%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D9%88%D8%B1%20%D9%81%D9%8A%20%D9%85%D9%8A%D9%82%D8%A7%D8%AA" target="_blank" class="btn btn-primary btn-full">
+        <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9%20%D9%81%D9%8A%20%D8%A7%D8%B3%D8%AA%D8%B9%D8%A7%D8%AF%D8%A9%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D9%88%D8%B1%20%D9%81%D9%8A%20MIQAT" target="_blank" class="btn btn-primary btn-full">
           <i data-lucide="message-circle" style="width:17px;height:17px;"></i>
           <span data-i18n="whatsappSupportBtn">مراسلة الدعم عبر واتساب</span>
         </a>
@@ -1754,19 +2401,49 @@
   <div id="toastStack" class="toast-stack"></div>
 
   <script>
-    const CLOUD_ENDPOINT = "https://script.google.com/macros/s/AKfycbxUquhaG3JiRNgzhc9YCLKwajWjG2A9ETl_YzTsqf37RhCtJ7COdta9YczOME9_3Iavkw/exec";
+    const CLOUD_ENDPOINT = "https://script.google.com/macros/s/AKfycby1oXtQ_aROGzaQ5Z_uc5UfYIn4MXqjrb_CyyOBs0CbGkvJrDh42KCGSmsQNcWZiz3Ing/exec";
     const ADMIN_PHONE = "01155102419";
     const ADMIN_PASS = "Admin@2026";
 
+    const BUILTIN_TASK_TYPES = [
+      { id: "quiz", ar: "كويز / اختبار قصير", en: "Quiz / Short Test" },
+      { id: "exam", ar: "امتحان (ميدترم / فاينال)", en: "Exam (Midterm / Final)" },
+      { id: "assignment", ar: "أساينمنت / واجب", en: "Assignment / Task" },
+      { id: "lecture", ar: "محاضرة / درس", en: "Lecture / Class" },
+      { id: "lab", ar: "معمل / سكشن", en: "Lab / Section" },
+      { id: "project", ar: "مشروع", en: "Project" },
+      { id: "presentation", ar: "عرض تقديمي", en: "Presentation" },
+      { id: "study", ar: "مذاكرة / مراجعة", en: "Study / Review" },
+      { id: "meeting", ar: "اجتماع / ميتنج", en: "Meeting" },
+      { id: "work", ar: "شغل / مهمة عمل", en: "Work Task" },
+      { id: "deadline", ar: "موعد تسليم نهائي", en: "Deadline" },
+      { id: "call", ar: "مكالمة / تواصل", en: "Call / Follow-up" },
+      { id: "personal", ar: "شخصي / مشوار", en: "Personal / Errand" },
+      { id: "health", ar: "صحة / رياضة", en: "Health / Workout" },
+      { id: "reminder", ar: "تذكير عام", en: "General Reminder" }
+    ];
+
+    const ACCENT_PALETTES = [
+      { id: "indigo", nameAr: "نيلي ملكي", nameEn: "Royal Indigo", primary: "#3730A3", darkPrimary: "#6366F1", hover: "#2E278C", soft: "#EEF2FF" },
+      { id: "teal", nameAr: "زمردي", nameEn: "Emerald Teal", primary: "#0D9488", darkPrimary: "#14B8A6", hover: "#0F766E", soft: "#CCFBF1" },
+      { id: "sky", nameAr: "أزرق سماوي", nameEn: "Ocean Sky", primary: "#0284C7", darkPrimary: "#38BDF8", hover: "#0369A1", soft: "#E0F2FE" },
+      { id: "rose", nameAr: "ياقوتي", nameEn: "Rose Crimson", primary: "#E11D48", darkPrimary: "#FB7185", hover: "#BE123C", soft: "#FFE4E6" },
+      { id: "amber", nameAr: "كهرماني", nameEn: "Amber Gold", primary: "#D97706", darkPrimary: "#FBBF24", hover: "#B45309", soft: "#FEF3C7" },
+      { id: "violet", nameAr: "بنفسجي", nameEn: "Amethyst", primary: "#7C3AED", darkPrimary: "#A78BFA", hover: "#6D28D9", soft: "#EDE9FE" },
+      { id: "slate", nameAr: "فحمي أنيق", nameEn: "Carbon Slate", primary: "#334155", darkPrimary: "#94A3B8", hover: "#1E293B", soft: "#E2E8F0" }
+    ];
+
+    const SWATCH_COLORS = ["#4F46E5", "#0284C7", "#0D9488", "#059669", "#D97706", "#E11D48", "#7C3AED", "#EC4899"];
+
     const DICT = {
       ar: {
-        appName: "ميقات | MIQAT",
+        appName: "MIQAT | ميقات",
         heroTitle: "مساحتك التنفيذية لإدارة الوقت، الدراسة، والمشاريع.",
-        heroSub: "تقويم تفاعلي ذكي، مؤقتات تركيز تحسب كل دقيقة، تنبيهات صوتية دقيقة، وحساب سحابي خاص يحفظ جدولك أينما كنت.",
-        feat1Title: "تقويم وجدول أسبوعي متكامل",
-        feat1Desc: "صنّف محاضراتك، كويزاتك، ومهام عملك بألوان واضحة مع عرض فوري لمهام اليوم وغداً.",
+        heroSub: "تقويم تفاعلي ذكي، مؤقتات تركيز تحسب كل دقيقة، تنبيهات صوتية دقيقة، وشيت سحابي خاص يحفظ جدولك وكل حركاتك.",
+        feat1Title: "تقويم وجدول متكامل مع دعم الـ AI",
+        feat1Desc: "أضف مواعيدك بألوان وأنواع مخصصة أو انسخ كود الـ AI واستورد جدولك كاملاً بضغطة زر.",
         feat2Title: "استوديو التركيز وحساب الدقائق",
-        feat2Desc: "مؤقت بومودورو وساعة إيقاف تسجل عدد الدقائق الفعلية لكل مادة وتنبهك تلقائياً.",
+        feat2Desc: "مؤقت بومودورو وساعة إيقاف تسجل الدقائق الفعلية لكل مادة وتنبهك تلقائياً.",
         authSub: "سجّل دخولك للوصول إلى جدولك الشخصي",
         loginTab: "تسجيل الدخول",
         registerTab: "إنشاء حساب",
@@ -1784,8 +2461,11 @@
         navFocus: "المؤقت والتركيز",
         navCategories: "التصنيفات والمواد",
         navProfile: "حسابي والإعدادات",
+        navAdmin: "الإشراف العام",
         logoutBtn: "تسجيل الخروج",
         addTaskBtn: "إضافة موعد",
+        importExportBtn: "استيراد / AI",
+        backToAdminBtn: "العودة لحساب المشرف",
         kpiToday: "مهام ومواعيد اليوم",
         kpiQuizzes: "كويزات وعروض قادمة",
         kpiQuizzesSub: "تحتاج مراجعة واستعداد",
@@ -1802,11 +2482,6 @@
         catBreakdown: "توزيع المهام حسب التصنيف",
         todayBtn: "اليوم",
         newEventBtn: "حدث جديد",
-        allTypes: "كل الأنواع",
-        typeQuiz: "كويز / عرض",
-        typeAssignment: "أساينمنت / تاسك",
-        typeStudy: "مذاكرة",
-        typeMeeting: "اجتماع / عمل",
         focusStudioTitle: "مؤقت التركيز وساعة حساب الوقت",
         pomoMode: "مؤقت تنازلي",
         stopwatchMode: "ساعة تصاعدية",
@@ -1820,12 +2495,13 @@
         testSound: "تجربة النغمة",
         setAlarmBtn: "ضبط المنبه",
         focusLogsTitle: "سجل جلسات التركيز",
-        addCategoryTitle: "إضافة تصنيف أو مادة جديدة",
+        addCategoryTitle: "إضافة / تعديل تصنيف أو مادة",
         catNameAr: "اسم التصنيف بالعربية",
         catNameEn: "اسم التصنيف بالإنجليزية",
         catColor: "لون التمييز",
         saveCatBtn: "حفظ التصنيف",
-        existingCatsTitle: "التصنيفات النشطة",
+        existingCatsTitle: "التصنيفات والمواد النشطة (اضغط للتعديل)",
+        customTypesTitle: "الأنواع المخصصة للمواعيد",
         profileInfoTitle: "البيانات الشخصية وتفضيلات العمل",
         displayNameLabel: "الاسم المعروض في الحساب",
         userRoleTrackLabel: "المسار / التخصص",
@@ -1836,32 +2512,60 @@
         defaultFocusLenLabel: "مدة جلسة التركيز الافتراضية (دقيقة)",
         personalGoalLabel: "هدفي الرئيسي هذا الأسبوع",
         saveProfileBtn: "حفظ التعديلات",
+        appearanceTitle: "المظهر، اللغة، وألوان النظام",
+        languageSettingLabel: "لغة الواجهة",
+        themeModeLabel: "وضع العرض",
+        lightMode: "فاتح",
+        darkMode: "داكن",
+        accentThemeLabel: "لون الهوية المفضل (يُحفظ في حسابك)",
+        customAccentLabel: "أو اختر لوناً مخصصاً:",
         securityTitle: "أمان الحساب وكلمة المرور",
         oldPassLabel: "كلمة المرور الحالية",
         newPassLabel: "كلمة المرور الجديدة",
         updatePassBtn: "تحديث كلمة المرور",
+        myActivityTitle: "سجل حركاتي وتنبيهاتي الأخيرة",
         modalTaskHeading: "إضافة / تعديل موعد أو مهمة",
+        tabEventForm: "تفاصيل الموعد",
+        tabImportExportAI: "تصدير / استيراد & AI",
         taskTitleLabel: "العنوان",
         taskCatLabel: "التصنيف / المادة",
         taskTypeLabel: "النوع",
+        customTypeInputLabel: "اكتب النوع المخصص:",
         taskDateLabel: "التاريخ",
-        taskTimeLabel: "الساعة (التنبيه)",
+        taskTimeLabel: "ساعة التنبيه",
         taskDurationLabel: "المدة المقدرة (دقيقة)",
         taskPriorityLabel: "الأولوية",
+        taskColorLabel: "لون البطاقة المميز",
         taskNotesLabel: "ملاحظات وتفاصيل",
         cancelBtn: "إلغاء",
         saveTaskBtn: "حفظ في الجدول",
+        aiPromptHeading: "كود / برومبت جاهز للـ AI (انسخه مع كلامك)",
+        copyAiPromptBtn: "نسخ برومبت الـ AI",
+        aiPromptDesc: "اضغط نسخ ثم الصقه في ChatGPT أو Gemini أو Claude واكتب تحته جدولك أو مواعيدك، سيعطيك كود JSON جاهز للصق بالأسفل.",
+        importJsonHeading: "استيراد مواعيد (Import JSON)",
+        uploadFileBtn: "رفع ملف .json",
+        runImportBtn: "استيراد وإضافة للجدول فوراً",
+        exportHeading: "تصدير جدولك (Export)",
+        exportDesc: "احفظ نسخة كاملة من مواعيدك وتصنيفاتك بصيغة JSON",
+        copyJsonBtn: "نسخ JSON",
+        downloadJsonBtn: "تنزيل ملف",
         forgotTitle: "استعادة كلمة المرور",
         forgotDesc: "لحماية خصوصية حسابك، يمكنك طلب إعادة تعيين كلمة المرور مباشرة عبر فريق الدعم وسيتم الرد خلال 24 ساعة.",
         whatsappSupportBtn: "مراسلة الدعم عبر واتساب",
-        closeBtn: "إغلاق"
+        closeBtn: "إغلاق",
+        adminTotalClients: "إجمالي العملاء المسجلين",
+        adminTotalTasks: "إجمالي المهام عبر الشيتات",
+        adminTotalFocus: "إجمالي دقائق التركيز",
+        adminClientsDir: "دليل العملاء والشيتات السحابية",
+        refreshBtn: "تحديث",
+        adminInspectorTitle: "معاينة وتعديل العميل"
       },
       en: {
         appName: "MIQAT | Time OS",
         heroTitle: "Your executive workspace for time, study, and projects.",
-        heroSub: "Smart interactive calendar, minute-accurate focus studio, crisp audio alarms, and private cloud sync wherever you go.",
-        feat1Title: "Integrated Timetable & Calendar",
-        feat1Desc: "Color-code lectures, quizzes, and work tasks with instant Today & Tomorrow focus views.",
+        heroSub: "Smart interactive calendar, minute-accurate focus studio, crisp audio alerts, and a private dedicated Google Sheet logging every move.",
+        feat1Title: "Smart Calendar & AI Schedule Import",
+        feat1Desc: "Color-code events with custom types or copy our AI prompt to import full schedules in one click.",
         feat2Title: "Focus Studio & Minute Tracker",
         feat2Desc: "Pomodoro timer and stopwatch logging exact study minutes per subject with audio alerts.",
         authSub: "Sign in to access your personal schedule",
@@ -1880,9 +2584,12 @@
         navTasks: "Tasks & Quizzes",
         navFocus: "Focus & Timers",
         navCategories: "Categories & Subjects",
-        navProfile: "Profile & Settings",
+        navProfile: "Account & Settings",
+        navAdmin: "Admin Supervision",
         logoutBtn: "Sign Out",
         addTaskBtn: "New Event",
+        importExportBtn: "Import / AI",
+        backToAdminBtn: "Back to Admin",
         kpiToday: "Today's Schedule",
         kpiQuizzes: "Upcoming Quizzes",
         kpiQuizzesSub: "Require active prep",
@@ -1899,11 +2606,6 @@
         catBreakdown: "Workload by Category",
         todayBtn: "Today",
         newEventBtn: "New Event",
-        allTypes: "All Types",
-        typeQuiz: "Quiz / Presentation",
-        typeAssignment: "Assignment / Task",
-        typeStudy: "Study / Review",
-        typeMeeting: "Meeting / Work",
         focusStudioTitle: "Focus Timer & Minute Stopwatch",
         pomoMode: "Countdown",
         stopwatchMode: "Stopwatch",
@@ -1917,12 +2619,13 @@
         testSound: "Test Chime",
         setAlarmBtn: "Set Alarm",
         focusLogsTitle: "Focus Session History",
-        addCategoryTitle: "Add New Category or Subject",
+        addCategoryTitle: "Add / Edit Category or Subject",
         catNameAr: "Category Name (Arabic)",
         catNameEn: "Category Name (English)",
         catColor: "Accent Color",
         saveCatBtn: "Save Category",
-        existingCatsTitle: "Active Categories",
+        existingCatsTitle: "Active Categories (Click to Edit)",
+        customTypesTitle: "Custom Event Types",
         profileInfoTitle: "Personal Profile & Preferences",
         displayNameLabel: "Display Name",
         userRoleTrackLabel: "Focus Track",
@@ -1933,31 +2636,68 @@
         defaultFocusLenLabel: "Default Focus Duration (mins)",
         personalGoalLabel: "Primary Weekly Goal",
         saveProfileBtn: "Save Changes",
+        appearanceTitle: "Appearance, Language & System Colors",
+        languageSettingLabel: "Interface Language",
+        themeModeLabel: "Display Theme",
+        lightMode: "Light",
+        darkMode: "Dark",
+        accentThemeLabel: "System Accent Color (Saved to Profile)",
+        customAccentLabel: "Or pick a custom color:",
         securityTitle: "Account Security & Password",
         oldPassLabel: "Current Password",
         newPassLabel: "New Password",
         updatePassBtn: "Update Password",
+        myActivityTitle: "My Recent Activity & Alerts",
         modalTaskHeading: "Add / Edit Schedule Item",
+        tabEventForm: "Event Details",
+        tabImportExportAI: "Export / Import & AI",
         taskTitleLabel: "Title",
         taskCatLabel: "Category / Subject",
         taskTypeLabel: "Type",
+        customTypeInputLabel: "Enter custom type:",
         taskDateLabel: "Date",
-        taskTimeLabel: "Time (Alert)",
+        taskTimeLabel: "Alert Time",
         taskDurationLabel: "Est. Duration (mins)",
         taskPriorityLabel: "Priority",
+        taskColorLabel: "Highlight Card Color",
         taskNotesLabel: "Notes & Details",
         cancelBtn: "Cancel",
         saveTaskBtn: "Save to Schedule",
+        aiPromptHeading: "Ready AI Prompt (Copy & Paste with your text)",
+        copyAiPromptBtn: "Copy AI Prompt",
+        aiPromptDesc: "Copy this prompt, paste it into ChatGPT/Gemini/Claude along with your schedule text, and paste the JSON output below.",
+        importJsonHeading: "Import Schedule (JSON)",
+        uploadFileBtn: "Upload .json file",
+        runImportBtn: "Import into Schedule Now",
+        exportHeading: "Export Your Schedule",
+        exportDesc: "Save a full backup of your tasks and categories as JSON",
+        copyJsonBtn: "Copy JSON",
+        downloadJsonBtn: "Download File",
         forgotTitle: "Password Recovery",
         forgotDesc: "To protect your account privacy, password resets are handled directly via Support within 24 hours.",
         whatsappSupportBtn: "Message Support on WhatsApp",
-        closeBtn: "Close"
+        closeBtn: "Close",
+        adminTotalClients: "Total Registered Clients",
+        adminTotalTasks: "Total Tasks Across Sheets",
+        adminTotalFocus: "Total Focus Minutes",
+        adminClientsDir: "Clients & Cloud Sheets Directory",
+        refreshBtn: "Refresh",
+        adminInspectorTitle: "Inspect & Edit Client"
       }
     };
 
     function getAdminSeedWorkspace() {
       return {
-        profile: { track: "engineer", defaultFocus: 25, goal: "إنهاء جميع الكويزات والأساينمنتات بتفوق" },
+        profile: {
+          displayName: "يحيى وائل",
+          track: "engineer",
+          defaultFocus: 25,
+          goal: "إنهاء جميع الكويزات والأساينمنتات بتفوق",
+          lang: "ar",
+          theme: "light",
+          accent: "#3730A3",
+          customTypes: []
+        },
         categories: [
           { id: "cat_math", nameAr: "الرياضيات (Math)", nameEn: "Mathematics", color: "#4F46E5" },
           { id: "cat_ime", nameAr: "هندسة ميكانيكية (IME 211)", nameEn: "IME 211 Mech Eng", color: "#0284C7" },
@@ -1967,46 +2707,65 @@
           { id: "cat_art", nameAr: "تذوق فني (Art Appreciation)", nameEn: "Art Appreciation", color: "#E11D48" }
         ],
         tasks: [
-          { id: "t_101", title: "Task 7 - Art Appreciation", type: "assignment", categoryId: "cat_art", date: "2026-12-11", time: "09:59", duration: 60, priority: "high", completed: false, notes: "تسليم التاسك السابع صباح الجمعة الساعة 9:59 ص" },
-          { id: "t_102", title: "Assignment Math Lec 8", type: "assignment", categoryId: "cat_math", date: "2026-12-13", time: "14:00", duration: 90, priority: "high", completed: false, notes: "حل ومراجعة شيت محاضرة 8 رياضيات - الأحد" },
-          { id: "t_103", title: "SolidWorks Sheet 4: Part Modeling (IME 211)", type: "assignment", categoryId: "cat_ime", date: "2026-12-13", time: "23:59", duration: 120, priority: "high", completed: false, notes: "IME211 Introduction to Mechanical Engineering - Sunday, Dec 13" },
-          { id: "t_104", title: "CPE 211 Assignment (Groups 6 & 8)", type: "assignment", categoryId: "cat_cpe", date: "2026-12-14", time: "23:59", duration: 90, priority: "medium", completed: false, notes: "Energy, Environment & Chemical Eng. - Monday, Dec 14" },
-          { id: "t_105", title: "Quiz: Economics and Sustainable Development", type: "quiz", categoryId: "cat_econ", date: "2026-12-15", time: "10:30", duration: 45, priority: "urgent", completed: false, notes: "كويز الاقتصاد والتنمية المستدامة - الثلاثاء" },
-          { id: "t_106", title: "Assignment #8 - Electrical Circuits (ECE 211)", type: "assignment", categoryId: "cat_ece", date: "2026-12-16", time: "23:59", duration: 90, priority: "high", completed: false, notes: "ECE 211 Electrical Circuits - Wednesday, Dec 16" },
-          { id: "t_107", title: "Presentation: Fine Arts", type: "quiz", categoryId: "cat_art", date: "2026-12-17", time: "09:00", duration: 60, priority: "urgent", completed: false, notes: "عرض تقديمي Fine Arts - الخميس" },
-          { id: "t_108", title: "Quiz: Math Lec 8", type: "quiz", categoryId: "cat_math", date: "2026-12-17", time: "10:30", duration: 45, priority: "urgent", completed: false, notes: "كويز الرياضيات محاضرة 8 - الخميس" },
-          { id: "t_109", title: "IME 211 Quiz 2: Theory of Machines", type: "quiz", categoryId: "cat_ime", date: "2026-12-17", time: "12:00", duration: 45, priority: "urgent", completed: false, notes: "Introduction to Mechanical Engineering Quiz 2 - الخميس" },
-          { id: "t_110", title: "IME 211 Quiz 3: Aerospace Engineering (Aeronautics & Astronautics)", type: "quiz", categoryId: "cat_ime", date: "2026-12-17", time: "13:30", duration: 45, priority: "urgent", completed: false, notes: "Introduction to Mechanical Engineering Quiz 3 - الخميس" },
-          { id: "t_111", title: "Assignment 8: Astronautics (IME 211)", type: "assignment", categoryId: "cat_ime", date: "2026-12-17", time: "23:59", duration: 90, priority: "high", completed: false, notes: "IME211 Introduction to Mechanical Engineering - Thursday, Dec 17" },
-          { id: "t_112", title: "Task 8 - Art Appreciation (Group 8)", type: "assignment", categoryId: "cat_art", date: "2026-12-18", time: "23:59", duration: 60, priority: "medium", completed: false, notes: "Art Appreciation - Group 8 (Friday, Dec 18)" }
+          { id: "t_101", title: "Task 7 - Art Appreciation", type: "assignment", categoryId: "cat_art", date: "2026-12-11", time: "09:59", duration: 60, priority: "high", completed: false, alertEnabled: true, reminderOffset: 0, notes: "تسليم التاسك السابع صباح الجمعة الساعة 9:59 ص" },
+          { id: "t_102", title: "Assignment Math Lec 8", type: "assignment", categoryId: "cat_math", date: "2026-12-13", time: "14:00", duration: 90, priority: "high", completed: false, alertEnabled: true, reminderOffset: 0, notes: "حل ومراجعة شيت محاضرة 8 رياضيات - الأحد" },
+          { id: "t_103", title: "SolidWorks Sheet 4: Part Modeling (IME 211)", type: "assignment", categoryId: "cat_ime", date: "2026-12-13", time: "23:59", duration: 120, priority: "high", completed: false, alertEnabled: true, reminderOffset: 0, notes: "IME211 Introduction to Mechanical Engineering - Sunday, Dec 13" },
+          { id: "t_104", title: "CPE 211 Assignment (Groups 6 & 8)", type: "assignment", categoryId: "cat_cpe", date: "2026-12-14", time: "23:59", duration: 90, priority: "medium", completed: false, alertEnabled: true, reminderOffset: 0, notes: "Energy, Environment & Chemical Eng. - Monday, Dec 14" },
+          { id: "t_105", title: "Quiz: Economics and Sustainable Development", type: "quiz", categoryId: "cat_econ", date: "2026-12-15", time: "10:30", duration: 45, priority: "urgent", completed: false, alertEnabled: true, reminderOffset: 15, notes: "كويز الاقتصاد والتنمية المستدامة - الثلاثاء" },
+          { id: "t_106", title: "Assignment #8 - Electrical Circuits (ECE 211)", type: "assignment", categoryId: "cat_ece", date: "2026-12-16", time: "23:59", duration: 90, priority: "high", completed: false, alertEnabled: true, reminderOffset: 0, notes: "ECE 211 Electrical Circuits - Wednesday, Dec 16" },
+          { id: "t_107", title: "Presentation: Fine Arts", type: "presentation", categoryId: "cat_art", date: "2026-12-17", time: "09:00", duration: 60, priority: "urgent", completed: false, alertEnabled: true, reminderOffset: 15, notes: "عرض تقديمي Fine Arts - الخميس" },
+          { id: "t_108", title: "Quiz: Math Lec 8", type: "quiz", categoryId: "cat_math", date: "2026-12-17", time: "10:30", duration: 45, priority: "urgent", completed: false, alertEnabled: true, reminderOffset: 15, notes: "كويز الرياضيات محاضرة 8 - الخميس" },
+          { id: "t_109", title: "IME 211 Quiz 2: Theory of Machines", type: "quiz", categoryId: "cat_ime", date: "2026-12-17", time: "12:00", duration: 45, priority: "urgent", completed: false, alertEnabled: true, reminderOffset: 15, notes: "Introduction to Mechanical Engineering Quiz 2 - الخميس" },
+          { id: "t_110", title: "IME 211 Quiz 3: Aerospace Engineering (Aeronautics & Astronautics)", type: "quiz", categoryId: "cat_ime", date: "2026-12-17", time: "13:30", duration: 45, priority: "urgent", completed: false, alertEnabled: true, reminderOffset: 15, notes: "Introduction to Mechanical Engineering Quiz 3 - الخميس" },
+          { id: "t_111", title: "Assignment 8: Astronautics (IME 211)", type: "assignment", categoryId: "cat_ime", date: "2026-12-17", time: "23:59", duration: 90, priority: "high", completed: false, alertEnabled: true, reminderOffset: 0, notes: "IME211 Introduction to Mechanical Engineering - Thursday, Dec 17" },
+          { id: "t_112", title: "Task 8 - Art Appreciation (Group 8)", type: "assignment", categoryId: "cat_art", date: "2026-12-18", time: "23:59", duration: 60, priority: "medium", completed: false, alertEnabled: true, reminderOffset: 0, notes: "Art Appreciation - Group 8 (Friday, Dec 18)" }
         ],
-        focusLogs: []
+        focusLogs: [],
+        activityLogs: []
       };
     }
 
     function getNewUserWorkspace() {
       return {
-        profile: { track: "student", defaultFocus: 25, goal: "" },
+        profile: {
+          track: "student",
+          defaultFocus: 25,
+          goal: "",
+          lang: "ar",
+          theme: "light",
+          accent: "#3730A3",
+          customTypes: []
+        },
         categories: [
           { id: "cat_study", nameAr: "الدراسة والجامعة", nameEn: "University & Study", color: "#4F46E5" },
+          { id: "cat_science", nameAr: "العلوم والهندسة", nameEn: "Science & Engineering", color: "#0284C7" },
+          { id: "cat_tech", nameAr: "البرمجة والتقنية", nameEn: "Tech & Coding", color: "#7C3AED" },
           { id: "cat_work", nameAr: "العمل والمشاريع", nameEn: "Work & Projects", color: "#0D9488" },
-          { id: "cat_personal", nameAr: "شخصي وتطوير", nameEn: "Personal & Growth", color: "#D97706" }
+          { id: "cat_lang", nameAr: "اللغات والمهارات", nameEn: "Languages & Skills", color: "#E11D48" },
+          { id: "cat_personal", nameAr: "شخصي وصحة", nameEn: "Personal & Health", color: "#D97706" }
         ],
         tasks: [],
-        focusLogs: []
+        focusLogs: [],
+        activityLogs: []
       };
     }
 
     let appState = {
       lang: localStorage.getItem("miqat_lang") || "ar",
       theme: localStorage.getItem("miqat_theme") || "light",
+      accent: localStorage.getItem("miqat_accent") || "#3730A3",
       user: JSON.parse(localStorage.getItem("miqat_user") || "null"),
-      workspace: { profile: {}, categories: [], tasks: [], focusLogs: [] },
+      adminCreds: JSON.parse(sessionStorage.getItem("miqat_admin_creds") || "null"),
+      supervisingUser: null, // { phone, name, role, adminUserBackup, adminWorkspaceBackup, adminAlarmsBackup }
+      adminUsersCache: [],
+      inspectedClient: null,
+      workspace: { profile: {}, categories: [], tasks: [], focusLogs: [], activityLogs: [] },
       agendaFilter: "all",
-      calYear: 2026,
-      calMonth: 11,
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth(),
       alarms: JSON.parse(localStorage.getItem("miqat_alarms") || "[]"),
-      firedAlarms: new Set()
+      firedAlarms: new Set(),
+      isBackgroundSyncing: false
     };
 
     let timerObj = {
@@ -2020,17 +2779,72 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       applyTheme(appState.theme);
+      applyAccentColor(appState.accent);
       applyLanguage(appState.lang);
       updateAuthViewportHeight("login");
+      renderAccentPalettes();
+      renderColorSwatches();
       lucide.createIcons();
+
+      // Ripple wave on every button click
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn");
+        if (!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const ripple = document.createElement("span");
+        ripple.className = "btn-ripple-circle";
+        ripple.style.left = (e.clientX - rect.left) + "px";
+        ripple.style.top = (e.clientY - rect.top) + "px";
+        btn.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 650);
+      });
 
       if (appState.user) {
         loadWorkspaceFromCache(appState.user.phone);
         showWorkspace();
-        silentCloudPull();
+        silentCloudPull(false);
       }
       startClockLoop();
     });
+
+    function showKineticLoader(msgAr, msgEn, progressPct = 45) {
+      const overlay = document.getElementById("kineticLoader");
+      const caption = document.getElementById("kineticLoaderText");
+      const bar = document.getElementById("kineticLoaderProgress");
+      if (caption) caption.textContent = appState.lang === "ar" ? msgAr : msgEn;
+      if (bar) bar.style.width = progressPct + "%";
+      if (overlay) overlay.classList.add("active");
+    }
+
+    function hideKineticLoader() {
+      const overlay = document.getElementById("kineticLoader");
+      if (overlay) overlay.classList.remove("active");
+    }
+
+    function burstTaskConfetti(x, y) {
+      const colors = ["#4F46E5", "#14B8A6", "#F59E0B", "#EC4899", "#3B82F6", "#10B981"];
+      for (let i = 0; i < 24; i++) {
+        const dot = document.createElement("div");
+        dot.className = "confetti-piece";
+        dot.style.left = x + "px";
+        dot.style.top = y + "px";
+        dot.style.backgroundColor = colors[i % colors.length];
+        document.body.appendChild(dot);
+
+        const angle = (Math.PI * 2 * i) / 24 + (Math.random() * 0.4);
+        const dist = 48 + Math.random() * 70;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 22;
+        const rot = Math.random() * 380;
+
+        requestAnimationFrame(() => {
+          dot.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(0.35)`;
+          dot.style.opacity = "0";
+        });
+
+        setTimeout(() => dot.remove(), 800);
+      }
+    }
 
     function setCloudSyncStatus(state) {
       const pill = document.getElementById("cloudSyncPill");
@@ -2039,7 +2853,7 @@
       pill.classList.remove("syncing", "offline");
       if (state === "syncing") {
         pill.classList.add("syncing");
-        txt.textContent = appState.lang === "ar" ? "جاري الحفظ في الشيت..." : "Syncing to Sheet...";
+        txt.textContent = appState.lang === "ar" ? "جاري جلب ومزامنة الشيت..." : "Syncing Client Sheet...";
       } else if (state === "offline") {
         pill.classList.add("offline");
         txt.textContent = appState.lang === "ar" ? "حفظ محلي (راجع نشر الشيت)" : "Local Only (Check Sheet)";
@@ -2048,38 +2862,56 @@
       }
     }
 
-    function toggleTheme() {
-      appState.theme = appState.theme === "light" ? "dark" : "light";
-      localStorage.setItem("miqat_theme", appState.theme);
-      applyTheme(appState.theme);
+    function logActivity(action, details) {
+      if (!appState.workspace.activityLogs) appState.workspace.activityLogs = [];
+      appState.workspace.activityLogs.unshift({
+        id: "act_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+        timestamp: new Date().toISOString(),
+        action,
+        details
+      });
+      if (appState.workspace.activityLogs.length > 200) {
+        appState.workspace.activityLogs = appState.workspace.activityLogs.slice(0, 200);
+      }
+    }
+
+    // ==========================================
+    // THEME, LANGUAGE & ACCENT COLORS (IN SETTINGS)
+    // ==========================================
+    function setTheme(theme) {
+      appState.theme = theme;
+      localStorage.setItem("miqat_theme", theme);
+      applyTheme(theme);
+      applyAccentColor(appState.accent);
+      if (appState.user) {
+        if (!appState.workspace.profile) appState.workspace.profile = {};
+        appState.workspace.profile.theme = theme;
+        logActivity("SETTINGS", "تغيير المظهر إلى: " + theme);
+        syncWorkspace();
+      }
+      renderProfilePane();
     }
 
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
-      const icon = theme === "light" ? "moon" : "sun";
-      ["authThemeIcon", "topThemeIcon"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.setAttribute("data-lucide", icon);
-      });
-      lucide.createIcons();
     }
 
-    function toggleLanguage() {
-      appState.lang = appState.lang === "ar" ? "en" : "ar";
-      localStorage.setItem("miqat_lang", appState.lang);
-      applyLanguage(appState.lang);
-      if (appState.user) renderAll();
+    function setLanguage(lang) {
+      appState.lang = lang;
+      localStorage.setItem("miqat_lang", lang);
+      applyLanguage(lang);
+      if (appState.user) {
+        if (!appState.workspace.profile) appState.workspace.profile = {};
+        appState.workspace.profile.lang = lang;
+        logActivity("SETTINGS", "تغيير اللغة إلى: " + lang);
+        syncWorkspace();
+      }
     }
 
     function applyLanguage(lang) {
       const isAr = lang === "ar";
       document.documentElement.lang = lang;
       document.documentElement.dir = isAr ? "rtl" : "ltr";
-
-      const authBtn = document.getElementById("authLangBtnText");
-      const topBtn = document.getElementById("topLangBtnText");
-      if (authBtn) authBtn.textContent = isAr ? "English" : "عربي";
-      if (topBtn) topBtn.textContent = isAr ? "EN" : "عربي";
 
       const strings = DICT[lang];
       document.querySelectorAll("[data-i18n]").forEach(el => {
@@ -2089,16 +2921,12 @@
 
       const regName = document.getElementById("regName");
       if (regName) regName.placeholder = isAr ? "مثال: أحمد محمود" : "e.g. Adam Carter";
-
       const searchTask = document.getElementById("searchTaskInput");
       if (searchTask) searchTask.placeholder = isAr ? "ابحث عن مهمة أو مادة..." : "Search tasks or subjects...";
-
       const alarmNote = document.getElementById("alarmNoteField");
       if (alarmNote) alarmNote.placeholder = isAr ? "عنوان التنبيه..." : "Alarm label...";
-
       const profGoal = document.getElementById("profGoalInput");
       if (profGoal) profGoal.placeholder = isAr ? "مثال: إنهاء جميع الكويزات بتفوق" : "e.g. Complete all weekly milestones";
-
       const loginArrow = document.getElementById("loginArrowIcon");
       if (loginArrow) loginArrow.setAttribute("data-lucide", isAr ? "arrow-left" : "arrow-right");
 
@@ -2111,6 +2939,71 @@
       lucide.createIcons();
     }
 
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      if (clean.length !== 6) return { r: 55, g: 48, b: 163 };
+      return {
+        r: parseInt(clean.slice(0, 2), 16),
+        g: parseInt(clean.slice(2, 4), 16),
+        b: parseInt(clean.slice(4, 6), 16)
+      };
+    }
+
+    function adjustHex(hex, amount) {
+      const { r, g, b } = hexToRgb(hex);
+      const clamp = (v) => Math.max(0, Math.min(255, v + amount));
+      return "#" + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, "0")).join("");
+    }
+
+    function setAccentColor(hex, save = true) {
+      appState.accent = hex;
+      localStorage.setItem("miqat_accent", hex);
+      applyAccentColor(hex);
+      renderAccentPalettes();
+      if (save && appState.user) {
+        if (!appState.workspace.profile) appState.workspace.profile = {};
+        appState.workspace.profile.accent = hex;
+        logActivity("SETTINGS", "تغيير لون النظام إلى: " + hex);
+        syncWorkspace();
+      }
+    }
+
+    function applyAccentColor(hex) {
+      const palette = ACCENT_PALETTES.find(p => p.primary.toLowerCase() === hex.toLowerCase() || p.darkPrimary.toLowerCase() === hex.toLowerCase());
+      const isDark = appState.theme === "dark";
+      const primary = palette ? (isDark ? palette.darkPrimary : palette.primary) : hex;
+      const hover = palette ? (isDark ? adjustHex(palette.darkPrimary, 16) : palette.hover) : adjustHex(hex, isDark ? 16 : -18);
+      const { r, g, b } = hexToRgb(primary);
+      const soft = isDark ? `rgba(${r}, ${g}, ${b}, 0.17)` : (palette ? palette.soft : `rgba(${r}, ${g}, ${b}, 0.12)`);
+      const textCol = isDark ? adjustHex(primary, 38) : primary;
+
+      const root = document.documentElement.style;
+      root.setProperty("--accent-primary", primary);
+      root.setProperty("--accent-hover", hover);
+      root.setProperty("--accent-soft", soft);
+      root.setProperty("--accent-text", textCol);
+
+      const picker = document.getElementById("customAccentPicker");
+      if (picker) picker.value = primary;
+    }
+
+    function renderAccentPalettes() {
+      const grid = document.getElementById("accentPaletteGrid");
+      if (!grid) return;
+      grid.innerHTML = ACCENT_PALETTES.map(p => {
+        const active = appState.accent.toLowerCase() === p.primary.toLowerCase() || appState.accent.toLowerCase() === p.darkPrimary.toLowerCase();
+        return `
+          <button type="button" class="theme-palette-btn ${active ? "active" : ""}" onclick="setAccentColor('${p.primary}', true)">
+            <span style="width:16px;height:16px;border-radius:50%;background:${p.primary};flex-shrink:0;"></span>
+            <span>${appState.lang === "ar" ? p.nameAr : p.nameEn}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    // ==========================================
+    // AUTH & NON-BLOCKING FAST CLOUD SYNC
+    // ==========================================
     function updateAuthViewportHeight(mode) {
       const viewport = document.getElementById("authFormsViewport");
       const activeSlide = document.getElementById(mode === "login" ? "slideLogin" : "slideRegister");
@@ -2150,27 +3043,71 @@
 
       if (!phone || !password) return;
 
-      const btn = document.getElementById(mode === "login" ? "loginBtn" : "regBtn");
-      btn.disabled = true;
-      btn.style.opacity = "0.75";
+      showKineticLoader(
+        mode === "login" ? "جاري التحقق من رقم الهاتف وكلمة المرور..." : "جاري إنشاء حسابك وتجهيز شيت خاص لك...",
+        mode === "login" ? "Verifying phone & password..." : "Creating your dedicated Google Sheet...",
+        40
+      );
 
       try {
-        const data = await cloudPost({ action: mode, phone, password, name });
-        if (data.success) {
-          appState.user = data.user;
-          appState.workspace = data.workspace;
-          if (!appState.workspace.profile) appState.workspace.profile = { track: "student", defaultFocus: 25, goal: "" };
-          localStorage.setItem("miqat_user", JSON.stringify(data.user));
-          saveWorkspaceToCache(phone, appState.workspace);
-          showWorkspace();
-          setCloudSyncStatus("synced");
-          toast(appState.lang === "ar" ? `أهلاً بك يا ${data.user.name} (تم الربط بالشيت)` : `Welcome, ${data.user.name}`);
-          return;
+        if (mode === "login") {
+          // Fast two-phase login: verify credentials quickly first, then enter workspace immediately while fetching full sheet in background!
+          let data = await cloudPost({ action: "auth_verify", phone, password });
+
+          // Graceful fallback if older sheet.js is still deployed
+          if (!data.success && data.message === "طلب غير معروف") {
+            data = await cloudPost({ action: "login", phone, password });
+          }
+
+          if (data.success) {
+            showKineticLoader("تم التحقق! جاري فتح مساحتك وجلب الشيت...", "Verified! Opening workspace...", 92);
+            appState.user = data.user;
+            if (data.user.role === "admin") {
+              appState.adminCreds = { phone: data.user.phone, password };
+              sessionStorage.setItem("miqat_admin_creds", JSON.stringify(appState.adminCreds));
+            }
+            localStorage.setItem("miqat_user", JSON.stringify(data.user));
+
+            if (data.workspace) {
+              appState.workspace = normalizeWorkspaceStructure(data.workspace);
+              if (Array.isArray(data.alarms)) {
+                appState.alarms = data.alarms;
+                localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+              }
+              saveWorkspaceToCache(data.user.phone, appState.workspace);
+              showWorkspace();
+              setCloudSyncStatus("synced");
+            } else {
+              // Fast verify path: enter workspace right away and pull client sheet asynchronously!
+              const hasCache = loadWorkspaceFromCache(data.user.phone);
+              showWorkspace(!hasCache);
+              silentCloudPull(true);
+            }
+            toast(appState.lang === "ar" ? `أهلاً بك يا ${data.user.name}` : `Welcome, ${data.user.name}`);
+            return;
+          } else {
+            toast(data.message || (appState.lang === "ar" ? "بيانات الدخول غير صحيحة" : "Invalid credentials"), "danger");
+            return;
+          }
         } else {
-          toast(data.message || (appState.lang === "ar" ? "بيانات الدخول غير صحيحة" : "Invalid credentials"), "danger");
-          return;
+          const data = await cloudPost({ action: "register", phone, password, name });
+          if (data.success) {
+            showKineticLoader("تم إنشاء الشيت الخاص بك بنجاح!", "Your dedicated sheet is ready!", 100);
+            appState.user = data.user;
+            appState.workspace = normalizeWorkspaceStructure(data.workspace);
+            localStorage.setItem("miqat_user", JSON.stringify(data.user));
+            saveWorkspaceToCache(data.user.phone, appState.workspace);
+            showWorkspace();
+            setCloudSyncStatus("synced");
+            toast(appState.lang === "ar" ? `أهلاً بك يا ${data.user.name} (تم إنشاء شيت خاص بك)` : `Welcome, ${data.user.name}`);
+            return;
+          } else {
+            toast(data.message || (appState.lang === "ar" ? "تعذر إنشاء الحساب" : "Registration failed"), "danger");
+            return;
+          }
         }
       } catch (err) {
+        // Offline local fallback
         let users = JSON.parse(localStorage.getItem("miqat_users_db") || "{}");
         if (!users[ADMIN_PHONE]) {
           users[ADMIN_PHONE] = { phone: ADMIN_PHONE, password: ADMIN_PASS, name: "يحيى وائل", role: "admin" };
@@ -2184,6 +3121,10 @@
             return;
           }
           appState.user = { phone: u.phone, name: u.name, role: u.role };
+          if (u.role === "admin") {
+            appState.adminCreds = { phone: u.phone, password };
+            sessionStorage.setItem("miqat_admin_creds", JSON.stringify(appState.adminCreds));
+          }
           localStorage.setItem("miqat_user", JSON.stringify(appState.user));
           loadWorkspaceFromCache(phone);
           showWorkspace();
@@ -2203,21 +3144,30 @@
           setCloudSyncStatus("offline");
         }
       } finally {
-        btn.disabled = false;
-        btn.style.opacity = "1";
+        setTimeout(hideKineticLoader, 240);
       }
+    }
+
+    function normalizeWorkspaceStructure(ws) {
+      const base = ws || getNewUserWorkspace();
+      if (!base.profile) base.profile = { track: "student", defaultFocus: 25, goal: "", lang: "ar", theme: "light", accent: "#3730A3", customTypes: [] };
+      if (!Array.isArray(base.profile.customTypes)) base.profile.customTypes = [];
+      if (!Array.isArray(base.categories)) base.categories = getNewUserWorkspace().categories;
+      if (!Array.isArray(base.tasks)) base.tasks = [];
+      if (!Array.isArray(base.focusLogs)) base.focusLogs = [];
+      if (!Array.isArray(base.activityLogs)) base.activityLogs = [];
+      return base;
     }
 
     function loadWorkspaceFromCache(phone) {
       const raw = localStorage.getItem("miqat_ws_" + phone);
       if (raw) {
-        appState.workspace = JSON.parse(raw);
+        appState.workspace = normalizeWorkspaceStructure(JSON.parse(raw));
+        return true;
       } else {
         appState.workspace = phone === ADMIN_PHONE ? getAdminSeedWorkspace() : getNewUserWorkspace();
         saveWorkspaceToCache(phone, appState.workspace);
-      }
-      if (!appState.workspace.profile) {
-        appState.workspace.profile = { track: "student", defaultFocus: 25, goal: "" };
+        return false;
       }
     }
 
@@ -2231,11 +3181,31 @@
       renderAll();
       setCloudSyncStatus("syncing");
 
+      // If Admin is impersonating a client directly, push via admin_update_user_workspace!
+      if (appState.supervisingUser && appState.adminCreds) {
+        try {
+          const res = await cloudPost({
+            action: "admin_update_user_workspace",
+            adminPhone: appState.adminCreds.phone,
+            adminPassword: appState.adminCreds.password,
+            targetPhone: appState.user.phone,
+            workspace: appState.workspace,
+            alarms: appState.alarms,
+            note: "تعديل مباشر من المشرف في مساحة العميل"
+          });
+          setCloudSyncStatus(res.success ? "synced" : "offline");
+        } catch (e) {
+          setCloudSyncStatus("offline");
+        }
+        return;
+      }
+
       try {
         const res = await cloudPost({
           action: "sync_push",
           phone: appState.user.phone,
-          workspace: appState.workspace
+          workspace: appState.workspace,
+          alarms: appState.alarms
         });
         setCloudSyncStatus(res.success ? "synced" : "offline");
       } catch (e) {
@@ -2243,37 +3213,78 @@
       }
     }
 
-    async function silentCloudPull() {
+    async function silentCloudPull(logLogin = false) {
       if (!appState.user) return;
+      appState.isBackgroundSyncing = true;
       setCloudSyncStatus("syncing");
       try {
-        const data = await cloudPost({ action: "sync_pull", phone: appState.user.phone });
+        const data = await cloudPost({ action: "sync_pull", phone: appState.user.phone, logLogin });
         if (data.success && data.workspace) {
-          appState.workspace = data.workspace;
-          if (!appState.workspace.profile) appState.workspace.profile = { track: "student", defaultFocus: 25, goal: "" };
+          appState.workspace = normalizeWorkspaceStructure(data.workspace);
+          if (Array.isArray(data.alarms)) {
+            appState.alarms = data.alarms;
+            localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+          }
+          // Apply cloud profile preferences if saved
+          const prof = appState.workspace.profile;
+          if (prof.theme && prof.theme !== appState.theme) {
+            appState.theme = prof.theme;
+            localStorage.setItem("miqat_theme", prof.theme);
+            applyTheme(prof.theme);
+          }
+          if (prof.accent && prof.accent !== appState.accent) {
+            appState.accent = prof.accent;
+            localStorage.setItem("miqat_accent", prof.accent);
+            applyAccentColor(prof.accent);
+          }
+          if (prof.lang && prof.lang !== appState.lang) {
+            appState.lang = prof.lang;
+            localStorage.setItem("miqat_lang", prof.lang);
+            applyLanguage(prof.lang);
+          }
+
           saveWorkspaceToCache(appState.user.phone, appState.workspace);
+          appState.isBackgroundSyncing = false;
           renderAll();
           setCloudSyncStatus("synced");
         } else {
+          appState.isBackgroundSyncing = false;
+          renderAll();
           setCloudSyncStatus("offline");
         }
       } catch (e) {
+        appState.isBackgroundSyncing = false;
+        renderAll();
         setCloudSyncStatus("offline");
       }
     }
 
-    function showWorkspace() {
+    function showWorkspace(showSkeleton = false) {
       document.getElementById("authPortal").style.display = "none";
       document.getElementById("workspaceShell").classList.add("active");
+
+      const adminBtn = document.getElementById("navAdminBtn");
+      if (adminBtn) {
+        const isAdmin = appState.user && appState.user.role === "admin" && !appState.supervisingUser;
+        adminBtn.style.display = isAdmin ? "flex" : "none";
+      }
 
       const defMins = Number(appState.workspace.profile?.defaultFocus) || 25;
       applyTimerPreset(defMins);
 
       updateSidebarUserDisplay();
       renderAll();
+
+      if (showSkeleton) {
+        const ag = document.getElementById("dashboardAgendaContainer");
+        if (ag && !appState.workspace.tasks.length) {
+          ag.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div>`;
+        }
+      }
     }
 
     function updateSidebarUserDisplay() {
+      if (!appState.user) return;
       document.getElementById("sidebarUserName").textContent = appState.user.name;
       document.getElementById("sidebarUserPhone").textContent = appState.user.phone;
       document.getElementById("avatarInitial").textContent = appState.user.name.charAt(0).toUpperCase();
@@ -2290,7 +3301,11 @@
 
     function logoutUser() {
       localStorage.removeItem("miqat_user");
+      sessionStorage.removeItem("miqat_admin_creds");
       appState.user = null;
+      appState.adminCreds = null;
+      appState.supervisingUser = null;
+      document.getElementById("supervisionBanner").classList.remove("active");
       document.getElementById("workspaceShell").classList.remove("active");
       document.getElementById("authPortal").style.display = "grid";
       switchAuthMode("login");
@@ -2310,11 +3325,13 @@
         tasks: "navTasks",
         focus: "navFocus",
         categories: "navCategories",
-        profile: "navProfile"
+        profile: "navProfile",
+        admin: "navAdmin"
       };
       document.getElementById("activeViewTitle").textContent = DICT[appState.lang][titleKeys[viewId]];
       toggleDrawer(false);
       renderAll();
+      if (viewId === "admin") loadAdminUsersList();
     }
 
     function toggleDrawer(open) {
@@ -2325,6 +3342,7 @@
     function renderAll() {
       updateSidebarUserDisplay();
       populateCategoryDropdowns();
+      populateTaskTypeDropdowns();
       renderDashboardPane();
       renderCalendarPane();
       renderTasksPane();
@@ -2334,17 +3352,64 @@
       lucide.createIcons();
     }
 
-    function todayISO() { return new Date().toISOString().split("T")[0]; }
+    // Local timezone-safe ISO date helpers!
+    function toLocalISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function todayISO() { return toLocalISO(new Date()); }
     function tomorrowISO() {
       const d = new Date();
       d.setDate(d.getDate() + 1);
-      return d.toISOString().split("T")[0];
+      return toLocalISO(d);
     }
 
     function findCategory(id) {
       return appState.workspace.categories.find(c => c.id === id) || {
         nameAr: "عام", nameEn: "General", color: "#64748B"
       };
+    }
+
+    function getAllTaskTypes() {
+      const custom = (appState.workspace.profile?.customTypes || []).map(ct => ({
+        id: "custom_" + ct,
+        ar: ct,
+        en: ct,
+        isCustom: true
+      }));
+      return [...BUILTIN_TASK_TYPES, ...custom];
+    }
+
+    function getTaskTypeLabel(t) {
+      if (t.typeLabel) return t.typeLabel;
+      const found = getAllTaskTypes().find(x => x.id === t.type);
+      if (found) return appState.lang === "ar" ? found.ar : found.en;
+      return t.type || (appState.lang === "ar" ? "عام" : "General");
+    }
+
+    function populateTaskTypeDropdowns() {
+      const allTypes = getAllTaskTypes();
+      const mSel = document.getElementById("mTypeSelect");
+      if (mSel) {
+        const prev = mSel.value;
+        mSel.innerHTML = allTypes.map(tp =>
+          `<option value="${tp.id}">${appState.lang === "ar" ? tp.ar : tp.en}</option>`
+        ).join("") + `<option value="other">${appState.lang === "ar" ? "➕ أخرى — كتابة نوع مخصص..." : "➕ Other — Custom type..."}</option>`;
+        if (prev && [...mSel.options].some(o => o.value === prev)) mSel.value = prev;
+      }
+
+      const fSel = document.getElementById("filterTypeSelect");
+      if (fSel) {
+        const prevF = fSel.value || "all";
+        const allOpt = `<option value="all">${appState.lang === "ar" ? "كل الأنواع" : "All Types"}</option>`;
+        fSel.innerHTML = allOpt + allTypes.map(tp =>
+          `<option value="${tp.id}">${appState.lang === "ar" ? tp.ar : tp.en}</option>`
+        ).join("");
+        fSel.value = [...fSel.options].some(o => o.value === prevF) ? prevF : "all";
+      }
     }
 
     function setAgendaFilter(f) {
@@ -2364,7 +3429,7 @@
 
       const todayList = tasks.filter(t => t.date === tdy);
       const tmrList = tasks.filter(t => t.date === tmr);
-      const quizList = tasks.filter(t => t.type === "quiz" && !t.completed);
+      const quizList = tasks.filter(t => (t.type === "quiz" || t.type === "exam" || t.type === "presentation") && !t.completed);
       const doneCount = tasks.filter(t => t.completed).length;
       const totalFocus = appState.workspace.focusLogs.reduce((s, x) => s + (x.minutes || 0), 0);
 
@@ -2387,11 +3452,15 @@
       if (appState.agendaFilter === "tomorrow") list = list.filter(t => t.date === tmr);
 
       const container = document.getElementById("dashboardAgendaContainer");
-      container.innerHTML = list.length
-        ? list.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
-        : `<div style="text-align:center;padding:2rem;color:var(--text-muted);">${
-            appState.lang === "ar" ? "لا توجد مهام مجدولة في هذا النطاق" : "No scheduled items here"
-          }</div>`;
+      if (appState.isBackgroundSyncing && !list.length) {
+        container.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line"></div>`;
+      } else {
+        container.innerHTML = list.length
+          ? list.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
+          : `<div style="text-align:center;padding:2rem;color:var(--text-muted);">${
+              appState.lang === "ar" ? "لا توجد مهام مجدولة في هذا النطاق" : "No scheduled items here"
+            }</div>`;
+      }
 
       const barsEl = document.getElementById("dashCategoryBars");
       barsEl.innerHTML = appState.workspace.categories.map(c => {
@@ -2412,9 +3481,19 @@
       }).join("");
     }
 
+    function format12Hour(hhmm) {
+      if (!hhmm || !hhmm.includes(":")) return hhmm || "";
+      const [hStr, mStr] = hhmm.split(":");
+      let h = parseInt(hStr, 10);
+      const suffix = h >= 12 ? (appState.lang === "ar" ? "م" : "PM") : (appState.lang === "ar" ? "ص" : "AM");
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${suffix}`;
+    }
+
     function buildAgendaCardHTML(t, idx = 0) {
       const cat = findCategory(t.categoryId);
       const catLabel = appState.lang === "ar" ? cat.nameAr : cat.nameEn;
+      const cardColor = t.color || cat.color;
       const tdy = todayISO();
       const tmr = tomorrowISO();
 
@@ -2422,32 +3501,26 @@
       if (t.date === tdy) dateDisplay = (appState.lang === "ar" ? "اليوم • " : "Today • ") + t.date;
       else if (t.date === tmr) dateDisplay = (appState.lang === "ar" ? "غداً • " : "Tomorrow • ") + t.date;
 
-      const typeMap = {
-        quiz: appState.lang === "ar" ? "كويز / عرض" : "Quiz / Talk",
-        assignment: appState.lang === "ar" ? "أساينمنت" : "Assignment",
-        study: appState.lang === "ar" ? "مذاكرة" : "Study",
-        meeting: appState.lang === "ar" ? "اجتماع" : "Meeting"
-      };
-
+      const typeLabel = getTaskTypeLabel(t);
       const delay = Math.min(idx * 0.04, 0.35);
 
       return `
-        <div class="agenda-row cascade-item ${t.completed ? "is-done" : ""}" style="border-inline-start-color:${cat.color}; animation-delay:${delay}s;">
+        <div class="agenda-row cascade-item ${t.completed ? "is-done" : ""}" id="task_row_${t.id}" style="border-inline-start-color:${cardColor}; animation-delay:${delay}s;">
           <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;">
-            <button type="button" class="check-circle ${t.completed ? "checked" : ""}" onclick="toggleTaskDone('${t.id}')">
+            <button type="button" class="check-circle ${t.completed ? "checked" : ""}" onclick="toggleTaskDone(event, '${t.id}')">
               ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
             </button>
             <div style="min-width:0;flex:1;">
-              <div class="agenda-name" style="font-weight:700;font-size:0.95rem;">${t.title}</div>
-              ${t.notes ? `<div style="font-size:0.81rem;color:var(--text-secondary);margin-top:2px;">${t.notes}</div>` : ""}
+              <div class="agenda-name" style="font-weight:700;font-size:0.95rem;">${escapeHtml(t.title)}</div>
+              ${t.notes ? `<div style="font-size:0.81rem;color:var(--text-secondary);margin-top:2px;">${escapeHtml(t.notes)}</div>` : ""}
               <div class="agenda-tags">
-                <span class="chip" style="background:${cat.color}20;color:${cat.color};">${catLabel}</span>
-                <span class="chip" style="background:var(--bg-subtle);">${typeMap[t.type] || t.type}</span>
+                <span class="chip" style="background:${cardColor}20;color:${cardColor};">${escapeHtml(catLabel)}</span>
+                <span class="chip" style="background:var(--bg-subtle);">${escapeHtml(typeLabel)}</span>
                 <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
                   <i data-lucide="calendar" style="width:12px;height:12px;"></i> ${dateDisplay}
                 </span>
                 <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
-                  <i data-lucide="clock" style="width:12px;height:12px;"></i> ${t.time} (${t.duration}m)
+                  <i data-lucide="${t.alertEnabled === false ? "bell-off" : "bell"}" style="width:12px;height:12px;color:${t.alertEnabled === false ? "var(--text-muted)" : "var(--warning)"};"></i> ${format12Hour(t.time)} (${t.duration}m)
                 </span>
               </div>
             </div>
@@ -2456,7 +3529,7 @@
             <button type="button" class="btn btn-ghost" style="padding:6px;" onclick="focusTaskNow('${t.id}')" title="Focus">
               <i data-lucide="play" style="width:15px;height:15px;color:var(--success);"></i>
             </button>
-            <button type="button" class="btn btn-ghost" style="padding:6px;" onclick="openTaskModal('${t.id}')" title="Edit">
+            <button type="button" class="btn btn-ghost" style="padding:6px;" onclick="openTaskModal('${t.id}', 'event')" title="Edit">
               <i data-lucide="edit-3" style="width:15px;height:15px;"></i>
             </button>
             <button type="button" class="btn btn-ghost" style="padding:6px;" onclick="removeTask('${t.id}')" title="Delete">
@@ -2465,6 +3538,10 @@
           </div>
         </div>
       `;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
     function stepCalendarMonth(delta) {
@@ -2508,7 +3585,8 @@
 
         const pills = events.map(ev => {
           const cat = findCategory(ev.categoryId);
-          return `<div class="cal-pill" style="background:${cat.color};" title="${ev.time} ${ev.title}">${ev.time} ${ev.title}</div>`;
+          const col = ev.color || cat.color;
+          return `<div class="cal-pill" style="background:${col};" title="${ev.time} ${escapeHtml(ev.title)}">${ev.time} ${escapeHtml(ev.title)}</div>`;
         }).join("");
 
         cellsHtml += `
@@ -2531,7 +3609,7 @@
         .filter(t => {
           const matchText = t.title.toLowerCase().includes(q) || (t.notes || "").toLowerCase().includes(q);
           const matchCat = cat === "all" || t.categoryId === cat;
-          const matchType = typ === "all" || t.type === typ;
+          const matchType = typ === "all" || t.type === typ || ("custom_" + (t.typeLabel || "")) === typ;
           return matchText && matchCat && matchType;
         })
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
@@ -2544,32 +3622,118 @@
       lucide.createIcons();
     }
 
-    function openTaskModal(id = null) {
+    // ==========================================
+    // TASK MODAL, COLOR SWATCHES, AI PROMPT & IMPORT/EXPORT
+    // ==========================================
+    function renderColorSwatches() {
+      const taskRow = document.getElementById("taskColorSwatches");
+      if (taskRow) {
+        const selected = document.getElementById("mTaskColorInput")?.value || "";
+        taskRow.innerHTML = `
+          <button type="button" class="quick-pill ${!selected ? "active" : ""}" onclick="selectTaskColor('')">${appState.lang === "ar" ? "لون التصنيف" : "Category Color"}</button>
+        ` + SWATCH_COLORS.map(c => `
+          <button type="button" class="color-swatch ${selected === c ? "active" : ""}" style="background:${c};" onclick="selectTaskColor('${c}')"></button>
+        `).join("") + `
+          <input type="color" value="${selected || "#4F46E5"}" onchange="selectTaskColor(this.value)" style="width:28px;height:28px;border:none;border-radius:50%;cursor:pointer;" title="Custom Color" />
+        `;
+      }
+
+      const catRow = document.getElementById("catSwatchRow");
+      if (catRow) {
+        const cVal = document.getElementById("catColorField")?.value || "#4F46E5";
+        catRow.innerHTML = SWATCH_COLORS.map(c => `
+          <button type="button" class="color-swatch ${cVal.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" onclick="document.getElementById('catColorField').value='${c}'; renderColorSwatches();"></button>
+        `).join("");
+      }
+    }
+
+    function selectTaskColor(hex) {
+      document.getElementById("mTaskColorInput").value = hex;
+      renderColorSwatches();
+    }
+
+    function switchModalTab(tab) {
+      const isEvent = tab === "event";
+      document.getElementById("tabBtnEvent").classList.toggle("active", isEvent);
+      document.getElementById("tabBtnImportExport").classList.toggle("active", !isEvent);
+      document.getElementById("modalTabEvent").style.display = isEvent ? "block" : "none";
+      document.getElementById("modalTabImportExport").style.display = isEvent ? "none" : "block";
+      if (!isEvent) refreshAiPromptTemplate();
+      lucide.createIcons();
+    }
+
+    function onTaskTypeChange() {
+      const val = document.getElementById("mTypeSelect").value;
+      document.getElementById("customTypeBox").style.display = val === "other" ? "block" : "none";
+    }
+
+    function setModalQuickDate(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      document.getElementById("mDateInput").value = toLocalISO(d);
+    }
+
+    function setModalQuickTime(hhmm) {
+      document.getElementById("mTimeInput").value = hhmm;
+      updateFriendlyTimeBadge();
+    }
+
+    function updateFriendlyTimeBadge() {
+      const val = document.getElementById("mTimeInput").value;
+      const badge = document.getElementById("mTimeFriendlyBadge");
+      if (badge) badge.textContent = format12Hour(val);
+    }
+
+    function openTaskModal(id = null, initialTab = "event") {
       populateCategoryDropdowns();
+      populateTaskTypeDropdowns();
+      switchModalTab(initialTab);
       document.getElementById("editTaskIdField").value = id || "";
+      document.getElementById("customTypeBox").style.display = "none";
+      document.getElementById("mCustomTypeInput").value = "";
+
       if (id) {
         const t = appState.workspace.tasks.find(x => x.id === id);
         if (!t) return;
         document.getElementById("mTitleInput").value = t.title;
         document.getElementById("mCatSelect").value = t.categoryId;
-        document.getElementById("mTypeSelect").value = t.type;
+
+        const mType = document.getElementById("mTypeSelect");
+        if ([...mType.options].some(o => o.value === t.type)) {
+          mType.value = t.type;
+        } else if (t.typeLabel) {
+          mType.value = "other";
+          document.getElementById("customTypeBox").style.display = "block";
+          document.getElementById("mCustomTypeInput").value = t.typeLabel;
+        }
+
         document.getElementById("mDateInput").value = t.date;
         document.getElementById("mTimeInput").value = t.time;
-        document.getElementById("mDurationInput").value = t.duration;
-        document.getElementById("mPrioritySelect").value = t.priority;
+        document.getElementById("mDurationInput").value = t.duration || 60;
+        document.getElementById("mPrioritySelect").value = t.priority || "high";
+        document.getElementById("mAlertEnabledCheck").checked = t.alertEnabled !== false;
+        document.getElementById("mReminderOffsetSelect").value = String(t.reminderOffset || 0);
+        document.getElementById("mTaskColorInput").value = t.color || "";
         document.getElementById("mNotesInput").value = t.notes || "";
       } else {
         document.getElementById("mTitleInput").value = "";
         document.getElementById("mDateInput").value = todayISO();
         document.getElementById("mTimeInput").value = "10:30";
         document.getElementById("mDurationInput").value = 60;
+        document.getElementById("mPrioritySelect").value = "high";
+        document.getElementById("mAlertEnabledCheck").checked = true;
+        document.getElementById("mReminderOffsetSelect").value = "0";
+        document.getElementById("mTaskColorInput").value = "";
         document.getElementById("mNotesInput").value = "";
       }
+
+      updateFriendlyTimeBadge();
+      renderColorSwatches();
       document.getElementById("taskModal").classList.add("open");
     }
 
     function openTaskModalOnDate(iso) {
-      openTaskModal();
+      openTaskModal(null, "event");
       document.getElementById("mDateInput").value = iso;
     }
 
@@ -2580,15 +3744,39 @@
     function handleSaveTask(e) {
       e.preventDefault();
       const id = document.getElementById("editTaskIdField").value;
+      let typeVal = document.getElementById("mTypeSelect").value;
+      let typeLabel = "";
+
+      if (typeVal === "other") {
+        const customText = document.getElementById("mCustomTypeInput").value.trim();
+        if (!customText) {
+          toast(appState.lang === "ar" ? "يرجى كتابة اسم النوع المخصص" : "Please enter custom type", "warning");
+          return;
+        }
+        typeLabel = customText;
+        typeVal = "custom_" + customText;
+        if (document.getElementById("mSaveCustomTypeCheck").checked) {
+          if (!appState.workspace.profile) appState.workspace.profile = {};
+          if (!Array.isArray(appState.workspace.profile.customTypes)) appState.workspace.profile.customTypes = [];
+          if (!appState.workspace.profile.customTypes.includes(customText)) {
+            appState.workspace.profile.customTypes.push(customText);
+          }
+        }
+      }
+
       const obj = {
         id: id || "t_" + Date.now(),
         title: document.getElementById("mTitleInput").value.trim(),
         categoryId: document.getElementById("mCatSelect").value,
-        type: document.getElementById("mTypeSelect").value,
+        type: typeVal,
+        typeLabel: typeLabel || undefined,
         date: document.getElementById("mDateInput").value,
         time: document.getElementById("mTimeInput").value,
         duration: Number(document.getElementById("mDurationInput").value) || 45,
         priority: document.getElementById("mPrioritySelect").value,
+        color: document.getElementById("mTaskColorInput").value || "",
+        alertEnabled: document.getElementById("mAlertEnabledCheck").checked,
+        reminderOffset: Number(document.getElementById("mReminderOffsetSelect").value) || 0,
         notes: document.getElementById("mNotesInput").value.trim(),
         completed: false
       };
@@ -2599,29 +3787,204 @@
           obj.completed = appState.workspace.tasks[idx].completed;
           appState.workspace.tasks[idx] = obj;
         }
+        logActivity("TASK_EDIT", `تعديل موعد: ${obj.title} (${obj.date} ${obj.time})`);
       } else {
         appState.workspace.tasks.push(obj);
+        logActivity("TASK_ADD", `إضافة موعد: ${obj.title} (${obj.date} ${obj.time})`);
       }
 
       closeTaskModal();
       syncWorkspace();
-      toast(appState.lang === "ar" ? "تم حفظ الموعد في جدولك" : "Saved to your schedule");
+      toast(appState.lang === "ar" ? "تم حفظ الموعد في جدولك والشيت" : "Saved to your schedule & sheet");
     }
 
-    function toggleTaskDone(id) {
+    function toggleTaskDone(event, id) {
       const t = appState.workspace.tasks.find(x => x.id === id);
-      if (t) {
-        t.completed = !t.completed;
-        syncWorkspace();
+      if (!t) return;
+      const becomingDone = !t.completed;
+      t.completed = becomingDone;
+
+      if (becomingDone && event) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        burstTaskConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      }
+
+      logActivity(becomingDone ? "TASK_DONE" : "TASK_REOPEN", `${becomingDone ? "إتمام" : "إعادة فتح"}: ${t.title}`);
+      syncWorkspace();
+
+      if (becomingDone) {
+        const row = document.getElementById("task_row_" + id);
+        if (row) row.classList.add("just-completed");
       }
     }
 
     function removeTask(id) {
+      const t = appState.workspace.tasks.find(x => x.id === id);
       appState.workspace.tasks = appState.workspace.tasks.filter(x => x.id !== id);
+      logActivity("TASK_DELETE", `حذف موعد: ${t ? t.title : id}`);
       syncWorkspace();
       toast(appState.lang === "ar" ? "تم حذف الموعد" : "Item removed");
     }
 
+    // AI Prompt & Export / Import
+    function refreshAiPromptTemplate() {
+      const catsList = appState.workspace.categories.map(c => `{"id":"${c.id}","name":"${c.nameAr} / ${c.nameEn}"}`).join(", ");
+      const typesList = BUILTIN_TASK_TYPES.map(t => t.id).join(", ");
+      const prompt = `أنا أستخدم نظام MIQAT لإدارة الوقت. حوّل المواعيد والمهام التي سأرسلها لك في رسالتي إلى كود JSON فقط (بدون أي شرح إضافي خارج كود JSON) مطابق تماماً لهذه الصيغة حتى أعمل له Import مباشرة:
+
+{
+  "tasks": [
+    {
+      "title": "عنوان المهمة أو الموعد",
+      "type": "اختر من: ${typesList} أو اكتب نوع مخصص",
+      "categoryId": "اختر id مناسب من تصنيفاتي الحالية بالأسفل",
+      "date": "YYYY-MM-DD (مثال ${todayISO()})",
+      "time": "HH:MM بصيغة 24 ساعة (مثال 14:30)",
+      "duration": 60,
+      "priority": "urgent أو high أو medium أو low",
+      "alertEnabled": true,
+      "reminderOffset": 0,
+      "notes": "ملاحظات مختصرة"
+    }
+  ]
+}
+
+تصنيفاتي الحالية: [${catsList}]
+تاريخ اليوم المرجعي: ${todayISO()}
+
+النص / الجدول المطلوب تحويله:
+[اكتب مواعيدك أو الصق جدولك هنا...]`;
+
+      const box = document.getElementById("aiPromptCodeBox");
+      if (box) box.value = prompt;
+    }
+
+    function copyAiPrompt() {
+      refreshAiPromptTemplate();
+      const box = document.getElementById("aiPromptCodeBox");
+      navigator.clipboard.writeText(box.value).then(() => {
+        toast(appState.lang === "ar" ? "تم نسخ برومبت الـ AI! الصقه مع كلامك في أي ذكاء اصطناعي" : "AI Prompt copied to clipboard!");
+      });
+    }
+
+    function getExportPayload() {
+      return JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        app: "MIQAT",
+        categories: appState.workspace.categories,
+        tasks: appState.workspace.tasks
+      }, null, 2);
+    }
+
+    function copyExportJson() {
+      navigator.clipboard.writeText(getExportPayload()).then(() => {
+        logActivity("EXPORT", "نسخ الجدول بصيغة JSON");
+        syncWorkspace();
+        toast(appState.lang === "ar" ? "تم نسخ بيانات جدولك كـ JSON" : "Schedule JSON copied");
+      });
+    }
+
+    function downloadExportJson() {
+      const blob = new Blob([getExportPayload()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `MIQAT_Schedule_${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      logActivity("EXPORT", "تصدير ملف JSON للجدول");
+      syncWorkspace();
+      toast(appState.lang === "ar" ? "تم تنزيل ملف الجدول" : "Schedule file downloaded");
+    }
+
+    function handleImportFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById("importJsonTextarea").value = ev.target.result;
+        handleImportJsonText();
+      };
+      reader.readAsText(file);
+    }
+
+    function handleImportJsonText() {
+      let raw = document.getElementById("importJsonTextarea").value.trim();
+      if (!raw) {
+        toast(appState.lang === "ar" ? "الصق كود JSON أولاً" : "Paste JSON code first", "warning");
+        return;
+      }
+      // Strip markdown code fences if pasted from AI
+      raw = raw.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+
+      try {
+        const parsed = JSON.parse(raw);
+        let importedTasks = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.tasks) ? parsed.tasks : []);
+        const importedCats = (!Array.isArray(parsed) && Array.isArray(parsed.categories)) ? parsed.categories : [];
+
+        let addedCats = 0;
+        importedCats.forEach(c => {
+          if (c.id && !appState.workspace.categories.some(x => x.id === c.id)) {
+            appState.workspace.categories.push({
+              id: c.id,
+              nameAr: c.nameAr || c.name || c.id,
+              nameEn: c.nameEn || c.name || c.id,
+              color: c.color || "#4F46E5"
+            });
+            addedCats++;
+          }
+        });
+
+        if (!importedTasks.length) {
+          toast(appState.lang === "ar" ? "لم يتم العثور على مهام داخل الكود" : "No tasks found in JSON", "warning");
+          return;
+        }
+
+        const defaultCatId = appState.workspace.categories[0]?.id || "cat_study";
+        let addedCount = 0;
+
+        importedTasks.forEach((item, idx) => {
+          if (!item || !item.title) return;
+          let catId = item.categoryId || defaultCatId;
+          if (!appState.workspace.categories.some(c => c.id === catId)) {
+            catId = defaultCatId;
+          }
+          const rawType = String(item.type || "reminder").trim();
+          const isBuiltIn = BUILTIN_TASK_TYPES.some(b => b.id === rawType);
+
+          appState.workspace.tasks.push({
+            id: "t_" + Date.now() + "_" + idx,
+            title: String(item.title).trim(),
+            type: isBuiltIn ? rawType : "custom_" + rawType,
+            typeLabel: isBuiltIn ? undefined : rawType,
+            categoryId: catId,
+            date: /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : todayISO(),
+            time: /^\d{2}:\d{2}$/.test(item.time) ? item.time : "10:00",
+            duration: Number(item.duration) || 60,
+            priority: ["urgent", "high", "medium", "low"].includes(item.priority) ? item.priority : "high",
+            color: item.color || "",
+            alertEnabled: item.alertEnabled !== false,
+            reminderOffset: Number(item.reminderOffset) || 0,
+            notes: String(item.notes || "").trim(),
+            completed: Boolean(item.completed)
+          });
+          addedCount++;
+        });
+
+        logActivity("IMPORT", `استيراد ${addedCount} موعد (${addedCats} تصنيف) عبر JSON/AI`);
+        document.getElementById("importJsonTextarea").value = "";
+        closeTaskModal();
+        syncWorkspace();
+        burstTaskConfetti(window.innerWidth / 2, window.innerHeight / 2);
+        toast(appState.lang === "ar" ? `تم استيراد ${addedCount} موعد بنجاح وحفظهم في الشيت!` : `Imported ${addedCount} tasks!`);
+      } catch (err) {
+        toast(appState.lang === "ar" ? "صيغة JSON غير صحيحة، تأكد من نسخ الكود كاملاً" : "Invalid JSON format", "danger");
+      }
+    }
+
+    // ==========================================
+    // FOCUS STUDIO & ALARMS
+    // ==========================================
     function switchTimerMode(mode) {
       pauseFocusTimer();
       timerObj.mode = mode;
@@ -2702,15 +4065,17 @@
       const mins = Math.max(1, Math.round(timerObj.elapsedSec / 60));
       const tid = document.getElementById("focusTaskDropdown").value;
       const tObj = appState.workspace.tasks.find(x => x.id === tid);
+      const title = tObj ? tObj.title : (appState.lang === "ar" ? "جلسة تركيز حرة" : "General Focus");
 
       appState.workspace.focusLogs.unshift({
         id: "fl_" + Date.now(),
-        taskTitle: tObj ? tObj.title : (appState.lang === "ar" ? "جلسة تركيز حرة" : "General Focus"),
+        taskTitle: title,
         minutes: mins,
         date: todayISO(),
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       });
 
+      logActivity("FOCUS_LOG", `تسجيل ${mins} دقيقة تركيز (${title})`);
       resetFocusTimer();
       syncWorkspace();
       toast(appState.lang === "ar" ? `تم تسجيل ${mins} دقيقة في سجلك` : `Logged ${mins} focus minutes`);
@@ -2720,7 +4085,7 @@
       const sel = document.getElementById("focusTaskDropdown");
       const curr = sel.value;
       sel.innerHTML = `<option value="">${appState.lang === "ar" ? "-- جلسة تركيز عامة --" : "-- General Focus --"}</option>` +
-        appState.workspace.tasks.filter(t => !t.completed).map(t => `<option value="${t.id}">${t.title}</option>`).join("");
+        appState.workspace.tasks.filter(t => !t.completed).map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join("");
       if (curr) sel.value = curr;
 
       const box = document.getElementById("focusLogsBox");
@@ -2728,7 +4093,7 @@
         ? appState.workspace.focusLogs.map(l => `
             <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0.85rem;background:var(--bg-subtle);border-radius:10px;font-size:0.85rem;">
               <div>
-                <div style="font-weight:700;">${l.taskTitle}</div>
+                <div style="font-weight:700;">${escapeHtml(l.taskTitle)}</div>
                 <div style="font-size:0.75rem;color:var(--text-muted);">${l.date} • ${l.timestamp}</div>
               </div>
               <span class="chip mono" style="background:var(--success-soft);color:var(--success);">+${l.minutes}m</span>
@@ -2762,28 +4127,39 @@
 
     function createCustomAlarm() {
       const time = document.getElementById("alarmTimeField").value;
-      const label = document.getElementById("alarmNoteField").value.trim() || (appState.lang === "ar" ? "تنبيه ميقات" : "MIQAT Alert");
+      const label = document.getElementById("alarmNoteField").value.trim() || (appState.lang === "ar" ? "تنبيه MIQAT" : "MIQAT Alert");
       if (!time) return;
       appState.alarms.push({ id: "al_" + Date.now(), time, label });
       localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
       document.getElementById("alarmNoteField").value = "";
-      renderAlarmsBox();
-      toast(appState.lang === "ar" ? `تم ضبط المنبه على ${time}` : `Alarm set for ${time}`);
+      logActivity("ALARM_SET", `ضبط منبه على ${time} (${label})`);
+      syncWorkspace();
+      toast(appState.lang === "ar" ? `تم ضبط المنبه على ${format12Hour(time)}` : `Alarm set for ${format12Hour(time)}`);
     }
 
     function deleteCustomAlarm(id) {
       appState.alarms = appState.alarms.filter(a => a.id !== id);
       localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
-      renderAlarmsBox();
+      syncWorkspace();
     }
 
     function renderAlarmsBox() {
       document.getElementById("alarmsListBox").innerHTML = appState.alarms.map(a => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.84rem;">
-          <span><strong class="mono">${a.time}</strong> — ${a.label}</span>
+          <span><strong class="mono">${format12Hour(a.time)}</strong> — ${escapeHtml(a.label)}</span>
           <button type="button" onclick="deleteCustomAlarm('${a.id}')" style="color:var(--danger);font-weight:700;">×</button>
         </div>
       `).join("");
+    }
+
+    function subtractMinutesFromTime(hhmm, offsetMins) {
+      if (!hhmm || !hhmm.includes(":")) return hhmm;
+      const [h, m] = hhmm.split(":").map(Number);
+      let total = h * 60 + m - (offsetMins || 0);
+      if (total < 0) total += 1440;
+      const nh = String(Math.floor(total / 60) % 24).padStart(2, "0");
+      const nm = String(total % 60).padStart(2, "0");
+      return `${nh}:${nm}`;
     }
 
     function startClockLoop() {
@@ -2804,27 +4180,33 @@
           if (a.time === hhmm && !appState.firedAlarms.has(key)) {
             appState.firedAlarms.add(key);
             triggerChimeSound();
-            toast(`⏰ ${a.label} (${a.time})`, "warning");
+            toast(`⏰ ${a.label} (${format12Hour(a.time)})`, "warning");
           }
         });
 
         if (appState.user) {
           appState.workspace.tasks.forEach(t => {
+            if (t.completed || t.alertEnabled === false || t.date !== tdy) return;
+            const triggerTime = subtractMinutesFromTime(t.time, t.reminderOffset || 0);
             const key = `${t.id}_${tdy}_${hhmm}`;
-            if (!t.completed && t.date === tdy && t.time === hhmm && !appState.firedAlarms.has(key)) {
+            if (triggerTime === hhmm && !appState.firedAlarms.has(key)) {
               appState.firedAlarms.add(key);
               triggerChimeSound();
-              toast(`🔔 ${t.title} (${t.time})`, "warning");
+              toast(`🔔 ${t.title} (${format12Hour(t.time)})`, "warning");
+              logActivity("ALERT_FIRED", `انطلاق تنبيه: ${t.title} (${t.time})`);
             }
           });
         }
       }, 1000);
     }
 
+    // ==========================================
+    // CATEGORIES (EDITABLE!) & CUSTOM TYPES
+    // ==========================================
     function populateCategoryDropdowns() {
       const cats = appState.workspace.categories;
       const html = cats.map(c =>
-        `<option value="${c.id}">${appState.lang === "ar" ? c.nameAr : c.nameEn}</option>`
+        `<option value="${c.id}">${escapeHtml(appState.lang === "ar" ? c.nameAr : c.nameEn)}</option>`
       ).join("");
 
       document.getElementById("mCatSelect").innerHTML = html;
@@ -2832,42 +4214,113 @@
       document.getElementById("filterCatSelect").innerHTML = `<option value="all">${allLabel}</option>` + html;
     }
 
-    function handleCreateCategory(e) {
+    function editCategory(id) {
+      const c = appState.workspace.categories.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById("editCatIdField").value = c.id;
+      document.getElementById("catArField").value = c.nameAr;
+      document.getElementById("catEnField").value = c.nameEn;
+      document.getElementById("catColorField").value = c.color || "#4F46E5";
+      document.getElementById("catCancelEditBtn").style.display = "inline-flex";
+      renderColorSwatches();
+      document.getElementById("catArField").focus();
+    }
+
+    function resetCategoryForm() {
+      document.getElementById("editCatIdField").value = "";
+      document.getElementById("catArField").value = "";
+      document.getElementById("catEnField").value = "";
+      document.getElementById("catColorField").value = "#4F46E5";
+      document.getElementById("catCancelEditBtn").style.display = "none";
+      renderColorSwatches();
+    }
+
+    function handleSaveCategory(e) {
       e.preventDefault();
-      appState.workspace.categories.push({
-        id: "cat_" + Date.now(),
-        nameAr: document.getElementById("catArField").value.trim(),
-        nameEn: document.getElementById("catEnField").value.trim(),
-        color: document.getElementById("catColorField").value
-      });
-      e.target.reset();
+      const editId = document.getElementById("editCatIdField").value;
+      const nameAr = document.getElementById("catArField").value.trim();
+      const nameEn = document.getElementById("catEnField").value.trim();
+      const color = document.getElementById("catColorField").value;
+
+      if (editId) {
+        const idx = appState.workspace.categories.findIndex(c => c.id === editId);
+        if (idx > -1) {
+          appState.workspace.categories[idx] = { id: editId, nameAr, nameEn, color };
+          logActivity("CATEGORY_EDIT", `تعديل تصنيف: ${nameAr}`);
+        }
+      } else {
+        appState.workspace.categories.push({ id: "cat_" + Date.now(), nameAr, nameEn, color });
+        logActivity("CATEGORY_ADD", `إضافة تصنيف: ${nameAr}`);
+      }
+
+      resetCategoryForm();
       syncWorkspace();
-      toast(appState.lang === "ar" ? "تمت إضافة التصنيف" : "Category added");
+      toast(appState.lang === "ar" ? "تم حفظ التصنيف" : "Category saved");
     }
 
     function removeCategory(id) {
       if (appState.workspace.categories.length <= 1) return;
       appState.workspace.categories = appState.workspace.categories.filter(c => c.id !== id);
+      logActivity("CATEGORY_DELETE", `حذف تصنيف: ${id}`);
+      syncWorkspace();
+    }
+
+    function addCustomTaskType() {
+      const inp = document.getElementById("newCustomTypeInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!appState.workspace.profile) appState.workspace.profile = {};
+      if (!Array.isArray(appState.workspace.profile.customTypes)) appState.workspace.profile.customTypes = [];
+      if (!appState.workspace.profile.customTypes.includes(val)) {
+        appState.workspace.profile.customTypes.push(val);
+        logActivity("CUSTOM_TYPE_ADD", `إضافة نوع مخصص: ${val}`);
+        syncWorkspace();
+      }
+      inp.value = "";
+    }
+
+    function removeCustomTaskType(val) {
+      if (!appState.workspace.profile?.customTypes) return;
+      appState.workspace.profile.customTypes = appState.workspace.profile.customTypes.filter(x => x !== val);
       syncWorkspace();
     }
 
     function renderCategoriesPane() {
+      renderColorSwatches();
       document.getElementById("categoriesListBox").innerHTML = appState.workspace.categories.map(c => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:10px;">
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="width:14px;height:14px;border-radius:50%;background:${c.color};"></span>
             <div>
-              <div style="font-weight:700;">${c.nameAr}</div>
-              <div style="font-size:0.79rem;color:var(--text-secondary);">${c.nameEn}</div>
+              <div style="font-weight:700;">${escapeHtml(c.nameAr)}</div>
+              <div style="font-size:0.79rem;color:var(--text-secondary);">${escapeHtml(c.nameEn)}</div>
             </div>
           </div>
-          <button type="button" class="btn btn-ghost" onclick="removeCategory('${c.id}')">
-            <i data-lucide="trash-2" style="width:16px;height:16px;color:var(--danger);"></i>
-          </button>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="btn btn-ghost" onclick="editCategory('${c.id}')" title="تعديل">
+              <i data-lucide="edit-3" style="width:15px;height:15px;"></i>
+            </button>
+            <button type="button" class="btn btn-ghost" onclick="removeCategory('${c.id}')" title="حذف">
+              <i data-lucide="trash-2" style="width:15px;height:15px;color:var(--danger);"></i>
+            </button>
+          </div>
         </div>
       `).join("");
+
+      const customTypes = appState.workspace.profile?.customTypes || [];
+      document.getElementById("customTypesListBox").innerHTML = customTypes.length
+        ? customTypes.map(ct => `
+            <span class="chip" style="background:var(--accent-soft);color:var(--accent-text);padding:5px 10px;">
+              ${escapeHtml(ct)}
+              <button type="button" onclick="removeCustomTaskType('${escapeHtml(ct)}')" style="color:var(--danger);font-weight:800;margin-inline-start:4px;">×</button>
+            </span>
+          `).join("")
+        : `<span style="font-size:0.81rem;color:var(--text-muted);">${appState.lang === "ar" ? "لا توجد أنواع مخصصة بعد" : "No custom types yet"}</span>`;
     }
 
+    // ==========================================
+    // PROFILE & SETTINGS
+    // ==========================================
     function renderProfilePane() {
       if (!appState.user) return;
       document.getElementById("profNameInput").value = appState.user.name;
@@ -2875,6 +4328,39 @@
       document.getElementById("profTrackSelect").value = prof.track || "student";
       document.getElementById("profFocusDefaultInput").value = prof.defaultFocus || 25;
       document.getElementById("profGoalInput").value = prof.goal || "";
+
+      // Update active state on Language & Theme buttons inside Settings
+      const arBtn = document.getElementById("setLangArBtn");
+      const enBtn = document.getElementById("setLangEnBtn");
+      if (arBtn && enBtn) {
+        arBtn.className = appState.lang === "ar" ? "btn btn-primary" : "btn btn-secondary";
+        enBtn.className = appState.lang === "en" ? "btn btn-primary" : "btn btn-secondary";
+      }
+
+      const lBtn = document.getElementById("setThemeLightBtn");
+      const dBtn = document.getElementById("setThemeDarkBtn");
+      if (lBtn && dBtn) {
+        lBtn.className = appState.theme === "light" ? "btn btn-primary" : "btn btn-secondary";
+        dBtn.className = appState.theme === "dark" ? "btn btn-primary" : "btn btn-secondary";
+      }
+
+      renderAccentPalettes();
+
+      const actBox = document.getElementById("myActivityLogsBox");
+      if (actBox) {
+        const logs = appState.workspace.activityLogs || [];
+        actBox.innerHTML = logs.length
+          ? logs.slice(0, 30).map(l => `
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:0.55rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.8rem;">
+                <div>
+                  <span class="chip" style="background:var(--accent-soft);color:var(--accent-text);font-size:0.7rem;">${escapeHtml(l.action)}</span>
+                  <span style="margin-inline-start:5px;">${escapeHtml(l.details)}</span>
+                </div>
+                <span class="mono" style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;">${(l.timestamp || "").slice(11, 16)}</span>
+              </div>
+            `).join("")
+          : `<div style="text-align:center;color:var(--text-muted);font-size:0.83rem;padding:1rem;">${appState.lang === "ar" ? "لا توجد حركات مسجلة" : "No activity logged yet"}</div>`;
+      }
     }
 
     function handleSaveProfilePrefs(e) {
@@ -2887,8 +4373,18 @@
       appState.user.name = newName;
       localStorage.setItem("miqat_user", JSON.stringify(appState.user));
 
-      appState.workspace.profile = { displayName: newName, track, defaultFocus, goal };
+      appState.workspace.profile = {
+        ...appState.workspace.profile,
+        displayName: newName,
+        track,
+        defaultFocus,
+        goal,
+        lang: appState.lang,
+        theme: appState.theme,
+        accent: appState.accent
+      };
       applyTimerPreset(defaultFocus);
+      logActivity("PROFILE_SAVE", `تحديث بيانات الحساب (${newName})`);
       syncWorkspace();
       toast(appState.lang === "ar" ? "تم حفظ تفضيلات حسابك الشخصي" : "Personal preferences saved");
     }
@@ -2898,6 +4394,7 @@
       const oldPassword = document.getElementById("currPassField").value;
       const newPassword = document.getElementById("newPassField").value;
 
+      showKineticLoader("جاري تحديث كلمة المرور في الشيت...", "Updating password...", 65);
       try {
         const data = await cloudPost({
           action: "change_password",
@@ -2917,7 +4414,234 @@
         } else {
           toast(appState.lang === "ar" ? "كلمة المرور الحالية غير صحيحة" : "Current password is incorrect", "danger");
         }
+      } finally {
+        hideKineticLoader();
       }
+    }
+
+    // ==========================================
+    // ADMIN SUPERVISION PANEL
+    // ==========================================
+    async function loadAdminUsersList() {
+      if (!appState.user || appState.user.role !== "admin") return;
+      const box = document.getElementById("adminClientsListBox");
+      box.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line"></div>`;
+
+      const creds = appState.adminCreds || { phone: ADMIN_PHONE, password: ADMIN_PASS };
+      try {
+        const res = await cloudPost({
+          action: "admin_list_users",
+          adminPhone: creds.phone,
+          adminPassword: creds.password
+        });
+        if (res.success && Array.isArray(res.users)) {
+          appState.adminUsersCache = res.users;
+          renderAdminClientsList();
+        } else {
+          box.innerHTML = `<div style="color:var(--danger);padding:1rem;">${escapeHtml(res.message || "يرجى التأكد من نشر ملف sheet.js المحدث على Google Apps Script لتفعيل لوحة الإشراف السحابية.")}</div>`;
+        }
+      } catch (err) {
+        box.innerHTML = `<div style="color:var(--danger);padding:1rem;">تعذر الاتصال بالسيرفر لجلب قائمة العملاء.</div>`;
+      }
+    }
+
+    function renderAdminClientsList() {
+      const q = (document.getElementById("adminSearchClient")?.value || "").toLowerCase();
+      const users = appState.adminUsersCache || [];
+
+      document.getElementById("adminKpiUsers").textContent = users.length;
+      document.getElementById("adminKpiTasks").textContent = users.reduce((s, u) => s + (u.stats?.tasksTotal || 0), 0);
+      document.getElementById("adminKpiFocus").textContent = users.reduce((s, u) => s + (u.stats?.focusMins || 0), 0) + "m";
+
+      const filtered = users.filter(u =>
+        (u.name || "").toLowerCase().includes(q) || (u.phone || "").includes(q)
+      );
+
+      document.getElementById("adminClientsListBox").innerHTML = filtered.length
+        ? filtered.map(u => `
+            <div class="admin-client-card">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <strong style="font-size:0.96rem;">${escapeHtml(u.name)}</strong>
+                  <span class="chip" style="background:${u.role === "admin" ? "var(--accent-soft)" : "var(--bg-subtle)"};color:${u.role === "admin" ? "var(--accent-text)" : "var(--text-secondary)"};">${u.role}</span>
+                </div>
+                <div class="mono" style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">
+                  ${escapeHtml(u.phone)} • Sheet: ${escapeHtml(u.sheetName)}
+                </div>
+                <div style="display:flex;gap:10px;font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">
+                  <span>المهام: <strong>${u.stats?.tasksDone || 0}/${u.stats?.tasksTotal || 0}</strong></span>
+                  <span>التركيز: <strong>${u.stats?.focusMins || 0}m</strong></span>
+                  <span>الحركات: <strong>${u.stats?.logsCount || 0}</strong></span>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.8rem;font-size:0.8rem;" onclick="inspectClient('${u.phone}')">
+                  <i data-lucide="search" style="width:14px;height:14px;"></i>
+                  <span>معاينة</span>
+                </button>
+                <button type="button" class="btn btn-primary" style="padding:0.45rem 0.85rem;font-size:0.8rem;" onclick="enterClientLiveMode('${u.phone}')">
+                  <i data-lucide="edit" style="width:14px;height:14px;"></i>
+                  <span>دخول وتعديل الكل</span>
+                </button>
+              </div>
+            </div>
+          `).join("")
+        : `<div style="text-align:center;color:var(--text-muted);padding:1.5rem;">لا يوجد عملاء مطابقون</div>`;
+      lucide.createIcons();
+    }
+
+    async function inspectClient(targetPhone) {
+      const creds = appState.adminCreds || { phone: ADMIN_PHONE, password: ADMIN_PASS };
+      const body = document.getElementById("adminInspectorBody");
+      body.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line" style="margin-top:8px;"></div>`;
+
+      try {
+        const res = await cloudPost({
+          action: "admin_get_user_data",
+          adminPhone: creds.phone,
+          adminPassword: creds.password,
+          targetPhone
+        });
+        if (!res.success) {
+          body.innerHTML = `<div style="color:var(--danger);">${escapeHtml(res.message)}</div>`;
+          return;
+        }
+        appState.inspectedClient = res;
+        renderInspectedClientPanel();
+      } catch (e) {
+        body.innerHTML = `<div style="color:var(--danger);">تعذر جلب بيانات العميل.</div>`;
+      }
+    }
+
+    function renderInspectedClientPanel() {
+      const data = appState.inspectedClient;
+      if (!data) return;
+      const u = data.targetUser;
+      const ws = normalizeWorkspaceStructure(data.workspace);
+      const body = document.getElementById("adminInspectorBody");
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0.8rem;border-bottom:1px solid var(--border-subtle);margin-bottom:0.9rem;">
+          <div>
+            <div style="font-weight:800;font-size:1rem;">${escapeHtml(u.name)}</div>
+            <div class="mono" style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(u.phone)} • Sheet: ${escapeHtml(u.sheetName)}</div>
+          </div>
+          <button type="button" class="btn btn-primary" style="padding:0.45rem 0.85rem;font-size:0.8rem;" onclick="enterClientLiveMode('${u.phone}')">
+            <i data-lucide="external-link" style="width:14px;height:14px;"></i>
+            <span>فتح المساحة الكاملة للتعديل</span>
+          </button>
+        </div>
+
+        <form onsubmit="saveClientAccountCreds(event, '${u.phone}')" style="background:var(--bg-subtle);padding:0.8rem;border-radius:var(--radius-md);margin-bottom:1rem;">
+          <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.55rem;">تعديل بيانات الدخول والحساب:</div>
+          <div class="two-col">
+            <input type="text" id="admEditName" class="form-control plain" value="${escapeHtml(u.name)}" placeholder="الاسم" />
+            <input type="text" id="admEditPass" class="form-control plain mono" value="${escapeHtml(u.password || "")}" placeholder="كلمة المرور" />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:0.55rem;">
+            <select id="admEditRole" class="form-control plain" style="max-width:140px;">
+              <option value="user" ${u.role === "user" ? "selected" : ""}>user</option>
+              <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
+            </select>
+            <button type="submit" class="btn btn-primary" style="padding:0.45rem 0.9rem;font-size:0.8rem;">حفظ بيانات العميل</button>
+          </div>
+        </form>
+
+        <div style="font-weight:700;font-size:0.86rem;margin-bottom:0.45rem;">آخر حركات وتنبيهات العميل (${ws.activityLogs.length}):</div>
+        <div style="max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;">
+          ${ws.activityLogs.length ? ws.activityLogs.slice(0, 25).map(a => `
+            <div style="padding:0.45rem 0.65rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:8px;font-size:0.78rem;display:flex;justify-content:space-between;gap:6px;">
+              <span><strong>${escapeHtml(a.action)}</strong>: ${escapeHtml(a.details)}</span>
+              <span class="mono" style="color:var(--text-muted);white-space:nowrap;">${(a.timestamp || "").slice(0, 16).replace("T", " ")}</span>
+            </div>
+          `).join("") : `<div style="color:var(--text-muted);font-size:0.8rem;">لا توجد حركات مسجلة بعد</div>`}
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    async function saveClientAccountCreds(e, targetPhone) {
+      e.preventDefault();
+      const creds = appState.adminCreds || { phone: ADMIN_PHONE, password: ADMIN_PASS };
+      const newName = document.getElementById("admEditName").value.trim();
+      const newPassword = document.getElementById("admEditPass").value.trim();
+      const newRole = document.getElementById("admEditRole").value;
+
+      showKineticLoader("جاري تحديث بيانات العميل...", "Updating client credentials...", 70);
+      try {
+        const res = await cloudPost({
+          action: "admin_update_user_account",
+          adminPhone: creds.phone,
+          adminPassword: creds.password,
+          targetPhone,
+          newName,
+          newPassword,
+          newRole
+        });
+        toast(res.message || "تم التحديث", res.success ? "info" : "danger");
+        loadAdminUsersList();
+      } catch (err) {
+        toast("تعذر التحديث", "danger");
+      } finally {
+        hideKineticLoader();
+      }
+    }
+
+    async function enterClientLiveMode(targetPhone) {
+      const creds = appState.adminCreds || { phone: ADMIN_PHONE, password: ADMIN_PASS };
+      showKineticLoader("جاري فتح مساحة العميل الكاملة للتعديل...", "Loading client workspace...", 60);
+      try {
+        const res = await cloudPost({
+          action: "admin_get_user_data",
+          adminPhone: creds.phone,
+          adminPassword: creds.password,
+          targetPhone
+        });
+        if (!res.success) {
+          toast(res.message || "تعذر فتح حساب العميل", "danger");
+          return;
+        }
+        if (!appState.supervisingUser) {
+          appState.supervisingUser = {
+            adminUserBackup: JSON.parse(JSON.stringify(appState.user)),
+            adminWorkspaceBackup: JSON.parse(JSON.stringify(appState.workspace)),
+            adminAlarmsBackup: JSON.parse(JSON.stringify(appState.alarms))
+          };
+        }
+        appState.user = {
+          phone: res.targetUser.phone,
+          name: res.targetUser.name,
+          role: res.targetUser.role,
+          sheetName: res.targetUser.sheetName
+        };
+        appState.workspace = normalizeWorkspaceStructure(res.workspace);
+        appState.alarms = Array.isArray(res.alarms) ? res.alarms : [];
+
+        document.getElementById("supervisionBanner").classList.add("active");
+        document.getElementById("supervisionBannerText").textContent =
+          `وضع الإشراف المباشر: تشاهد وتعدل حساب "${res.targetUser.name}" (${res.targetUser.phone}) — أي تعديل يُحفظ في شيته فوراً`;
+        document.getElementById("navAdminBtn").style.display = "none";
+
+        switchView("dashboard");
+        toast(`تم فتح مساحة العميل: ${res.targetUser.name}`);
+      } catch (err) {
+        toast("خطأ أثناء جلب مساحة العميل", "danger");
+      } finally {
+        hideKineticLoader();
+      }
+    }
+
+    function exitAdminImpersonation() {
+      if (!appState.supervisingUser) return;
+      appState.user = appState.supervisingUser.adminUserBackup;
+      appState.workspace = appState.supervisingUser.adminWorkspaceBackup;
+      appState.alarms = appState.supervisingUser.adminAlarmsBackup;
+      appState.supervisingUser = null;
+
+      document.getElementById("supervisionBanner").classList.remove("active");
+      document.getElementById("navAdminBtn").style.display = "flex";
+      switchView("admin");
+      toast(appState.lang === "ar" ? "عدت إلى حساب المشرف الرئيسي" : "Returned to Admin account");
     }
 
     function openForgotModal() {
@@ -2932,7 +4656,7 @@
       if (level === "warning") el.style.borderInlineStartColor = "var(--warning)";
       el.textContent = text;
       stack.appendChild(el);
-      setTimeout(() => el.remove(), 3500);
+      setTimeout(() => el.remove(), 3600);
     }
   </script>
 </body>
