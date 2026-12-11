@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=5.5" />
+  <link rel="stylesheet" href="./styles.css?v=5.6" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -115,6 +115,13 @@
             <span class="nav-link-main">
               <i data-lucide="user-cog" style="width:18px;height:18px;"></i>
               <span data-i18n="navProfile">حسابي والإعدادات</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link" onclick="openInteractiveGuide()" id="navGuideBtn">
+            <span class="nav-link-main">
+              <i data-lucide="book-open-check" style="width:18px;height:18px;color:var(--accent-primary);"></i>
+              <span>تعرف على كل شيء بالتفصيل</span>
             </span>
           </button>
 
@@ -1118,6 +1125,39 @@
     </div>
   </div>
 
+  <!-- INTERACTIVE GUIDE MODAL -->
+  <div id="interactiveGuideModal" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width:680px;">
+      <div class="card-header" style="margin-bottom:0.85rem;">
+        <h3 class="card-title">
+          <i data-lucide="book-open-check" style="width:20px;height:20px;color:var(--accent-primary);"></i>
+          <span>دليل ميقات التفاعلي — تعرف على كل شيء بالتفصيل</span>
+        </h3>
+        <button type="button" class="btn btn-ghost" style="padding:0.4rem;" onclick="closeInteractiveGuide()">
+          <i data-lucide="x" style="width:19px;height:19px;"></i>
+        </button>
+      </div>
+
+      <div class="quick-pills-row" id="guideTopicPills" style="margin-bottom:1rem; gap:6px;">
+        <button type="button" class="quick-pill active" data-gtopic="dashboard" onclick="selectGuideTopic('dashboard')">لوحة القيادة والتخصيص</button>
+        <button type="button" class="quick-pill" data-gtopic="events" onclick="selectGuideTopic('events')">المواعيد والذكاء الاصطناعي</button>
+        <button type="button" class="quick-pill" data-gtopic="focus" onclick="selectGuideTopic('focus')">التركيز والمنبهات</button>
+        <button type="button" class="quick-pill" data-gtopic="categories" onclick="selectGuideTopic('categories')">التصنيفات والألوان</button>
+        <button type="button" class="quick-pill" data-gtopic="settings" onclick="selectGuideTopic('settings')">الأوضاع والإعدادات</button>
+      </div>
+
+      <div id="guideTopicContent" style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); padding:1.2rem; min-height:240px;"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:1rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeInteractiveGuide(); startGuidedTour();">
+          <i data-lucide="compass" style="width:16px;height:16px;"></i>
+          <span>بدء الجولة السريعة على الشاشة</span>
+        </button>
+        <button type="button" class="btn btn-primary" onclick="closeInteractiveGuide()">فهمت، إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <!-- INTERACTIVE GUIDED TOUR OVERLAY -->
   <div id="tourBackdrop" class="tour-backdrop">
     <div id="tourSpotlight" class="tour-spotlight"></div>
@@ -1137,7 +1177,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=5.5"></script>
-  <script src="./app.js?v=5.5"></script>
+  <script src="./core.js?v=5.6"></script>
+  <script src="./app.js?v=5.6"></script>
 </body>
 </html>

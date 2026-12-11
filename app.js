@@ -2035,3 +2035,91 @@ function exitAdminImpersonation() {
   switchView("admin");
   toast("عدت إلى حساب المشرف");
 }
+
+// ==========================================
+// INTERACTIVE DETAILED GUIDE MODAL
+// ==========================================
+function openInteractiveGuide() {
+  toggleDrawer(false);
+  selectGuideTopic("dashboard");
+  document.getElementById("interactiveGuideModal").classList.add("open");
+}
+
+function closeInteractiveGuide() {
+  document.getElementById("interactiveGuideModal").classList.remove("open");
+}
+
+function selectGuideTopic(topic) {
+  document.querySelectorAll("#guideTopicPills .quick-pill").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-gtopic") === topic);
+  });
+
+  const contentMap = {
+    dashboard: `
+      <h4 style="font-size:1.05rem; font-weight:800; margin-bottom:0.6rem;">لوحة القيادة وتخصيص الواجهة المباشر</h4>
+      <ul style="padding-inline-start:1.25rem; display:flex; flex-direction:column; gap:0.5rem; font-size:0.87rem; color:var(--text-secondary);">
+        <li><strong>شريط الترحيب وإنجاز اليوم:</strong> يعرض لك ترحيباً حسب وقت اليوم مع هدفك الأسبوعي ونسبة إنجاز مهام اليوم.</li>
+        <li><strong>جدولك القادم (بطاقات مربعة أو أفقية):</strong> صفِّ المواعيد حسب (الكل / اليوم / غداً / الأسبوع)، واضغط على مربع الصح لإتمام المهمة مع شرارات الاحتفال.</li>
+        <li><strong>تخصيص الواجهة المباشر:</strong> من الإعدادات افتح محرر الواجهة لتسحب الأقسام والبطاقات فوق/تحت أو يمين/شمال وتخفي ما لا تحتاجه.</li>
+        <li><strong>طي القائمة الجانبية:</strong> اضغط أيقونة القائمة (☰) في الأعلى لإخفاء أو إظهار القائمة، وعلى الهاتف اسحب من الحافة لفتحها.</li>
+      </ul>
+      <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); enterLiveLayoutEdit();">جرّب تخصيص الواجهة الآن</button>
+      </div>
+    `,
+    events: `
+      <h4 style="font-size:1.05rem; font-weight:800; margin-bottom:0.6rem;">إضافة المواعيد والاستيراد الذكي عبر AI</h4>
+      <ul style="padding-inline-start:1.25rem; display:flex; flex-direction:column; gap:0.5rem; font-size:0.87rem; color:var(--text-secondary);">
+        <li><strong>الإضافة اليدوية:</strong> اختر التصنيف، النوع (مع إمكانية كتابة نوع مخصص)، التاريخ السريع، وقت التنبيه المسبق، ولون البطاقة.</li>
+        <li><strong>الاستيراد الذكي عبر AI:</strong> الصق رسالة واتساب أو جدول امتحانات أو قائمة مهام؛ وسيستخرج النظام التواريخ والأوقات والنوع والتصنيف تلقائياً.</li>
+        <li><strong>التصدير والـ AI الخارجي:</strong> يمكنك تنزيل نسخة JSON من جدولك أو نسخ البرومبت الجاهز لأي ذكاء اصطناعي.</li>
+      </ul>
+      <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); openTaskModal(null); enterModalMode('ai');">جرّب الاستيراد الذكي الآن</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); openTaskModal(null); enterModalMode('manual');">إضافة موعد يدوي</button>
+      </div>
+    `,
+    focus: `
+      <h4 style="font-size:1.05rem; font-weight:800; margin-bottom:0.6rem;">استوديو التركيز وخزان المياه التفاعلي</h4>
+      <ul style="padding-inline-start:1.25rem; display:flex; flex-direction:column; gap:0.5rem; font-size:0.87rem; color:var(--text-secondary);">
+        <li><strong>المؤقت التنازلي (بومودورو):</strong> يبدأ خزان المياه ممتلئاً 100% وينخفض تدريجياً مع كل ثانية حتى يفرغ عند انتهاء الجلسة مع رنين تنبيه.</li>
+        <li><strong>الساعة التصاعدية:</strong> احسب وقتك المفتوح في المذاكرة أو العمل بينما ترتفع المياه تدريجياً، ثم اضغط "حفظ الدقائق" لتسجيلها في سجلك.</li>
+        <li><strong>المنبه السريع والتنبيهات:</strong> اضبط منبهات مستقلة بأي وقت مع دعم إشعارات المتصفح.</li>
+      </ul>
+      <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); switchView('focus');">افتح استوديو التركيز</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="triggerChimeSound()">اختبر صوت التنبيه</button>
+      </div>
+    `,
+    categories: `
+      <h4 style="font-size:1.05rem; font-weight:800; margin-bottom:0.6rem;">التصنيفات والمواد والألوان المخصصة</h4>
+      <ul style="padding-inline-start:1.25rem; display:flex; flex-direction:column; gap:0.5rem; font-size:0.87rem; color:var(--text-secondary);">
+        <li><strong>إضافة وتعديل مرن:</strong> أضف موادك أو مجالات عملك من الزر العريض بالأعلى، وعدّل أي تصنيف بسهولة في نافذة مستقلة.</li>
+        <li><strong>أكثر من 18 لوناً + لون مخصص:</strong> اختر من الألوان الجاهزة أو اضغط علامة (+) لاختيار أي درجة لونية تريدها.</li>
+        <li><strong>أنواع المواعيد المخصصة:</strong> أضف أنواعك الخاصة لتظهر دائماً في قائمة إضافة المواعيد والفلاتر.</li>
+      </ul>
+      <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); switchView('categories');">انتقل إلى التصنيفات والمواد</button>
+      </div>
+    `,
+    settings: `
+      <h4 style="font-size:1.05rem; font-weight:800; margin-bottom:0.6rem;">الأوضاع المريحة للعين والإعدادات</h4>
+      <ul style="padding-inline-start:1.25rem; display:flex; flex-direction:column; gap:0.5rem; font-size:0.87rem; color:var(--text-secondary);">
+        <li><strong>3 أوضاع قراءة مدروسة:</strong> نهاري هادئ (بدون وهج)، متوسط دافئ (Dim Slate)، وداكن مريح (Soft Dark).</li>
+        <li><strong>تعدد ألوان الهوية:</strong> اختر من 12 لوناً أو لوناً مخصصاً ينعكس على كامل التطبيق، مع تبديل اللغة وإشعارات المتصفح.</li>
+        <li><strong>حماية التغييرات:</strong> ينبهك النظام إذا نسيت حفظ تعديلات حسابك قبل الانتقال لصفحة أخرى.</li>
+      </ul>
+      <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" onclick="setTheme('soft-light')">معاينة نهاري هادئ</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" onclick="setTheme('dim')">معاينة متوسط دافئ</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" onclick="setTheme('soft-dark')">معاينة داكن مريح</button>
+        <button type="button" class="btn btn-primary" style="padding:0.42rem 0.85rem; font-size:0.8rem;" onclick="closeInteractiveGuide(); switchView('profile');">فتح الإعدادات</button>
+      </div>
+    `
+  };
+
+  const box = document.getElementById("guideTopicContent");
+  if (box) box.innerHTML = contentMap[topic] || contentMap.dashboard;
+  lucide.createIcons();
+}
+
