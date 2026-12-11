@@ -1605,7 +1605,7 @@ function runClockSecondTick() {
       const msg = `⏰ ${a.label} (${timeStr})`;
       toast(msg, "warning");
       if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("ميقات", { body: msg, icon: "./miqat-logo.png" });
+        sendMiqatNotification("ميقات", { body: msg, icon: "./miqat-logo.png" });
       }
     }
   });
@@ -1627,7 +1627,7 @@ function runClockSecondTick() {
           const msg60 = `⏳ متبقي ساعة على موعد: ${t.title} (${timeStr}) — تأكد من الاستعداد والتسليم`;
           toast(msg60, "info");
           if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("ميقات — إنذار قبل ساعة", { body: msg60, icon: "./miqat-logo.png", silent: true });
+            sendMiqatNotification("ميقات — إنذار قبل ساعة", { body: msg60, icon: "./miqat-logo.png", silent: true });
           }
           logActivity("ALERT_PRE60", `تنبيه قبل ساعة: ${t.title}`);
         }
@@ -1639,7 +1639,7 @@ function runClockSecondTick() {
           const msg30 = `⚠️ متبقي نصف ساعة فقط على: ${t.title} (${timeStr}) — تأكد أنك جاهز ومسلّم!`;
           toast(msg30, "warning");
           if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("ميقات — تأكيد قبل 30 دقيقة", { body: msg30, icon: "./miqat-logo.png" });
+            sendMiqatNotification("ميقات — تأكيد قبل 30 دقيقة", { body: msg30, icon: "./miqat-logo.png" });
           }
           logActivity("ALERT_PRE30", `تأكيد قبل 30 دقيقة: ${t.title}`);
         }
@@ -1652,7 +1652,7 @@ function runClockSecondTick() {
           triggerRingingAlarm(`باقي 10 دقائق: ${t.title}`, timeStr);
           toast(msg10, "warning");
           if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("ميقات — تنبيه عاجل (10 دقائق)", { body: msg10, icon: "./miqat-logo.png" });
+            sendMiqatNotification("ميقات — تنبيه عاجل (10 دقائق)", { body: msg10, icon: "./miqat-logo.png" });
           }
           logActivity("ALERT_PRE10", `تنبيه صوتي قبل 10 دقائق: ${t.title}`);
         }
@@ -1668,7 +1668,7 @@ function runClockSecondTick() {
         const msg = `🔔 ${t.title} (${timeStr})`;
         toast(msg, "warning");
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification("ميقات — تذكير موعد", { body: msg, icon: "./miqat-logo.png" });
+          sendMiqatNotification("ميقات — تذكير موعد", { body: msg, icon: "./miqat-logo.png" });
         }
         logActivity("ALERT_FIRED", `انطلاق تنبيه: ${t.title}`);
       }
@@ -1680,6 +1680,8 @@ function runClockSecondTick() {
 }
 
 function startClockLoop() {
+  if (window._miqatClockLoopStarted) return;
+  window._miqatClockLoopStarted = true;
   // Use a Web Worker timer so Chrome does NOT throttle alarms or break countdowns in background tabs
   try {
     const blob = new Blob(["setInterval(() => postMessage(1), 1000);"], { type: "application/javascript" });
@@ -1889,7 +1891,7 @@ function tickNotifyBreakEngine() {
     triggerChimeSound();
     toast("وصلت للحد اليومي المحدد للاستخدام! خذ قسطاً من الراحة.", "warning");
     if ("Notification" in window && Notification.permission === "granted") {
-      new Notification("ميقات — الحد اليومي", { body: "لقد وصلت للحد اليومي المحدد للاستخدام.", icon: "./miqat-logo.png" });
+      sendMiqatNotification("ميقات — الحد اليومي", { body: "لقد وصلت للحد اليومي المحدد للاستخدام.", icon: "./miqat-logo.png" });
     }
   }
 
@@ -1914,18 +1916,16 @@ function triggerBreakModal(type, resumeRemSec = null) {
   const pool = isRest ? NOTIFY_EXERCISES.rest : NOTIFY_EXERCISES.micro;
   const ex = pool[Math.floor(Math.random() * pool.length)];
 
+  if (notifyRuntime.activeBreak?.handle) clearInterval(notifyRuntime.activeBreak.handle);
+  notifyRuntime.activeBreak = { type, totalSec, remSec: startRem, handle: null };
+
   document.getElementById("notifyBreakTitle").textContent = isRest ? "وقت الاستراحة الرئيسية" : "استراحة قصيرة للعين والظهر";
   document.getElementById("notifyBreakExercise").textContent = appState.lang === "ar" ? ex.ar : ex.en;
 
   if (resumeRemSec === null) {
     playSoftBreakSound(type);
-    if ("Notification" in window && Notification.permission === "granted") {
-      new Notification("ميقات — وقت الراحة", { body: appState.lang === "ar" ? ex.ar : ex.en, icon: "./miqat-logo.png" });
-    }
+    sendMiqatNotification("ميقات — وقت الراحة", { body: appState.lang === "ar" ? ex.ar : ex.en, icon: "./miqat-logo.png" });
   }
-
-  if (notifyRuntime.activeBreak?.handle) clearInterval(notifyRuntime.activeBreak.handle);
-  notifyRuntime.activeBreak = { type, totalSec, remSec: startRem, handle: null };
 
   const updateBreakUI = () => {
     const b = notifyRuntime.activeBreak;
@@ -2251,7 +2251,7 @@ function enableBrowserNotifications() {
   Notification.requestPermission().then(perm => {
     if (perm === "granted") {
       toast("تم تفعيل إشعارات المتصفح بنجاح!");
-      new Notification("ميقات", { body: "ستصلك تنبيهات مواعيدك ومنبهاتك هنا.", icon: "./miqat-logo.png" });
+      sendMiqatNotification("ميقات", { body: "ستصلك تنبيهات مواعيدك ومنبهاتك هنا.", icon: "./miqat-logo.png" });
     } else {
       toast("يرجى السماح بالإشعارات من إعدادات المتصفح", "warning");
     }

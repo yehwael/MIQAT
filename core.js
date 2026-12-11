@@ -777,6 +777,22 @@ function stopAlarmLoop() {
   }
 }
 
+function sendMiqatNotification(title, options = {}) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      new Notification(title, options);
+    } catch (err) {
+      // Android Chrome requires ServiceWorkerRegistration.showNotification()
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready
+          .then((reg) => reg.showNotification(title, options))
+          .catch(() => {});
+      }
+    }
+  } catch (e) {}
+}
+
 function stopAllMiqatAudioAndAlarms() {
   const now = Date.now();
   const isSecondPressWithin10s = window._miqatLastStopAudioPress && (now - window._miqatLastStopAudioPress) <= 10000;
@@ -791,6 +807,12 @@ function stopAllMiqatAudioAndAlarms() {
   }
   if (typeof closeBreakModal === "function" && document.getElementById("notifyBreakOverlay")?.classList.contains("open")) {
     try { closeBreakModal(false); } catch (e) {}
+  }
+  if (typeof notifyRuntime !== "undefined" && typeof appState !== "undefined") {
+    const cfg = appState.workspace?.profile?.notify || { microEveryMin: 20, restEveryMin: 50 };
+    if (notifyRuntime.microRemSec <= 0) notifyRuntime.microRemSec = (cfg.microEveryMin || 20) * 60;
+    if (notifyRuntime.restRemSec <= 0) notifyRuntime.restRemSec = (cfg.restEveryMin || 50) * 60;
+    if (typeof saveNotifyRuntimeState === "function") try { saveNotifyRuntimeState(); } catch (e) {}
   }
   if (_miqatAudioCtx) {
     try { _miqatAudioCtx.close(); } catch (e) {}
