@@ -645,7 +645,7 @@ function setSoundEnabled(enabled) {
 }
 
 function playSoftBreakSound(kind = "micro") {
-  if (!isSoundEnabled() || document.hidden) return;
+  if (!isSoundEnabled()) return;
   try {
     showFloatingStopAudioButton();
     setTimeout(() => {
@@ -673,7 +673,7 @@ function playSoftBreakSound(kind = "micro") {
 }
 
 function playSoftNotificationSound() {
-  if (!isSoundEnabled() || document.hidden) return;
+  if (!isSoundEnabled()) return;
   try {
     showFloatingStopAudioButton();
     setTimeout(() => {
@@ -753,7 +753,7 @@ function hideFloatingStopAudioButton() {
 
 function startAlarmLoop(soundId) {
   stopAlarmLoop();
-  if (!isSoundEnabled() || document.hidden) return;
+  if (!isSoundEnabled()) return;
   const chosen = soundId || getSelectedAlarmSound();
   const stopBtnVisible = showFloatingStopAudioButton();
   playRingtone(chosen);

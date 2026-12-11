@@ -301,6 +301,18 @@ async function silentCloudPull(logLogin = false) {
         localStorage.setItem("miqat_lang", prof.lang);
         applyLanguage(prof.lang);
       }
+      if (typeof prof.soundEnabled === "boolean") {
+        setSoundEnabled(prof.soundEnabled);
+      }
+      if (appState.workspace.timerState && appState.user) {
+        const localRaw = localStorage.getItem("miqat_focus_runtime_" + appState.user.userId);
+        const localSaved = localRaw ? JSON.parse(localRaw) : null;
+        const remoteTimer = appState.workspace.timerState;
+        if (!localSaved || (remoteTimer.savedAt && remoteTimer.savedAt > (localSaved.savedAt || 0))) {
+          localStorage.setItem("miqat_focus_runtime_" + appState.user.userId, JSON.stringify(remoteTimer));
+          restoreFocusTimerState();
+        }
+      }
 
       saveWorkspaceToCache(appState.user.userId, appState.workspace);
       appState.isBackgroundSyncing = false;
@@ -1293,6 +1305,7 @@ function applyTimerPreset(mins) {
   timerObj.initialSec = mins * 60;
   timerObj.elapsedSec = 0;
   refreshClockNumbers();
+  saveFocusTimerState(true);
 }
 
 function focusTaskNow(id) {
@@ -1301,17 +1314,24 @@ function focusTaskNow(id) {
   startFocusTimer();
 }
 
-function saveFocusTimerState() {
+function saveFocusTimerState(pushCloud = false) {
   if (!appState.user) return;
   try {
-    localStorage.setItem("miqat_focus_runtime_" + appState.user.userId, JSON.stringify({
+    const stateObj = {
       mode: timerObj.mode,
       running: timerObj.running,
       remainingSec: timerObj.remainingSec,
       initialSec: timerObj.initialSec,
       elapsedSec: timerObj.elapsedSec,
       savedAt: Date.now()
-    }));
+    };
+    localStorage.setItem("miqat_focus_runtime_" + appState.user.userId, JSON.stringify(stateObj));
+    if (appState.workspace) {
+      appState.workspace.timerState = stateObj;
+    }
+    if (pushCloud) {
+      syncWorkspace();
+    }
   } catch (e) {}
 }
 
@@ -1395,7 +1415,7 @@ function startFocusTimer() {
   timerObj.running = true;
   const st = document.getElementById("focusStateText");
   if (st) st.textContent = appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
-  saveFocusTimerState();
+  saveFocusTimerState(true);
   updateLiveFocusNotification(true);
 }
 
@@ -1423,7 +1443,7 @@ function pauseFocusTimer() {
   if (timerObj.handle) clearInterval(timerObj.handle);
   const el = document.getElementById("focusStateText");
   if (el) el.textContent = appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
-  saveFocusTimerState();
+  saveFocusTimerState(true);
   updateLiveFocusNotification(true);
 }
 
@@ -1434,7 +1454,7 @@ function resetFocusTimer() {
   const el = document.getElementById("focusStateText");
   if (el) el.textContent = appState.lang === "ar" ? "جاهز للبدء" : "Ready";
   refreshClockNumbers();
-  saveFocusTimerState();
+  saveFocusTimerState(true);
 }
 
 function refreshClockNumbers() {
@@ -1506,38 +1526,6 @@ function renderFocusPane() {
 
   renderAlarmsBox();
   renderNotifyControls();
-}
-
-// ==========================================
-// CHROME / PWA PERMISSIONS WELCOME PROMPT
-// ==========================================
-function maybeShowPermissionsPrompt() {
-  if (window.chrome?.webview) return; // Desktop exe already grants permissions natively
-  if (localStorage.getItem("miqat_perms_prompted") === "1") return;
-  const modal = document.getElementById("miqatPermissionsModal");
-  if (modal) {
-    modal.classList.add("open");
-    if (window.lucide) lucide.createIcons();
-  }
-}
-
-function dismissPermissionsPrompt() {
-  localStorage.setItem("miqat_perms_prompted", "1");
-  document.getElementById("miqatPermissionsModal")?.classList.remove("open");
-}
-
-async function grantMiqatWebPermissions() {
-  try { getMiqatAudioContext(); playRingtone(getSelectedAlarmSound()); } catch (e) {}
-  if ("Notification" in window && Notification.permission === "default") {
-    try { await Notification.requestPermission(); } catch (e) {}
-  }
-  localStorage.setItem("miqat_break_fullscreen", "1");
-  localStorage.setItem("miqat_perms_prompted", "1");
-  if ("wakeLock" in navigator) {
-    try { await navigator.wakeLock.request("screen"); } catch (e) {}
-  }
-  document.getElementById("miqatPermissionsModal")?.classList.remove("open");
-  toast("تم تفعيل التنبيهات والأصوات ووضع الراحة الكامل بنجاح!");
 }
 
 function createCustomAlarm() {
