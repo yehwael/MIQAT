@@ -43,6 +43,8 @@ let timerObj = {
   startedAtMs: null,
   pausedRemainingSec: 25 * 60,
   accumulatedElapsedSec: 0,
+  hasStarted: false,
+  clockBasis: "local",
   selectedTaskId: "",
   updatedAt: new Date().toISOString(),
   handle: null
@@ -54,6 +56,9 @@ let lastProfileSyncSnapshot = null;
 let isApplyingRemoteState = false;
 let cloudPushInFlight = false;
 let cloudPushRequested = false;
+let syncWorkspaceInFlight = false;
+let syncWorkspaceRequested = false;
+let lastCloudPullTs = 0;
 
 let tourState = {
   active: false,
@@ -377,13 +382,25 @@ function normalizeWorkspace(ws) {
       startedAtMs: null,
       pausedRemainingSec: (Number(base.profile.defaultFocus) || 25) * 60,
       accumulatedElapsedSec: 0,
+      hasStarted: false,
+      clockBasis: "local",
       selectedTaskId: "",
       updatedAt: now
     };
   } else {
     base.timerState.initialSec = Number(base.timerState.initialSec) || 1500;
-    base.timerState.pausedRemainingSec = Number(base.timerState.pausedRemainingSec) || base.timerState.initialSec;
-    base.timerState.accumulatedElapsedSec = Number(base.timerState.accumulatedElapsedSec) || 0;
+    const remaining = Number(base.timerState.pausedRemainingSec);
+    base.timerState.pausedRemainingSec = Number.isFinite(remaining) ? Math.max(0, remaining) : base.timerState.initialSec;
+    const elapsed = Number(base.timerState.accumulatedElapsedSec);
+    base.timerState.accumulatedElapsedSec = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
+    if (typeof base.timerState.hasStarted !== "boolean") {
+      base.timerState.hasStarted = Boolean(
+        base.timerState.running ||
+        base.timerState.accumulatedElapsedSec > 0 ||
+        base.timerState.pausedRemainingSec < base.timerState.initialSec
+      );
+    }
+    if (base.timerState.clockBasis !== "server") base.timerState.clockBasis = "local";
   }
   return base;
 }
@@ -592,12 +609,18 @@ function localizeActivityDetails(details) {
 
 async function syncWorkspace() {
   if (!appState.user || !appState.token || isApplyingRemoteState) return;
+  if (syncWorkspaceInFlight || cloudPushInFlight || appState.isBackgroundSyncing) {
+    syncWorkspaceRequested = true;
+    return;
+  }
+  syncWorkspaceInFlight = true;
+  try {
   if (!appState.workspace.profile) appState.workspace.profile = {};
   const profile = { ...appState.workspace.profile };
   delete profile.updatedAt;
   const profileSnapshot = JSON.stringify(profile);
   if (lastProfileSyncSnapshot !== null && profileSnapshot !== lastProfileSyncSnapshot) {
-    appState.workspace.profile.updatedAt = new Date().toISOString();
+    appState.workspace.profile.updatedAt = new Date(synchronizedNowMs()).toISOString();
   }
   lastProfileSyncSnapshot = profileSnapshot;
   saveWorkspaceToCache(appState.user.userId, appState.workspace);
@@ -663,10 +686,25 @@ async function syncWorkspace() {
     safeStorageSet(pendingKey, "1");
     setStatusDot("offline");
   }
+  } finally {
+    syncWorkspaceInFlight = false;
+    if (syncWorkspaceRequested) {
+      syncWorkspaceRequested = false;
+      setTimeout(syncWorkspace, 0);
+    }
+    if (cloudPushRequested) {
+      cloudPushRequested = false;
+      setTimeout(pushCloudNow, 0);
+    }
+  }
 }
 
 async function pushCloudNow() {
   if (!appState.user || !appState.token || isApplyingRemoteState) return;
+  if (syncWorkspaceInFlight || appState.isBackgroundSyncing) {
+    cloudPushRequested = true;
+    return;
+  }
   if (cloudPushInFlight) {
     cloudPushRequested = true;
     return;
@@ -680,7 +718,7 @@ async function pushCloudNow() {
     delete profile.updatedAt;
     const profileSnapshot = JSON.stringify(profile);
     if (lastProfileSyncSnapshot !== null && profileSnapshot !== lastProfileSyncSnapshot) {
-      appState.workspace.profile.updatedAt = new Date().toISOString();
+      appState.workspace.profile.updatedAt = new Date(synchronizedNowMs()).toISOString();
     }
     lastProfileSyncSnapshot = profileSnapshot;
     saveWorkspaceToCache(userId, appState.workspace);
@@ -717,11 +755,13 @@ async function pushCloudNow() {
     }
 
     const beforeTasks = snapshotFingerprint(appState.workspace.tasks);
+    const beforeTimerState = snapshotFingerprint(appState.workspace.timerState);
+    let cloudAlarms = [];
     isApplyingRemoteState = true;
     try {
       const cloudWorkspace = normalizeWorkspace(res.workspace);
       const mergedWorkspace = mergeWorkspaceSnapshot(cloudWorkspace, normalizeWorkspace(appState.workspace));
-      const cloudAlarms = normalizeAlarms(res.alarms);
+      cloudAlarms = normalizeAlarms(res.alarms);
       const mergedAlarms = mergeAlarmSnapshots(cloudAlarms, appState.alarms, mergedWorkspace.deletedIds);
       appState.workspace = mergedWorkspace;
       if (Array.isArray(res.alarms)) appState.alarms = mergedAlarms;
@@ -736,6 +776,9 @@ async function pushCloudNow() {
       refreshTaskCollections();
       renderCalendarPane();
       lucide.createIcons();
+    }
+    if (beforeTimerState !== snapshotFingerprint(appState.workspace.timerState)) {
+      applyRemoteTimerState(appState.workspace.timerState);
     }
     const cloudWorkspaceSnapshot = normalizeWorkspace(res.workspace);
     const mergedAgainstCloud = mergeWorkspaceSnapshot(cloudWorkspaceSnapshot, normalizeWorkspace(appState.workspace));
@@ -758,6 +801,10 @@ async function pushCloudNow() {
     if (cloudPushRequested) {
       cloudPushRequested = false;
       setTimeout(pushCloudNow, 0);
+    }
+    if (syncWorkspaceRequested) {
+      syncWorkspaceRequested = false;
+      setTimeout(syncWorkspace, 0);
     }
   }
 }
@@ -828,14 +875,28 @@ function mergeAlarmSnapshots(cloudAlarms, localAlarms, deletedIds) {
 
 async function silentCloudPull(logLogin = false) {
   if (!appState.user || !appState.token || appState.isBackgroundSyncing) return;
+  if (cloudPushInFlight || syncWorkspaceInFlight) return;
+  const pendingKey = "miqat_cloud_pending_" + appState.user.userId;
+  if (safeStorageGet(pendingKey) === "1") {
+    await pushCloudNow();
+    if (cloudPushInFlight || syncWorkspaceInFlight || safeStorageGet(pendingKey) === "1") return;
+  }
+  const now = Date.now();
+  if (now - lastCloudPullTs < 8000) return;
+  lastCloudPullTs = now;
   appState.isBackgroundSyncing = true;
-  const previousTasks = snapshotFingerprint(appState.workspace.tasks);
-  const previousOtherState = snapshotFingerprint({
-    ...appState.workspace,
-    tasks: undefined,
-    alarms: appState.alarms,
-    user: appState.user
-  });
+  const previous = {
+    tasks: snapshotFingerprint(appState.workspace.tasks),
+    categories: snapshotFingerprint(appState.workspace.categories),
+    profile: snapshotFingerprint(appState.workspace.profile),
+    uiPrefs: snapshotFingerprint(appState.workspace.profile?.uiPrefs),
+    customTypes: snapshotFingerprint(appState.workspace.profile?.customTypes),
+    timerState: snapshotFingerprint(appState.workspace.timerState),
+    focusLogs: snapshotFingerprint(appState.workspace.focusLogs),
+    alarms: snapshotFingerprint(appState.alarms),
+    user: snapshotFingerprint(appState.user),
+    lang: appState.lang
+  };
   try {
     const data = await cloudPost({
       action: "sync_pull",
@@ -848,14 +909,23 @@ async function silentCloudPull(logLogin = false) {
       try {
         const cloudWorkspace = normalizeWorkspace(data.workspace);
         const localWorkspace = normalizeWorkspace(appState.workspace);
+        const localProfileIsNewer =
+          (Date.parse(localWorkspace.profile.updatedAt || "") || 0) >
+          (Date.parse(cloudWorkspace.profile.updatedAt || "") || 0);
         const mergedWorkspace = mergeWorkspaceSnapshot(cloudWorkspace, localWorkspace);
         const cloudAlarms = normalizeAlarms(data.alarms);
         const mergedAlarms = mergeAlarmSnapshots(cloudAlarms, appState.alarms, mergedWorkspace.deletedIds);
         appState.workspace = mergedWorkspace;
         rememberProfileSyncSnapshot();
         if (data.user) {
-          appState.user = data.user;
-          saveSession(appState.token, data.user);
+          const profileName = localProfileIsNewer
+            ? localWorkspace.profile.displayName
+            : mergedWorkspace.profile.displayName;
+          appState.user = {
+            ...data.user,
+            name: profileName || data.user.name || appState.user.name
+          };
+          saveSession(appState.token, appState.user);
         }
         if (Array.isArray(data.alarms)) {
           appState.alarms = mergedAlarms;
@@ -879,28 +949,64 @@ async function silentCloudPull(logLogin = false) {
           applyLanguage(prof.lang);
         }
         if (typeof prof.soundEnabled === "boolean") setSoundEnabled(prof.soundEnabled);
-        if (appState.workspace.timerState && appState.user) {
-          applyRemoteTimerState(appState.workspace.timerState);
-        }
         saveWorkspaceToCache(appState.user.userId, appState.workspace);
       } finally {
         isApplyingRemoteState = false;
       }
 
       appState.isBackgroundSyncing = false;
-      const currentTasks = snapshotFingerprint(appState.workspace.tasks);
-      const currentOtherState = snapshotFingerprint({
-        ...appState.workspace,
-        tasks: undefined,
-        alarms: appState.alarms,
-        user: appState.user
-      });
-      if (previousOtherState !== currentOtherState) {
-        renderAll();
-        setStatusDot("ok");
-      } else if (previousTasks !== currentTasks) {
+      const current = {
+        tasks: snapshotFingerprint(appState.workspace.tasks),
+        categories: snapshotFingerprint(appState.workspace.categories),
+        profile: snapshotFingerprint(appState.workspace.profile),
+        uiPrefs: snapshotFingerprint(appState.workspace.profile?.uiPrefs),
+        customTypes: snapshotFingerprint(appState.workspace.profile?.customTypes),
+        timerState: snapshotFingerprint(appState.workspace.timerState),
+        focusLogs: snapshotFingerprint(appState.workspace.focusLogs),
+        alarms: snapshotFingerprint(appState.alarms),
+        user: snapshotFingerprint(appState.user)
+      };
+      const tasksChanged = previous.tasks !== current.tasks;
+      const categoriesChanged = previous.categories !== current.categories;
+      const profileChanged = previous.profile !== current.profile;
+      const userChanged = previous.user !== current.user;
+      const alarmsChanged = previous.alarms !== current.alarms;
+      const focusLogsChanged = previous.focusLogs !== current.focusLogs;
+      const languageChanged = previous.lang !== appState.lang;
+      const categoriesOrTypesChanged =
+        categoriesChanged || previous.customTypes !== current.customTypes;
+
+      if (previous.timerState !== current.timerState) {
+        applyRemoteTimerState(appState.workspace.timerState);
+      }
+      if (profileChanged && previous.uiPrefs !== current.uiPrefs) {
+        applyUiCustomization();
+      }
+      if (profileChanged || userChanged) {
+        updateSidebarUserDisplay();
+        renderDashboardStats();
+      }
+      if (categoriesOrTypesChanged && !document.querySelector(".modal-backdrop.open")) {
+        populateCategoryDropdowns();
+        populateTaskTypeDropdowns();
+        if (document.getElementById("view-categories")?.classList.contains("active")) {
+          renderCategoriesPane();
+        }
+      }
+      if (tasksChanged || categoriesChanged || languageChanged || previous.customTypes !== current.customTypes) {
         refreshTaskCollections();
+      }
+      if (tasksChanged || categoriesChanged) {
         renderCalendarPane();
+      }
+      if (focusLogsChanged && document.getElementById("view-focus")?.classList.contains("active")) {
+        renderFocusLogsBox();
+      }
+      if (alarmsChanged) renderAlarmsBox();
+
+      const changed = tasksChanged || categoriesChanged || profileChanged || userChanged ||
+        alarmsChanged || focusLogsChanged || previous.timerState !== current.timerState;
+      if (changed) {
         lucide.createIcons();
         setStatusDot("ok");
       }
@@ -912,6 +1018,14 @@ async function silentCloudPull(logLogin = false) {
     setStatusDot("offline");
   } finally {
     appState.isBackgroundSyncing = false;
+    if (cloudPushRequested) {
+      cloudPushRequested = false;
+      setTimeout(pushCloudNow, 0);
+    }
+    if (syncWorkspaceRequested) {
+      syncWorkspaceRequested = false;
+      setTimeout(syncWorkspace, 0);
+    }
   }
 }
 
@@ -1088,9 +1202,11 @@ function renderAll() {
 
 function updateSidebarUserDisplay() {
   if (!appState.user) return;
-  document.getElementById("sidebarUserName").textContent = appState.user.name;
+  const displayName = appState.workspace.profile?.displayName || appState.user.name;
+  appState.user.name = displayName;
+  document.getElementById("sidebarUserName").textContent = displayName;
   document.getElementById("sidebarUserPhone").textContent = appState.user.phone || "";
-  document.getElementById("avatarInitial").textContent = (appState.user.name || "م").charAt(0).toUpperCase();
+  document.getElementById("avatarInitial").textContent = (displayName || "م").charAt(0).toUpperCase();
 }
 
 // ==========================================
@@ -2182,8 +2298,9 @@ function downloadExportJson() {
 // FOCUS STUDIO & ALARMS
 // ==========================================
 function switchTimerMode(mode) {
-  pauseFocusTimer();
+  pauseFocusTimer(false);
   timerObj.mode = mode;
+  timerObj.clockBasis = "server";
   document.getElementById("btnModePomo").className = mode === "pomodoro" ? "btn btn-secondary" : "btn btn-ghost";
   document.getElementById("btnModeStop").className = mode === "stopwatch" ? "btn btn-secondary" : "btn btn-ghost";
   document.getElementById("presetRow").style.display = mode === "pomodoro" ? "flex" : "none";
@@ -2191,7 +2308,9 @@ function switchTimerMode(mode) {
 }
 
 function applyTimerPreset(mins) {
-  pauseFocusTimer();
+  pauseFocusTimer(false);
+  timerObj.clockBasis = "server";
+  timerObj.hasStarted = false;
   timerObj.remainingSec = mins * 60;
   timerObj.initialSec = mins * 60;
   timerObj.pausedRemainingSec = mins * 60;
@@ -2207,26 +2326,48 @@ function focusTaskNow(id) {
   startFocusTimer();
 }
 
+function synchronizedNowMs() {
+  const offsetMs = Number(window.miqatServerOffsetMs);
+  return Date.now() + (Number.isFinite(offsetMs) ? offsetMs : 0);
+}
+
+function timerClockNowMs() {
+  return timerObj.clockBasis === "server" ? synchronizedNowMs() : Date.now();
+}
+
 function saveFocusTimerState(pushCloud = false) {
   if (!appState.user) return;
   try {
+    if (pushCloud && timerObj.clockBasis !== "server") {
+      const offsetMs = Number(window.miqatServerOffsetMs);
+      const adjustment = Number.isFinite(offsetMs) ? offsetMs : 0;
+      if (timerObj.targetEndMs !== null) timerObj.targetEndMs += adjustment;
+      if (timerObj.startedAtMs !== null) timerObj.startedAtMs += adjustment;
+      timerObj.clockBasis = "server";
+    }
+    updateFocusTimerControls();
     const stateObj = {
       mode: timerObj.mode,
       running: timerObj.running,
+      hasStarted: timerObj.hasStarted,
+      clockBasis: timerObj.clockBasis,
       initialSec: timerObj.initialSec,
       targetEndMs: timerObj.running && timerObj.mode === "pomodoro" ? timerObj.targetEndMs : null,
       startedAtMs: timerObj.running && timerObj.mode === "stopwatch" ? timerObj.startedAtMs : null,
       pausedRemainingSec: timerObj.mode === "pomodoro" ? timerObj.pausedRemainingSec : timerObj.initialSec,
       accumulatedElapsedSec: timerObj.mode === "stopwatch" ? timerObj.accumulatedElapsedSec : 0,
       selectedTaskId: document.getElementById("focusTaskDropdown")?.value || timerObj.selectedTaskId || "",
-      updatedAt: new Date().toISOString()
+      updatedAt: pushCloud || !timerObj.updatedAt
+        ? new Date(synchronizedNowMs()).toISOString()
+        : timerObj.updatedAt
     };
+    timerObj.updatedAt = stateObj.updatedAt;
     safeStorageSet("miqat_focus_runtime_" + appState.user.userId, JSON.stringify(stateObj));
     if (appState.workspace) {
       appState.workspace.timerState = stateObj;
     }
     if (pushCloud) {
-      syncWorkspace();
+      pushCloudNow();
     }
   } catch (e) {}
 }
@@ -2241,32 +2382,51 @@ function restoreFocusTimerState() {
 function applyRemoteTimerState(saved) {
   if (!saved) return;
   timerObj.mode = saved.mode === "stopwatch" ? "stopwatch" : "pomodoro";
-  timerObj.initialSec = Number(saved.initialSec) || 1500;
-  timerObj.pausedRemainingSec = Number(saved.pausedRemainingSec) || timerObj.initialSec;
-  timerObj.accumulatedElapsedSec = Number(saved.accumulatedElapsedSec) || 0;
+  const initialSec = Number(saved.initialSec);
+  timerObj.initialSec = Number.isFinite(initialSec) && initialSec > 0 ? initialSec : 1500;
+  const pausedRemainingSec = Number(saved.pausedRemainingSec);
+  timerObj.pausedRemainingSec = Number.isFinite(pausedRemainingSec)
+    ? Math.max(0, pausedRemainingSec)
+    : timerObj.initialSec;
+  const accumulatedElapsedSec = Number(saved.accumulatedElapsedSec);
+  timerObj.accumulatedElapsedSec = Number.isFinite(accumulatedElapsedSec)
+    ? Math.max(0, accumulatedElapsedSec)
+    : 0;
   timerObj.running = Boolean(saved.running);
-  timerObj.targetEndMs = timerObj.running && timerObj.mode === "pomodoro" ? Number(saved.targetEndMs) : null;
-  timerObj.startedAtMs = timerObj.running && timerObj.mode === "stopwatch" ? Number(saved.startedAtMs) : null;
+  timerObj.hasStarted = typeof saved.hasStarted === "boolean"
+    ? saved.hasStarted
+    : timerObj.running || timerObj.accumulatedElapsedSec > 0 || timerObj.pausedRemainingSec < timerObj.initialSec;
+  timerObj.clockBasis = saved.clockBasis === "server" ? "server" : "local";
+  timerObj.targetEndMs = timerObj.running && timerObj.mode === "pomodoro" && saved.targetEndMs != null && Number.isFinite(Number(saved.targetEndMs))
+    ? Number(saved.targetEndMs)
+    : null;
+  timerObj.startedAtMs = timerObj.running && timerObj.mode === "stopwatch" && saved.startedAtMs != null && Number.isFinite(Number(saved.startedAtMs))
+    ? Number(saved.startedAtMs)
+    : null;
   timerObj.selectedTaskId = String(saved.selectedTaskId || "");
+  timerObj.updatedAt = saved.updatedAt || "";
+  const currentTime = timerObj.clockBasis === "server" ? synchronizedNowMs() : Date.now();
 
   if (timerObj.mode === "pomodoro") {
-    timerObj.remainingSec = timerObj.running && timerObj.targetEndMs
-      ? Math.max(0, Math.ceil((timerObj.targetEndMs - Date.now()) / 1000))
+    timerObj.remainingSec = timerObj.running && timerObj.targetEndMs !== null
+      ? Math.max(0, Math.ceil((timerObj.targetEndMs - currentTime) / 1000))
       : timerObj.pausedRemainingSec;
   } else {
-    timerObj.elapsedSec = timerObj.running && timerObj.startedAtMs
-      ? Math.max(0, Math.floor((Date.now() - timerObj.startedAtMs) / 1000))
+    timerObj.elapsedSec = timerObj.running && timerObj.startedAtMs !== null
+      ? Math.max(0, Math.floor((currentTime - timerObj.startedAtMs) / 1000))
       : timerObj.accumulatedElapsedSec;
   }
 
   const dropdown = document.getElementById("focusTaskDropdown");
-  if (dropdown && timerObj.selectedTaskId) dropdown.value = timerObj.selectedTaskId;
+  if (dropdown) dropdown.value = timerObj.selectedTaskId;
   if (timerObj.running) requestFocusWakeLock();
   else releaseFocusWakeLock();
   refreshClockNumbers();
-  saveFocusTimerState(false);
-  if (saved.updatedAt && appState.workspace?.timerState) {
-    appState.workspace.timerState.updatedAt = saved.updatedAt;
+  updateFocusTimerControls();
+  const savedState = { ...saved };
+  if (appState.workspace) appState.workspace.timerState = savedState;
+  if (appState.user) {
+    safeStorageSet("miqat_focus_runtime_" + appState.user.userId, JSON.stringify(savedState));
   }
 }
 
@@ -2332,13 +2492,15 @@ function startFocusTimer() {
     try { Notification.requestPermission().catch(() => {}); } catch (e) {}
   }
   timerObj.running = true;
+  timerObj.hasStarted = true;
+  timerObj.clockBasis = "server";
+  const now = synchronizedNowMs();
   if (timerObj.mode === "pomodoro") {
-    timerObj.targetEndMs = Date.now() + (timerObj.pausedRemainingSec * 1000);
+    timerObj.targetEndMs = now + (timerObj.pausedRemainingSec * 1000);
   } else {
-    timerObj.startedAtMs = Date.now() - (timerObj.accumulatedElapsedSec * 1000);
+    timerObj.startedAtMs = now - (timerObj.accumulatedElapsedSec * 1000);
   }
-  const st = document.getElementById("focusStateText");
-  if (st) st.textContent = appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
+  updateFocusTimerControls();
   requestFocusWakeLock();
   saveFocusTimerState(true);
   updateLiveFocusNotification(true);
@@ -2346,8 +2508,9 @@ function startFocusTimer() {
 
 function tickFocusTimerOneSecond() {
   if (!timerObj.running) return;
+  const now = timerClockNowMs();
   if (timerObj.mode === "pomodoro") {
-    timerObj.remainingSec = Math.max(0, Math.ceil((timerObj.targetEndMs - Date.now()) / 1000));
+    timerObj.remainingSec = Math.max(0, Math.ceil((timerObj.targetEndMs - now) / 1000));
     if (timerObj.remainingSec === 0) {
       pauseFocusTimer();
       triggerChimeSound();
@@ -2358,42 +2521,59 @@ function tickFocusTimerOneSecond() {
       toast(appState.lang === "ar" ? "انتهى وقت الجلسة! أحسنت 👏" : "Session complete!");
     }
   } else {
-    timerObj.elapsedSec = Math.max(0, Math.floor((Date.now() - timerObj.startedAtMs) / 1000));
+    timerObj.elapsedSec = Math.max(0, Math.floor((now - timerObj.startedAtMs) / 1000));
   }
   refreshClockNumbers();
   updateLiveFocusNotification(false);
 }
 
-function pauseFocusTimer() {
-  if (timerObj.mode === "pomodoro" && timerObj.running && timerObj.targetEndMs) {
-    timerObj.pausedRemainingSec = Math.max(0, Math.ceil((timerObj.targetEndMs - Date.now()) / 1000));
+function pauseFocusTimer(pushCloud = true) {
+  const now = timerClockNowMs();
+  if (timerObj.mode === "pomodoro" && timerObj.running && timerObj.targetEndMs !== null) {
+    timerObj.pausedRemainingSec = Math.max(0, Math.ceil((timerObj.targetEndMs - now) / 1000));
   }
-  if (timerObj.mode === "stopwatch" && timerObj.running && timerObj.startedAtMs) {
-    timerObj.accumulatedElapsedSec = Math.max(0, Math.floor((Date.now() - timerObj.startedAtMs) / 1000));
+  if (timerObj.mode === "stopwatch" && timerObj.running && timerObj.startedAtMs !== null) {
+    timerObj.accumulatedElapsedSec = Math.max(0, Math.floor((now - timerObj.startedAtMs) / 1000));
   }
   timerObj.running = false;
   timerObj.targetEndMs = null;
   timerObj.startedAtMs = null;
   if (timerObj.handle) clearInterval(timerObj.handle);
-  const el = document.getElementById("focusStateText");
-  if (el) el.textContent = appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
+  updateFocusTimerControls();
   releaseFocusWakeLock();
-  saveFocusTimerState(true);
+  saveFocusTimerState(pushCloud);
   updateLiveFocusNotification(true);
 }
 
 function resetFocusTimer() {
-  pauseFocusTimer();
+  pauseFocusTimer(false);
+  timerObj.clockBasis = "server";
+  timerObj.hasStarted = false;
   timerObj.remainingSec = timerObj.initialSec;
   timerObj.elapsedSec = 0;
   timerObj.pausedRemainingSec = timerObj.initialSec;
   timerObj.accumulatedElapsedSec = 0;
   timerObj.targetEndMs = null;
   timerObj.startedAtMs = null;
-  const el = document.getElementById("focusStateText");
-  if (el) el.textContent = appState.lang === "ar" ? "جاهز للبدء" : "Ready";
   refreshClockNumbers();
+  updateFocusTimerControls();
   saveFocusTimerState(true);
+}
+
+function updateFocusTimerControls() {
+  const startButtons = document.querySelectorAll("[data-focus-timer-action='start']");
+  const pauseButtons = document.querySelectorAll("[data-focus-timer-action='pause']");
+  startButtons.forEach(button => { button.disabled = timerObj.running; });
+  pauseButtons.forEach(button => { button.disabled = !timerObj.running; });
+  const stateText = document.getElementById("focusStateText");
+  if (!stateText) return;
+  if (timerObj.running) {
+    stateText.textContent = appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
+  } else if (timerObj.hasStarted) {
+    stateText.textContent = appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
+  } else {
+    stateText.textContent = appState.lang === "ar" ? "جاهز للبدء" : "Ready";
+  }
 }
 
 function refreshClockNumbers() {
@@ -2453,7 +2633,16 @@ function renderFocusPane() {
     saveFocusTimerState(true);
   };
 
+  renderFocusLogsBox();
+
+  renderAlarmsBox();
+  renderNotifyControls();
+  updateFocusTimerControls();
+}
+
+function renderFocusLogsBox() {
   const box = document.getElementById("focusLogsBox");
+  if (!box) return;
   box.innerHTML = appState.workspace.focusLogs.length
     ? appState.workspace.focusLogs.map(l => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0.85rem;background:var(--bg-subtle);border-radius:10px;font-size:0.85rem;">
@@ -2467,9 +2656,7 @@ function renderFocusPane() {
     : `<div style="text-align:center;color:var(--text-muted);font-size:0.85rem;padding:1rem;">${
         appState.lang === "ar" ? "لا توجد جلسات مسجلة بعد" : "No sessions logged yet"
       }</div>`;
-
-  renderAlarmsBox();
-  renderNotifyControls();
+  updateFocusTimerControls();
 }
 
 function createCustomAlarm() {

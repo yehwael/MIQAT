@@ -292,11 +292,11 @@
                   <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem; padding:0.9rem 1.1rem; background:var(--bg-subtle); border-radius:var(--radius-md);">
                     <div class="mono" style="font-size:2.15rem; font-weight:800; color:var(--accent-primary);" id="dashMiniClock">25:00</div>
                     <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                      <button type="button" class="btn btn-primary" style="padding:0.44rem 0.9rem;" onclick="startFocusTimer()">
+                      <button type="button" class="btn btn-primary" data-focus-timer-action="start" style="padding:0.44rem 0.9rem;" onclick="startFocusTimer()">
                         <i data-lucide="play" style="width:15px;height:15px;"></i>
                         <span data-i18n="start">ابدأ</span>
                       </button>
-                      <button type="button" class="btn btn-secondary" style="padding:0.44rem 0.78rem;" onclick="pauseFocusTimer()">
+                      <button type="button" class="btn btn-secondary" data-focus-timer-action="pause" style="padding:0.44rem 0.78rem;" onclick="pauseFocusTimer()">
                         <i data-lucide="pause" style="width:15px;height:15px;"></i>
                       </button>
                       <button type="button" class="btn btn-secondary" style="padding:0.44rem 0.78rem;" onclick="resetFocusTimer()">
@@ -557,11 +557,11 @@
                 <div style="font-size:0.88rem; font-weight:600; color:var(--text-secondary); position:relative; z-index:2;" id="focusStateText">جاهز للبدء</div>
                 <div class="focus-clock mono" id="studioMainClock">25:00</div>
                 <div style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap; position:relative; z-index:2;">
-                  <button type="button" class="btn btn-primary" onclick="startFocusTimer()">
+                  <button type="button" class="btn btn-primary" data-focus-timer-action="start" onclick="startFocusTimer()">
                     <i data-lucide="play" style="width:17px;height:17px;"></i>
                     <span data-i18n="startFocus">بدء الجلسة</span>
                   </button>
-                  <button type="button" class="btn btn-secondary" onclick="pauseFocusTimer()">
+                  <button type="button" class="btn btn-secondary" data-focus-timer-action="pause" onclick="pauseFocusTimer()">
                     <i data-lucide="pause" style="width:17px;height:17px;"></i>
                     <span data-i18n="pause">إيقاف مؤقت</span>
                   </button>

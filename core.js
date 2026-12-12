@@ -1118,6 +1118,7 @@ function applyLanguage(lang) {
 // ==========================================
 async function cloudPost(payload) {
   const body = JSON.stringify(payload);
+  const requestStartedAt = Date.now();
   const options = {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -1128,8 +1129,16 @@ async function cloudPost(payload) {
     options.keepalive = true;
   }
   const res = await fetch(CLOUD_ENDPOINT, options);
+  const responseReceivedAt = Date.now();
+  const responseDate = Date.parse(res.headers.get("Date") || "");
+  if (Number.isFinite(responseDate)) {
+    window.miqatServerOffsetMs = responseDate - ((requestStartedAt + responseReceivedAt) / 2);
+  }
   if (!res.ok) throw new Error(`Cloud request failed (${res.status})`);
-  return await res.json();
+  const data = await res.json();
+  const serverNow = Date.parse(data.serverNow || data.serverTime || "");
+  if (Number.isFinite(serverNow)) window.miqatServerOffsetMs = serverNow - responseReceivedAt;
+  return data;
 }
 
 function escapeHtml(str) {
