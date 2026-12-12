@@ -228,7 +228,7 @@
               <span>وضع تخصيص الواجهة — اسحب الأقسام أو حرّكها وأخفِ ما تشاء</span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn" style="background:rgba(255,255,255,0.18); color:#fff; padding:0.4rem 0.75rem; min-height:36px; font-size:0.8rem;" onclick="toggleAgendaLayout()">
+              <button type="button" class="btn agenda-layout-switcher" style="background:rgba(255,255,255,0.18); color:#fff; padding:0.4rem 0.75rem; min-height:36px; font-size:0.8rem;" onclick="toggleAgendaLayout()">
                 <i data-lucide="layout-grid" style="width:14px;height:14px;"></i>
                 <span>تبديل شكل البطاقات</span>
               </button>
@@ -432,7 +432,7 @@
                     <button type="button" class="btn btn-ghost" style="padding:0.36rem 0.7rem; min-height:34px; font-size:0.79rem;" id="btnAgTomorrow" onclick="setAgendaFilter('tomorrow')" data-i18n="filterTomorrow">غداً</button>
                     <button type="button" class="btn btn-ghost" style="padding:0.36rem 0.7rem; min-height:34px; font-size:0.79rem;" id="btnAgWeek" onclick="setAgendaFilter('week')" data-i18n="filterWeek">الأسبوع</button>
                   </div>
-                  <button type="button" class="btn btn-secondary" style="padding:0.36rem 0.65rem; min-height:34px;" onclick="toggleAgendaLayout()" title="تبديل العرض المربع / الأفقي">
+                  <button type="button" class="btn btn-secondary agenda-layout-switcher" style="padding:0.36rem 0.65rem; min-height:34px;" onclick="toggleAgendaLayout()" title="تبديل العرض المربع / الأفقي">
                     <i data-lucide="layout-grid" id="agendaLayoutIcon" style="width:15px;height:15px;"></i>
                   </button>
                 </div>
@@ -493,11 +493,14 @@
         <!-- TASKS VIEW -->
         <section id="view-tasks" class="view-pane">
           <div class="surface-card">
-            <div class="card-header">
-              <div style="display:flex; flex-wrap:wrap; gap:0.65rem; flex:1; min-width:0;">
-                <input type="text" id="searchTaskInput" class="form-control plain" style="max-width:240px;" placeholder="ابحث عن مهمة أو تصنيف..." oninput="renderTasksPane()" />
-                <select id="filterCatSelect" class="form-control plain" style="max-width:190px;" onchange="renderTasksPane()"></select>
-                <select id="filterTypeSelect" class="form-control plain" style="max-width:180px;" onchange="renderTasksPane()"></select>
+            <div class="card-header tasks-pane-header">
+              <div class="tasks-filter-grid">
+                <label class="input-icon-box tasks-search-wrap">
+                  <i data-lucide="search" class="field-icon"></i>
+                  <input type="text" id="searchTaskInput" class="form-control plain" placeholder="ابحث عن مهمة أو تصنيف" oninput="renderTasksPane()" />
+                </label>
+                <select id="filterCatSelect" class="form-control plain" aria-label="كل التصنيفات" onchange="renderTasksPane()"></select>
+                <select id="filterTypeSelect" class="form-control plain" aria-label="كل الأنواع" onchange="renderTasksPane()"></select>
               </div>
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                 <button type="button" class="btn btn-secondary" onclick="switchView('calendar')">
@@ -509,6 +512,10 @@
                   <span data-i18n="addTaskBtn">إضافة موعد</span>
                 </button>
               </div>
+            </div>
+            <div class="tasks-view-tabs" role="tablist" aria-label="عرض المهام">
+              <button type="button" class="btn btn-primary" id="tasksActiveTab" role="tab" aria-selected="true" onclick="setTasksPaneView('active')" data-i18n="tasksActive">النشطة</button>
+              <button type="button" class="btn btn-secondary" id="tasksDoneTab" role="tab" aria-selected="false" onclick="setTasksPaneView('done')" data-i18n="tasksDone">المنجزة / المتخطاة</button>
             </div>
             <div id="allTasksContainer" class="agenda-grid"></div>
           </div>
@@ -768,7 +775,7 @@
                     <span>نمط عرض المواعيد والجولة التعريفية</span>
                   </h3>
                 </div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:1rem;">
+                <div class="agenda-layout-switcher" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:1rem;">
                   <button type="button" class="btn btn-secondary" id="setLayoutGridBtn" onclick="setUiLayout('grid')">
                     <i data-lucide="layout-grid" style="width:16px;height:16px;"></i>
                     <span>بطاقات مربعة</span>

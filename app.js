@@ -22,6 +22,7 @@ let appState = {
     activityLogs: []
   },
   agendaFilter: "all",
+  tasksPaneView: "active",
   calYear: new Date().getFullYear(),
   calMonth: new Date().getMonth(),
   alarms: (() => {
@@ -98,6 +99,9 @@ document.addEventListener("DOMContentLoaded", () => {
       silentCloudPull(false);
     }
   }, 20000);
+  setInterval(() => {
+    if (document.visibilityState === "visible") reconcileTaskCollections();
+  }, 60000);
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
@@ -343,7 +347,8 @@ function normalizeWorkspace(ws) {
         item.duration = Number(item.duration) || 0;
         item.color = item.color ? safeHexColor(item.color, "") : "";
         item.completed = Boolean(item.completed || item.status === "done");
-        item.status = item.completed ? "done" : "todo";
+        item.skipped = Boolean(item.skipped || item.status === "skipped");
+        item.status = item.skipped ? "skipped" : item.completed ? "done" : "todo";
       } else {
         item.taskTitle = String(item.taskTitle || "");
         item.minutes = Number(item.minutes) || 0;
@@ -473,13 +478,14 @@ function bindTaskActionDelegation(containerId) {
     const target = event.target instanceof Element ? event.target.closest("[data-action]") : null;
     if (!target || !container.contains(target)) return;
     const action = target.dataset.action;
-    if (!["toggle-task", "remove-task", "focus-task", "edit-task"].includes(action)) return;
+    if (!["toggle-task", "remove-task", "focus-task", "edit-task", "skip-task"].includes(action)) return;
     event.stopPropagation();
     const id = target.dataset.id || "";
     if (action === "toggle-task") toggleTaskDone({ currentTarget: target }, id);
     else if (action === "remove-task") removeTask(id);
     else if (action === "focus-task") focusTaskNow(id);
     else if (action === "edit-task") openTaskModal(id);
+    else if (action === "skip-task") skipTask(id);
   });
 }
 
@@ -710,7 +716,7 @@ async function pushCloudNow() {
       throw new Error(res.message || "Workspace push failed");
     }
 
-    const beforeTasks = JSON.stringify(appState.workspace.tasks);
+    const beforeTasks = snapshotFingerprint(appState.workspace.tasks);
     isApplyingRemoteState = true;
     try {
       const cloudWorkspace = normalizeWorkspace(res.workspace);
@@ -726,9 +732,8 @@ async function pushCloudNow() {
       isApplyingRemoteState = false;
     }
 
-    if (beforeTasks !== JSON.stringify(appState.workspace.tasks)) {
-      renderDashboardPane();
-      renderTasksPane();
+    if (beforeTasks !== snapshotFingerprint(appState.workspace.tasks)) {
+      refreshTaskCollections();
       renderCalendarPane();
       lucide.createIcons();
     }
@@ -894,8 +899,7 @@ async function silentCloudPull(logLogin = false) {
         renderAll();
         setStatusDot("ok");
       } else if (previousTasks !== currentTasks) {
-        renderDashboardPane();
-        renderTasksPane();
+        refreshTaskCollections();
         renderCalendarPane();
         lucide.createIcons();
         setStatusDot("ok");
@@ -1172,6 +1176,7 @@ function applyUiCustomization() {
 }
 
 function toggleAgendaLayout() {
+  if (window.matchMedia("(max-width: 768px)").matches) return;
   const prefs = appState.workspace.profile.uiPrefs;
   prefs.agendaLayout = prefs.agendaLayout === "stack" ? "grid" : "stack";
   applyUiCustomization();
@@ -1179,6 +1184,7 @@ function toggleAgendaLayout() {
 }
 
 function setUiLayout(mode) {
+  if (window.matchMedia("(max-width: 768px)").matches) return;
   appState.workspace.profile.uiPrefs.agendaLayout = mode;
   applyUiCustomization();
   syncWorkspace();
@@ -1337,11 +1343,13 @@ function populateTaskTypeDropdowns() {
   const fSel = document.getElementById("filterTypeSelect");
   if (fSel) {
     const prevF = fSel.value || "all";
-    const allOpt = `<option value="all">${appState.lang === "ar" ? "كل الأنواع" : "All Types"}</option>`;
+    const allLabel = appState.lang === "ar" ? "كل الأنواع" : "All Types";
+    const allOpt = `<option value="all">${allLabel}</option>`;
     fSel.innerHTML = allOpt + allTypes.map(tp =>
       `<option value="${escapeHtml(tp.id)}">${escapeHtml(appState.lang === "ar" ? tp.ar : tp.en)}</option>`
     ).join("");
     fSel.value = [...fSel.options].some(o => o.value === prevF) ? prevF : "all";
+    fSel.setAttribute("aria-label", allLabel);
   }
 }
 
@@ -1355,8 +1363,204 @@ function setAgendaFilter(f) {
   lucide.createIcons();
 }
 
-function renderDashboardPane() {
+function getTaskDeadlineTimestamp(task) {
+  const rawDeadline = typeof task.deadline === "string" ? task.deadline.trim() : "";
+  if (rawDeadline) {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDeadline);
+    if (dateOnly) {
+      return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]), 23, 59, 59).getTime();
+    }
+    const parsedDeadline = Date.parse(rawDeadline);
+    if (Number.isFinite(parsedDeadline)) return parsedDeadline;
+  }
+  const dateTime = /^(\d{4})-(\d{2})-(\d{2})$/.exec(task.date || "");
+  const time = /^(\d{2}):(\d{2})$/.exec(task.time || "");
+  if (!dateTime || !time) return null;
+  const timestamp = new Date(
+    Number(dateTime[1]),
+    Number(dateTime[2]) - 1,
+    Number(dateTime[3]),
+    Number(time[1]),
+    Number(time[2])
+  ).getTime();
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function isTaskOverdue(task, now = Date.now()) {
+  if (task.completed || task.skipped || task.status === "skipped") return false;
+  const deadline = getTaskDeadlineTimestamp(task);
+  return deadline !== null && deadline < now;
+}
+
+function isTaskArchived(task, now = Date.now()) {
+  if (task.skipped || task.status === "skipped") return true;
+  if (!task.completed) return false;
+  const completedAt = Date.parse(task.completedAt || "");
+  const completedForDay = Number.isFinite(completedAt) && now - completedAt >= 24 * 60 * 60 * 1000;
+  const deadline = getTaskDeadlineTimestamp(task);
+  return completedForDay || (deadline !== null && deadline < now);
+}
+
+function getUpcomingTasks() {
+  const now = Date.now();
+  return appState.workspace.tasks.filter(task => !isTaskArchived(task, now));
+}
+
+function getTasksPaneItems() {
+  const now = Date.now();
+  const isDoneView = appState.tasksPaneView === "done";
+  const q = (document.getElementById("searchTaskInput")?.value || "").trim().toLowerCase();
+  const cat = document.getElementById("filterCatSelect")?.value || "all";
+  const typ = document.getElementById("filterTypeSelect")?.value || "all";
+  return appState.workspace.tasks
+    .filter(task => {
+      if (isTaskArchived(task, now) !== isDoneView) return false;
+      const matchText = (task.title || "").toLowerCase().includes(q) || (task.notes || "").toLowerCase().includes(q);
+      const matchCat = cat === "all" || task.categoryId === cat;
+      const matchType = typ === "all" || task.type === typ || ("custom_" + (task.typeLabel || "")) === typ;
+      return matchText && matchCat && matchType;
+    })
+    .sort((a, b) => ((a.date || "") + (a.time || "")).localeCompare((b.date || "") + (b.time || "")));
+}
+
+function renderTaskCollectionInPlace(container, tasks, emptyText) {
+  if (!container) return;
+  let changed = false;
+  const existingRows = new Map();
+  container.querySelectorAll("[data-task-id]").forEach(row => existingRows.set(row.dataset.taskId, row));
+  const desiredIds = new Set(tasks.map(task => String(task.id)));
+
+  existingRows.forEach((row, id) => {
+    if (!desiredIds.has(id)) {
+      row.remove();
+      changed = true;
+    }
+  });
+
+  if (!tasks.length) {
+    const existingEmpty = container.querySelector("[data-task-empty]");
+    if (!existingEmpty || existingEmpty.dataset.emptyLang !== appState.lang) {
+      container.innerHTML = `<div data-task-empty data-empty-lang="${appState.lang}" style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">${escapeHtml(emptyText)}</div>`;
+      changed = true;
+    }
+    if (changed) lucide.createIcons();
+    return;
+  }
+
+  const empty = container.querySelector("[data-task-empty]");
+  if (empty) {
+    empty.remove();
+    changed = true;
+  }
+
+  tasks.forEach((task, index) => {
+    const id = String(task.id);
+    let row = existingRows.get(id);
+    if (row && row.dataset.taskSnapshot !== taskCardFingerprint(task)) {
+      row.insertAdjacentHTML("afterend", buildAgendaCardHTML(task, index));
+      row.remove();
+      row = [...container.querySelectorAll("[data-task-id]")].find(candidate => candidate.dataset.taskId === id);
+      changed = true;
+    } else if (!row) {
+      const html = buildAgendaCardHTML(task, index);
+      const anchor = container.children[index] || null;
+      if (anchor) anchor.insertAdjacentHTML("beforebegin", html);
+      else container.insertAdjacentHTML("beforeend", html);
+      row = [...container.querySelectorAll("[data-task-id]")].find(candidate => candidate.dataset.taskId === id);
+      changed = true;
+    }
+    const currentAtIndex = container.children[index];
+    if (row && currentAtIndex !== row) {
+      container.insertBefore(row, currentAtIndex || null);
+      changed = true;
+    }
+  });
+  if (changed) lucide.createIcons();
+}
+
+function renderDashboardCategoryBars() {
+  const barsEl = document.getElementById("dashCategoryBars");
+  if (!barsEl) return;
   const tasks = appState.workspace.tasks;
+  const counts = appState.workspace.categories.map(category => ({
+    id: category.id,
+    count: tasks.filter(task => task.categoryId === category.id).length
+  }));
+  const fingerprint = snapshotFingerprint({ categories: appState.workspace.categories, counts, lang: appState.lang });
+  if (barsEl.dataset.snapshot === fingerprint) return;
+  barsEl.dataset.snapshot = fingerprint;
+  barsEl.innerHTML = appState.workspace.categories.map(category => {
+    const count = counts.find(item => item.id === category.id)?.count || 0;
+    const percent = tasks.length ? Math.round((count / tasks.length) * 100) : 0;
+    const title = appState.lang === "ar" ? category.nameAr : category.nameEn;
+    return `
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:0.83rem;font-weight:600;margin-bottom:4px;">
+          <span>${escapeHtml(title)}</span>
+          <span class="mono">${count} (${percent}%)</span>
+        </div>
+        <div style="height:7px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
+          <div style="width:${percent}%;height:100%;background:${safeHexColor(category.color)};border-radius:99px;transition:width 0.6s var(--spring-ease);"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function taskCardFingerprint(task) {
+  return snapshotFingerprint({
+    task,
+    category: findCategory(task.categoryId),
+    lang: appState.lang,
+    overdue: isTaskOverdue(task)
+  });
+}
+
+function refreshTaskCollections() {
+  renderDashboardStats();
+  const tdy = todayISO();
+  const tmr = tomorrowISO();
+  const weekEndDate = new Date();
+  weekEndDate.setDate(weekEndDate.getDate() + 7);
+  const weekEnd = toLocalISO(weekEndDate);
+  let agendaTasks = getUpcomingTasks().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  if (appState.agendaFilter === "today") agendaTasks = agendaTasks.filter(task => task.date === tdy);
+  if (appState.agendaFilter === "tomorrow") agendaTasks = agendaTasks.filter(task => task.date === tmr);
+  if (appState.agendaFilter === "week") agendaTasks = agendaTasks.filter(task => task.date >= tdy && task.date <= weekEnd);
+  renderTaskCollectionInPlace(
+    document.getElementById("dashboardAgendaContainer"),
+    agendaTasks,
+    appState.lang === "ar" ? "لا توجد مواعيد في هذا النطاق — اضغط «إضافة موعد» للبدء" : "No scheduled items here"
+  );
+  renderTaskCollectionInPlace(
+    document.getElementById("allTasksContainer"),
+    getTasksPaneItems(),
+    appState.lang === "ar" ? "لا توجد عناصر مطابقة" : "No matching items"
+  );
+  renderDashboardCategoryBars();
+  updateTasksPaneTabs();
+}
+
+function setTasksPaneView(view) {
+  appState.tasksPaneView = view === "done" ? "done" : "active";
+  renderTasksPane();
+}
+
+function updateTasksPaneTabs() {
+  const active = appState.tasksPaneView !== "done";
+  const activeButton = document.getElementById("tasksActiveTab");
+  const doneButton = document.getElementById("tasksDoneTab");
+  if (activeButton) {
+    activeButton.className = active ? "btn btn-primary" : "btn btn-secondary";
+    activeButton.setAttribute("aria-selected", String(active));
+  }
+  if (doneButton) {
+    doneButton.className = active ? "btn btn-secondary" : "btn btn-primary";
+    doneButton.setAttribute("aria-selected", String(!active));
+  }
+}
+
+function renderDashboardPane() {
   const tdy = todayISO();
   const tmr = tomorrowISO();
   const wkEndObj = new Date();
@@ -1365,50 +1569,31 @@ function renderDashboardPane() {
 
   renderDashboardStats();
 
-  let list = [...tasks].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  let list = getUpcomingTasks();
+  list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (appState.agendaFilter === "today") list = list.filter(t => t.date === tdy);
   if (appState.agendaFilter === "tomorrow") list = list.filter(t => t.date === tmr);
   if (appState.agendaFilter === "week") list = list.filter(t => t.date >= tdy && t.date <= wkEnd);
 
   const container = document.getElementById("dashboardAgendaContainer");
-  if (appState.isBackgroundSyncing && !list.length) {
-    container.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line"></div>`;
-  } else {
-    container.innerHTML = list.length
-      ? list.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
-      : `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">${
-          appState.lang === "ar" ? "لا توجد مواعيد في هذا النطاق — اضغط «إضافة موعد» للبدء" : "No scheduled items here"
-        }</div>`;
-  }
-
-  const barsEl = document.getElementById("dashCategoryBars");
-  barsEl.innerHTML = appState.workspace.categories.map(c => {
-    const cnt = tasks.filter(t => t.categoryId === c.id).length;
-    const barPct = tasks.length ? Math.round((cnt / tasks.length) * 100) : 0;
-    const title = appState.lang === "ar" ? c.nameAr : c.nameEn;
-    return `
-      <div>
-        <div style="display:flex;justify-content:space-between;font-size:0.83rem;font-weight:600;margin-bottom:4px;">
-          <span>${escapeHtml(title)}</span>
-          <span class="mono">${cnt} (${barPct}%)</span>
-        </div>
-        <div style="height:7px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
-          <div style="width:${barPct}%;height:100%;background:${safeHexColor(c.color)};border-radius:99px;transition:width 0.6s var(--spring-ease);"></div>
-        </div>
-      </div>
-    `;
-  }).join("");
+  renderTaskCollectionInPlace(
+    container,
+    list,
+    appState.lang === "ar" ? "لا توجد مواعيد في هذا النطاق — اضغط «إضافة موعد» للبدء" : "No scheduled items here"
+  );
+  renderDashboardCategoryBars();
 }
 
 function renderDashboardStats() {
-  const tasks = appState.workspace.tasks;
+  const allTasks = appState.workspace.tasks;
+  const tasks = allTasks.filter(task => !task.skipped && task.status !== "skipped" && !isTaskArchived(task));
   const tdy = todayISO();
   const tmr = tomorrowISO();
   const todayList = tasks.filter(t => t.date === tdy);
   const todayDone = todayList.filter(t => t.completed).length;
   const tmrList = tasks.filter(t => t.date === tmr);
   const impList = tasks.filter(t => (t.priority === "urgent" || t.type === "quiz" || t.type === "exam") && !t.completed);
-  const doneCount = tasks.filter(t => t.completed).length;
+  const doneCount = allTasks.filter(t => t.completed || t.skipped || t.status === "skipped").length;
   const totalFocus = appState.workspace.focusLogs.reduce((s, x) => s + (x.minutes || 0), 0);
 
   const greetTitle = document.getElementById("dashGreetingTitle");
@@ -1439,14 +1624,15 @@ function renderDashboardStats() {
     appState.lang === "ar" ? `غداً: ${tmrList.length} مواعيد` : `Tomorrow: ${tmrList.length} items`;
   document.getElementById("kpiQuizCount").textContent = impList.length;
 
-  const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+  const pct = allTasks.length ? Math.round((doneCount / allTasks.length) * 100) : 0;
   document.getElementById("kpiDonePercent").textContent = pct + "%";
   document.getElementById("kpiDoneRatio").textContent =
-    appState.lang === "ar" ? `${doneCount} من ${tasks.length} مكتمل` : `${doneCount} of ${tasks.length} done`;
+    appState.lang === "ar" ? `${doneCount} من ${allTasks.length} مكتمل` : `${doneCount} of ${allTasks.length} done`;
   document.getElementById("kpiFocusMins").textContent = formatFocusMinutes(totalFocus);
 
   document.getElementById("navTodayBadge").textContent = todayList.length;
-  document.getElementById("navPendingBadge").textContent = tasks.filter(t => !t.completed).length;
+  document.getElementById("navPendingBadge").textContent =
+    appState.workspace.tasks.filter(t => !t.completed && !t.skipped && t.status !== "skipped").length;
 
 }
 
@@ -1461,7 +1647,7 @@ function buildAgendaCardHTML(t, idx = 0) {
   if (t.date === tdy) dateDisplay = (appState.lang === "ar" ? "اليوم • " : "Today • ") + t.date;
   else if (t.date === tmr) dateDisplay = (appState.lang === "ar" ? "غداً • " : "Tomorrow • ") + t.date;
 
-  const isOverdue = !t.completed && t.date < tdy;
+  const isOverdue = isTaskOverdue(t);
   const prioMap = {
     urgent: { label: appState.lang === "ar" ? "عاجل" : "Urgent", bg: "var(--danger-soft)", col: "var(--danger)" },
     high: { label: appState.lang === "ar" ? "مرتفعة" : "High", bg: "var(--warning-soft)", col: "var(--warning)" }
@@ -1472,9 +1658,9 @@ function buildAgendaCardHTML(t, idx = 0) {
   const delay = Math.min(idx * 0.04, 0.3);
 
   return `
-    <div class="agenda-card cascade-item ${t.completed ? "is-done task-completed" : ""}" id="task_row_${escapeHtml(t.id)}" data-task-row="${escapeHtml(t.id)}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
+    <div class="agenda-card cascade-item ${t.completed ? "is-done task-completed" : ""} ${t.skipped || t.status === "skipped" ? "is-done task-skipped" : ""}" id="task_row_${escapeHtml(t.id)}" data-task-row="${escapeHtml(t.id)}" data-task-id="${escapeHtml(t.id)}" data-task-snapshot="${escapeHtml(taskCardFingerprint(t))}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
       <div style="display:flex; gap:10px; align-items:flex-start; flex:1; min-width:0;">
-        <button type="button" class="check-circle ${t.completed ? "checked" : ""}" data-action="toggle-task" data-id="${escapeHtml(t.id)}" aria-label="إتمام" aria-pressed="${t.completed}">
+        <button type="button" class="check-circle ${t.completed ? "checked" : ""}" data-action="toggle-task" data-id="${escapeHtml(t.id)}" aria-label="${appState.lang === "ar" ? "إتمام" : "Complete"}" aria-pressed="${t.completed}">
           ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
         </button>
         <div style="min-width:0; flex:1;">
@@ -1488,7 +1674,7 @@ function buildAgendaCardHTML(t, idx = 0) {
           <span class="chip" style="background:${safeHexColor(cardColor)}22;color:${safeHexColor(cardColor)};">${escapeHtml(catLabel)}</span>
           <span class="chip" style="background:var(--bg-subtle);">${escapeHtml(typeLabel)}</span>
           ${prioBadge ? `<span class="chip" style="background:${prioBadge.bg};color:${prioBadge.col};">${prioBadge.label}</span>` : ""}
-          ${isOverdue ? `<span class="chip" data-task-overdue style="background:var(--danger-soft);color:var(--danger);">متأخر</span>` : ""}
+          ${isOverdue ? `<span class="chip task-overdue-warning" data-task-overdue>${appState.lang === "ar" ? "تنبيه: انتهى الموعد النهائي" : "Warning: Deadline passed"}</span>` : ""}
           <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
             <i data-lucide="calendar" style="width:12px;height:12px;"></i> ${escapeHtml(dateDisplay)}
           </span>
@@ -1498,6 +1684,7 @@ function buildAgendaCardHTML(t, idx = 0) {
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:4px; border-top:1px solid var(--border-subtle); padding-top:0.5rem;">
+          ${isOverdue ? `<button type="button" class="btn btn-ghost task-skip-button" style="padding:5px 8px; min-height:34px;" data-action="skip-task" data-id="${escapeHtml(t.id)}">${appState.lang === "ar" ? "تخطي المهمة" : "Skip task"}</button>` : ""}
           <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" data-action="focus-task" data-id="${escapeHtml(t.id)}" title="بدء التركيز" aria-label="بدء التركيز">
             <i data-lucide="play" style="width:15px;height:15px;color:var(--success);"></i>
           </button>
@@ -1573,25 +1760,12 @@ function renderCalendarPane() {
 }
 
 function renderTasksPane() {
-  const q = document.getElementById("searchTaskInput").value.toLowerCase();
-  const cat = document.getElementById("filterCatSelect").value;
-  const typ = document.getElementById("filterTypeSelect").value;
-
-  const items = appState.workspace.tasks
-    .filter(t => {
-      const matchText = t.title.toLowerCase().includes(q) || (t.notes || "").toLowerCase().includes(q);
-      const matchCat = cat === "all" || t.categoryId === cat;
-      const matchType = typ === "all" || t.type === typ || ("custom_" + (t.typeLabel || "")) === typ;
-      return matchText && matchCat && matchType;
-    })
-    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-
-  document.getElementById("allTasksContainer").innerHTML = items.length
-    ? items.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
-    : `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">${
-        appState.lang === "ar" ? "لا توجد عناصر مطابقة" : "No matching items"
-      }</div>`;
-  lucide.createIcons();
+  renderTaskCollectionInPlace(
+    document.getElementById("allTasksContainer"),
+    getTasksPaneItems(),
+    appState.lang === "ar" ? "لا توجد عناصر مطابقة" : "No matching items"
+  );
+  updateTasksPaneTabs();
 }
 
 // ==========================================
@@ -1783,9 +1957,12 @@ function handleSaveTask(e) {
   if (id) {
     const idx = appState.workspace.tasks.findIndex(x => x.id === id);
     if (idx > -1) {
-      obj.completed = appState.workspace.tasks[idx].completed;
-      obj.status = appState.workspace.tasks[idx].status || (obj.completed ? "done" : "todo");
-      obj.completedAt = appState.workspace.tasks[idx].completedAt || null;
+      const previousTask = appState.workspace.tasks[idx];
+      obj.completed = previousTask.completed;
+      obj.skipped = Boolean(previousTask.skipped || previousTask.status === "skipped");
+      obj.status = previousTask.status || (obj.completed ? "done" : "todo");
+      obj.completedAt = previousTask.completedAt || null;
+      if (previousTask.deadline) obj.deadline = previousTask.deadline;
       appState.workspace.tasks[idx] = obj;
     }
     logActivity("TASK_EDIT", `تعديل موعد: ${obj.title}`);
@@ -1808,6 +1985,7 @@ function toggleTaskDone(event, id) {
   t.completed = becomingDone;
   t.status = becomingDone ? "done" : "todo";
   t.completedAt = becomingDone ? updatedAt : null;
+  t.skipped = false;
   t.updatedAt = updatedAt;
 
   if (becomingDone && event) {
@@ -1817,39 +1995,62 @@ function toggleTaskDone(event, id) {
 
   logActivity(becomingDone ? "TASK_DONE" : "TASK_REOPEN", `${becomingDone ? "إتمام" : "إعادة فتح"}: ${t.title}`);
   updateTaskCardState(t, becomingDone);
-  renderDashboardStats();
+  refreshTaskCollections();
   saveWorkspaceToCache(appState.user.userId, appState.workspace);
   pushCloudNow();
 }
 
 function updateTaskCardState(task, completed) {
-  document.querySelectorAll("[data-task-row]").forEach(row => {
-    if (row.dataset.taskRow !== task.id) return;
+  document.querySelectorAll("[data-task-id]").forEach(row => {
+    if (row.dataset.taskId !== String(task.id)) return;
     row.classList.toggle("is-done", completed);
     row.classList.toggle("task-completed", completed);
+    row.classList.remove("task-skipped");
     if (completed) row.classList.add("just-completed");
     const tagContainer = row.querySelector(".agenda-tags");
     const overdueTag = row.querySelector("[data-task-overdue]");
-    const isOverdue = !completed && task.date < todayISO();
+    const isOverdue = isTaskOverdue(task);
     if (isOverdue && !overdueTag && tagContainer) {
-      tagContainer.insertAdjacentHTML("beforeend", '<span class="chip" data-task-overdue style="background:var(--danger-soft);color:var(--danger);">متأخر</span>');
+      tagContainer.insertAdjacentHTML("beforeend", `<span class="chip task-overdue-warning" data-task-overdue>${appState.lang === "ar" ? "تنبيه: انتهى الموعد النهائي" : "Warning: Deadline passed"}</span>`);
     } else if (!isOverdue && overdueTag) {
       overdueTag.remove();
     }
+    let skipButton = row.querySelector("[data-action='skip-task']");
+    if (isOverdue && !skipButton) {
+      const actions = row.querySelector("[data-action='remove-task']")?.parentElement;
+      if (actions) {
+        actions.insertAdjacentHTML("afterbegin", `<button type="button" class="btn btn-ghost task-skip-button" style="padding:5px 8px; min-height:34px;" data-action="skip-task" data-id="${escapeHtml(task.id)}">${appState.lang === "ar" ? "تخطي المهمة" : "Skip task"}</button>`);
+      }
+    } else if (!isOverdue && skipButton) {
+      skipButton.remove();
+    }
     const button = row.querySelector("[data-action='toggle-task']");
-    if (!button) return;
-    button.classList.toggle("checked", completed);
-    button.setAttribute("aria-pressed", String(completed));
-    button.innerHTML = completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : "";
+    if (button) {
+      button.classList.toggle("checked", completed);
+      button.setAttribute("aria-pressed", String(completed));
+      button.innerHTML = completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : "";
+    }
+    row.dataset.taskSnapshot = taskCardFingerprint(task);
   });
   lucide.createIcons();
 }
 
 function refreshTaskViews() {
-  renderDashboardPane();
-  renderTasksPane();
+  refreshTaskCollections();
   renderCalendarPane();
   lucide.createIcons();
+}
+
+function skipTask(id) {
+  const task = appState.workspace.tasks.find(item => item.id === id);
+  if (!task || !isTaskOverdue(task)) return;
+  task.skipped = true;
+  task.status = "skipped";
+  task.updatedAt = new Date().toISOString();
+  logActivity("TASK_SKIP", `تخطي موعد: ${task.title}`);
+  refreshTaskCollections();
+  saveWorkspaceToCache(appState.user.userId, appState.workspace);
+  pushCloudNow();
 }
 
 function removeTask(id) {
@@ -2856,6 +3057,7 @@ function populateCategoryDropdowns() {
   document.getElementById("mCatSelect").innerHTML = html;
   const allLabel = appState.lang === "ar" ? "كل التصنيفات" : "All Categories";
   document.getElementById("filterCatSelect").innerHTML = `<option value="all">${allLabel}</option>` + html;
+  document.getElementById("filterCatSelect").setAttribute("aria-label", allLabel);
 }
 
 function openCategoryModal(id = null) {

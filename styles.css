@@ -1187,6 +1187,40 @@ html[dir="ltr"] .nav-link.active {
   border-inline-start-width: 4px;
 }
 
+.tasks-pane-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.tasks-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tasks-filter-grid > * {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 0.95rem;
+  border-radius: var(--radius-md);
+}
+
+.tasks-search-wrap .form-control {
+  min-height: 44px;
+  padding-inline-start: 2.5rem;
+  font-size: 0.95rem;
+}
+
+.tasks-view-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 1rem;
+}
+
 .agenda-card::after {
   content: "";
   position: absolute;
@@ -1236,6 +1270,42 @@ html[dir="ltr"] .nav-link.active {
   border-color: var(--success);
   color: #fff;
   animation: checkBounce 0.45s var(--bounce-ease);
+}
+
+.task-overdue-warning {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  font-weight: 700;
+}
+
+.task-skip-button {
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .agenda-layout-switcher { display: none !important; }
+  .agenda-grid,
+  .agenda-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .agenda-stack .agenda-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tasks-pane-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tasks-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tasks-search-wrap {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
 }
 
 .agenda-tags {
