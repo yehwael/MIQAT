@@ -24,7 +24,9 @@ let appState = {
   agendaFilter: "all",
   calYear: new Date().getFullYear(),
   calMonth: new Date().getMonth(),
-  alarms: JSON.parse(localStorage.getItem("miqat_alarms") || "[]"),
+  alarms: (() => {
+    return normalizeAlarms(safeJsonParse(safeStorageGet("miqat_alarms", "[]"), []));
+  })(),
   firedAlarms: new Set(),
   extractedAiTasks: [],
   isBackgroundSyncing: false
@@ -36,8 +38,18 @@ let timerObj = {
   remainingSec: 25 * 60,
   initialSec: 25 * 60,
   elapsedSec: 0,
+  targetEndMs: null,
+  startedAtMs: null,
+  pausedRemainingSec: 25 * 60,
+  accumulatedElapsedSec: 0,
+  selectedTaskId: "",
+  updatedAt: new Date().toISOString(),
   handle: null
 };
+
+let focusWakeLock = null;
+let cloudPushDebounceHandle = null;
+let lastProfileSyncSnapshot = null;
 
 let tourState = {
   active: false,
@@ -59,6 +71,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   appState.token = sess.token;
   appState.user = sess.user;
+  toggleDrawer(false);
+  window.addEventListener("resize", closeMobileDrawer, { passive: true });
 
   applyTheme(appState.theme);
   applyAccentColor(appState.accent, appState.theme);
@@ -75,6 +89,146 @@ document.addEventListener("DOMContentLoaded", () => {
   startClockLoop();
   initMobileSwipeDrawer();
   setupCloseGuard();
+
+  setInterval(() => {
+    if (document.visibilityState === "visible" && !appState.isBackgroundSyncing) {
+      silentCloudPull(false);
+    }
+  }, 20000);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      silentCloudPull(false);
+      if (timerObj.running) requestFocusWakeLock();
+    } else {
+      releaseFocusWakeLock();
+    }
+  });
+
+  window.addEventListener("focus", () => {
+    if (!appState.isBackgroundSyncing) silentCloudPull(false);
+  });
+
+  window.addEventListener("online", () => silentCloudPull(false));
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const taskDoneButton = target.closest("[data-action='toggle-task']");
+    if (taskDoneButton) {
+      toggleTaskDone({ currentTarget: taskDoneButton }, taskDoneButton.dataset.id || "");
+      return;
+    }
+    const taskRemoveButton = target.closest("[data-action='remove-task']");
+    if (taskRemoveButton) {
+      removeTask(taskRemoveButton.dataset.id || "");
+      return;
+    }
+    const categoryEditButton = target.closest("[data-action='edit-category']");
+    if (categoryEditButton) {
+      editCategory(categoryEditButton.dataset.id || "");
+      return;
+    }
+    const categoryRemoveButton = target.closest("[data-action='remove-category']");
+    if (categoryRemoveButton) {
+      removeCategory(categoryRemoveButton.dataset.id || "");
+      return;
+    }
+    const customTypeButton = target.closest("[data-action='remove-custom-type']");
+    if (customTypeButton) {
+      removeCustomTaskType(customTypeButton.dataset.value || "");
+      return;
+    }
+    const alarmButton = target.closest("[data-action='delete-alarm']");
+    if (alarmButton) {
+      deleteCustomAlarm(alarmButton.dataset.id || "");
+      return;
+    }
+    const focusTaskButton = target.closest("[data-action='focus-task']");
+    if (focusTaskButton) {
+      focusTaskNow(focusTaskButton.dataset.id || "");
+      return;
+    }
+    const editTaskButton = target.closest("[data-action='edit-task']");
+    if (editTaskButton) {
+      openTaskModal(editTaskButton.dataset.id || "");
+      return;
+    }
+    const calendarDayButton = target.closest("[data-action='open-calendar-day']");
+    if (calendarDayButton) {
+      openTaskModalOnDate(calendarDayButton.dataset.date || "");
+      return;
+    }
+    const removeAiTaskButton = target.closest("[data-action='remove-ai-task']");
+    if (removeAiTaskButton) {
+      const index = Number(removeAiTaskButton.dataset.index);
+      if (Number.isInteger(index) && index >= 0) {
+        appState.extractedAiTasks.splice(index, 1);
+        renderSmartAiPreview();
+      }
+      return;
+    }
+    const taskColorButton = target.closest("[data-action='select-task-color']");
+    if (taskColorButton) {
+      selectTaskColor(taskColorButton.dataset.color || "");
+      return;
+    }
+    const categoryColorButton = target.closest("[data-action='select-category-color']");
+    if (categoryColorButton) {
+      selectCategoryColor(categoryColorButton.dataset.color || "");
+      return;
+    }
+    const accentColorButton = target.closest("[data-action='set-accent-color']");
+    if (accentColorButton) {
+      setAccentColor(accentColorButton.dataset.color || "", true);
+      return;
+    }
+    const reauthButton = target.closest("[data-action='logout-user']");
+    if (reauthButton) {
+      logoutUser();
+      return;
+    }
+    const guideButton = target.closest("[data-guide-action]");
+    if (guideButton) {
+      closeInteractiveGuide();
+      switch (guideButton.dataset.guideAction) {
+        case "layout": enterLiveLayoutEdit(); break;
+        case "ai-import": openTaskModal(null); enterModalMode("ai"); break;
+        case "manual-task": openTaskModal(null); enterModalMode("manual"); break;
+        case "focus": switchView("focus"); break;
+        case "break": triggerBreakModal("micro"); break;
+        case "break-sound": playSoftBreakSound("micro"); break;
+        case "categories": switchView("categories"); break;
+        case "theme-soft-light": setTheme("soft-light"); break;
+        case "theme-dim": setTheme("dim"); break;
+        case "theme-soft-dark": setTheme("soft-dark"); break;
+        case "profile": switchView("profile"); break;
+      }
+      return;
+    }
+    const inspectButton = target.closest("[data-action='inspect-client']");
+    if (inspectButton) {
+      inspectClient(inspectButton.dataset.id || "");
+      return;
+    }
+    const liveClientButton = target.closest("[data-action='enter-client-live']");
+    if (liveClientButton) {
+      enterClientLiveMode(liveClientButton.dataset.id || "");
+    }
+  });
+  document.addEventListener("change", event => {
+    const target = event.target instanceof HTMLInputElement ? event.target : null;
+    if (!target) return;
+    if (target.matches("[data-color-picker='task']")) selectTaskColor(target.value);
+    if (target.matches("[data-color-picker='category']")) selectCategoryColor(target.value);
+  });
+  document.addEventListener("submit", event => {
+    const form = event.target instanceof HTMLFormElement ? event.target : null;
+    if (form && form.matches("[data-action='save-client-account']")) {
+      event.preventDefault();
+      saveClientAccountCreds(event, form.dataset.id || "");
+    }
+  });
 
   const params = new URLSearchParams(window.location.search);
   if (params.get("tour") === "1") {
@@ -103,9 +257,17 @@ function setStatusDot(state) {
 }
 
 function normalizeWorkspace(ws) {
-  const base = ws || { profile: {}, categories: [], tasks: [], focusLogs: [], activityLogs: [] };
-  if (!base.profile) base.profile = {};
-  if (!base.profile.notify) {
+  const base = ws && typeof ws === "object" && !Array.isArray(ws)
+    ? ws
+    : { profile: {}, categories: [], tasks: [], focusLogs: [], activityLogs: [] };
+  const now = new Date().toISOString();
+  if (!Array.isArray(base.deletedIds)) base.deletedIds = [];
+  base.deletedIds = base.deletedIds.filter(d =>
+    d && d.id && Number.isFinite(Date.parse(d.deletedAt))
+  );
+  if (!base.profile || typeof base.profile !== "object" || Array.isArray(base.profile)) base.profile = {};
+  if (!base.profile.updatedAt) base.profile.updatedAt = now;
+  if (!base.profile.notify || typeof base.profile.notify !== "object" || Array.isArray(base.profile.notify)) {
     base.profile.notify = {
       enabled: true,
       microEveryMin: 20,
@@ -117,7 +279,8 @@ function normalizeWorkspace(ws) {
     };
   }
   if (!Array.isArray(base.profile.customTypes)) base.profile.customTypes = [];
-  if (!base.profile.uiPrefs) {
+  base.profile.customTypes = base.profile.customTypes.filter(value => typeof value === "string");
+  if (!base.profile.uiPrefs || typeof base.profile.uiPrefs !== "object" || Array.isArray(base.profile.uiPrefs)) {
     base.profile.uiPrefs = {
       agendaLayout: "grid",
       sectionOrder: ["greeting", "focus", "kpi", "agenda", "categories"],
@@ -173,23 +336,127 @@ function normalizeWorkspace(ws) {
   if (!Array.isArray(base.tasks)) base.tasks = [];
   if (!Array.isArray(base.focusLogs)) base.focusLogs = [];
   if (!Array.isArray(base.activityLogs)) base.activityLogs = [];
+  base.activityLogs = base.activityLogs.filter(item => item && typeof item === "object" && !Array.isArray(item));
+  ["tasks", "categories", "focusLogs"].forEach(key => {
+    base[key] = base[key].filter(item => item && typeof item === "object" && !Array.isArray(item));
+    base[key].forEach(item => {
+      if (!item.id) item.id = key + "_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
+      item.id = String(item.id);
+      if (!item.updatedAt) item.updatedAt = now;
+      item.updatedAt = String(item.updatedAt);
+      if (key === "categories") {
+        item.nameAr = String(item.nameAr || item.nameEn || "تصنيف");
+        item.nameEn = String(item.nameEn || item.nameAr || "Category");
+        item.color = safeHexColor(item.color, "#4F46E5");
+      } else if (key === "tasks") {
+        item.title = String(item.title || "");
+        item.notes = String(item.notes || "");
+        item.date = String(item.date || "");
+        item.time = String(item.time || "");
+        item.categoryId = String(item.categoryId || "");
+        item.type = String(item.type || "");
+        item.typeLabel = String(item.typeLabel || "");
+        item.priority = String(item.priority || "");
+        item.duration = Number(item.duration) || 0;
+        item.color = item.color ? safeHexColor(item.color, "") : "";
+        item.completed = Boolean(item.completed);
+      } else {
+        item.taskTitle = String(item.taskTitle || "");
+        item.minutes = Number(item.minutes) || 0;
+        item.date = String(item.date || "");
+        item.timestamp = String(item.timestamp || "");
+      }
+    });
+  });
+  base.activityLogs.forEach(item => {
+    item.id = String(item.id || "");
+    item.action = String(item.action || "");
+    item.details = String(item.details || "");
+    item.timestamp = String(item.timestamp || "");
+  });
+  base.categories.forEach(item => { item.id = String(item.id || ""); });
+  base.focusLogs.forEach(item => {
+    item.id = String(item.id || "");
+    item.updatedAt = String(item.updatedAt || now);
+  });
+  if (!base.timerState || typeof base.timerState !== "object" || Array.isArray(base.timerState)) {
+    base.timerState = {
+      mode: "pomodoro",
+      running: false,
+      initialSec: (Number(base.profile.defaultFocus) || 25) * 60,
+      targetEndMs: null,
+      startedAtMs: null,
+      pausedRemainingSec: (Number(base.profile.defaultFocus) || 25) * 60,
+      accumulatedElapsedSec: 0,
+      selectedTaskId: "",
+      updatedAt: now
+    };
+  } else {
+    base.timerState.initialSec = Number(base.timerState.initialSec) || 1500;
+    base.timerState.pausedRemainingSec = Number(base.timerState.pausedRemainingSec) || base.timerState.initialSec;
+    base.timerState.accumulatedElapsedSec = Number(base.timerState.accumulatedElapsedSec) || 0;
+  }
   return base;
 }
 
+function safeHexColor(value, fallback = "#4F46E5") {
+  const color = String(value || "");
+  return /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
+}
+
+function normalizeAlarms(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter(alarm => alarm && typeof alarm === "object" && !Array.isArray(alarm)).map(alarm => ({
+    ...alarm,
+    id: String(alarm.id || ("alarm_" + Date.now() + "_" + Math.floor(Math.random() * 9999))),
+    time: String(alarm.time || ""),
+    label: String(alarm.label || ""),
+    sound: String(alarm.sound || ""),
+    updatedAt: String(alarm.updatedAt || new Date().toISOString())
+  }));
+}
+
 function loadWorkspaceFromCache(userId) {
-  const raw = localStorage.getItem("miqat_ws_" + userId);
+  const raw = safeStorageGet("miqat_ws_" + userId);
   if (raw) {
     try {
       appState.workspace = normalizeWorkspace(JSON.parse(raw));
+      rememberProfileSyncSnapshot();
       return true;
     } catch (e) {}
   }
   appState.workspace = normalizeWorkspace(null);
+  rememberProfileSyncSnapshot();
   return false;
 }
 
+function rememberProfileSyncSnapshot() {
+  const profile = { ...(appState.workspace.profile || {}) };
+  delete profile.updatedAt;
+  lastProfileSyncSnapshot = JSON.stringify(profile);
+}
+
 function saveWorkspaceToCache(userId, ws) {
-  localStorage.setItem("miqat_ws_" + userId, JSON.stringify(ws));
+  safeStorageSet("miqat_ws_" + userId, JSON.stringify(ws));
+}
+
+function recordDeletedId(id, type) {
+  if (!id) return;
+  if (!Array.isArray(appState.workspace.deletedIds)) appState.workspace.deletedIds = [];
+  const now = new Date().toISOString();
+  const idx = appState.workspace.deletedIds.findIndex(d =>
+    d.id === id && (!d.type || d.type === type)
+  );
+  if (idx >= 0) appState.workspace.deletedIds[idx] = { id, type, deletedAt: now };
+  else appState.workspace.deletedIds.push({ id, type, deletedAt: now });
+}
+
+function scheduleCloudPush(delay = 800) {
+  if (cloudPushDebounceHandle) clearTimeout(cloudPushDebounceHandle);
+  cloudPushDebounceHandle = setTimeout(() => {
+    cloudPushDebounceHandle = null;
+    syncWorkspace();
+  }, delay);
 }
 
 function initWorkspaceView() {
@@ -200,12 +467,12 @@ function initWorkspaceView() {
   }
 
   const defMins = Number(appState.workspace.profile?.defaultFocus) || 25;
-  if (!localStorage.getItem("miqat_focus_runtime_" + (appState.user?.userId || ""))) {
+  if (!safeStorageGet("miqat_focus_runtime_" + (appState.user?.userId || ""))) {
     applyTimerPreset(defMins);
   }
 
   const nCfg = appState.workspace.profile?.notify;
-  if (nCfg && !localStorage.getItem("miqat_notify_runtime_" + (appState.user?.userId || ""))) {
+  if (nCfg && !safeStorageGet("miqat_notify_runtime_" + (appState.user?.userId || ""))) {
     notifyRuntime.microRemSec = (nCfg.microEveryMin || 20) * 60;
     notifyRuntime.restRemSec = (nCfg.restEveryMin || 50) * 60;
   }
@@ -225,8 +492,104 @@ function logActivity(action, details) {
   }
 }
 
+function formatFocusMinutes(value) {
+  const minutes = Number(value) || 0;
+  return appState.lang === "ar" ? `${minutes} دقيقة` : `${minutes}m`;
+}
+
+function localizeActivityAction(action) {
+  const labels = {
+    UI_CUSTOMIZE: ["تخصيص الواجهة", "Layout Updated"],
+    TASK_EDIT: ["تعديل مهمة", "Task Edited"],
+    TASK_ADD: ["إضافة مهمة", "Task Added"],
+    TASK_DONE: ["إتمام مهمة", "Task Completed"],
+    TASK_REOPEN: ["إعادة فتح مهمة", "Task Reopened"],
+    TASK_DELETE: ["حذف مهمة", "Task Deleted"],
+    SMART_IMPORT: ["استيراد ذكي", "Smart Import"],
+    EXPORT: ["تصدير", "Export"],
+    FOCUS_LOG: ["جلسة تركيز", "Focus Session"],
+    ALARM_SET: ["ضبط منبه", "Alarm Set"],
+    ALERT_PRE60: ["تنبيه قبل ساعة", "One-Hour Alert"],
+    ALERT_PRE30: ["تنبيه قبل 30 دقيقة", "30-Minute Alert"],
+    ALERT_PRE10: ["تنبيه قبل 10 دقائق", "10-Minute Alert"],
+    ALERT_FIRED: ["انطلاق تنبيه", "Alert Triggered"],
+    NOTIFY_SETTINGS: ["إعدادات الاستراحات", "Break Settings"],
+    NOTIFY_BREAK_DONE: ["إتمام استراحة", "Break Completed"],
+    CATEGORY_EDIT: ["تعديل تصنيف", "Category Edited"],
+    CATEGORY_ADD: ["إضافة تصنيف", "Category Added"],
+    CATEGORY_DELETE: ["حذف تصنيف", "Category Deleted"],
+    CUSTOM_TYPE_ADD: ["إضافة نوع مخصص", "Custom Type Added"],
+    SETTINGS: ["الإعدادات", "Settings"],
+    PROFILE_SAVE: ["حفظ الملف الشخصي", "Profile Saved"],
+    ADMIN_EDIT: ["تعديل إداري", "Admin Edit"],
+    ONBOARDING: ["إعداد الحساب", "Account Setup"],
+    LOGIN: ["تسجيل الدخول", "Sign In"],
+    REGISTER: ["إنشاء حساب", "Account Created"]
+  };
+  const pair = labels[String(action || "")];
+  return pair ? pair[appState.lang === "ar" ? 0 : 1] : translateUiText(action || "", appState.lang);
+}
+
+function localizeActivityDetails(details) {
+  const value = String(details || "");
+  if (appState.lang !== "en") {
+    const languageMatch = value.match(/^تغيير اللغة إلى: (ar|en)$/);
+    if (languageMatch) return `تغيير اللغة إلى ${languageMatch[1] === "ar" ? "العربية" : "الإنجليزية"}`;
+    const themeMatch = value.match(/^تغيير وضع القراءة إلى: (.*)$/);
+    if (themeMatch) {
+      const themes = {
+        "soft-light": "نهاري هادئ",
+        "warm-dim": "متوسط دافئ",
+        "soft-dark": "داكن مريح"
+      };
+      return `تغيير وضع القراءة إلى: ${themes[themeMatch[1]] || themeMatch[1]}`;
+    }
+    return translateUiText(value, "ar");
+  }
+  const rules = [
+    [/^إضافة موعد: (.*)$/, (_, title) => `Added event: ${title}`],
+    [/^تعديل موعد: (.*)$/, (_, title) => `Edited event: ${title}`],
+    [/^حذف موعد: (.*)$/, (_, title) => `Deleted event: ${title}`],
+    [/^إتمام: (.*)$/, (_, title) => `Completed: ${title}`],
+    [/^إعادة فتح: (.*)$/, (_, title) => `Reopened: ${title}`],
+    [/^استيراد ذكي لعدد (\d+) موعد$/, (_, count) => `Smart-imported ${count} events`],
+    [/^تسجيل (\d+) دقيقة تركيز \((.*)\)$/, (_, minutes, title) => `Logged ${minutes} focus minutes (${title})`],
+    [/^ضبط منبه على (.*)$/, (_, alarm) => `Set alarm for ${alarm}`],
+    [/^تحديث تخطيط لوحة القيادة$/, () => "Updated dashboard layout"],
+    [/^تصدير ملف الجدول$/, () => "Exported schedule file"],
+    [/^تغيير اللغة إلى: (ar|en)$/, (_, lang) => `Language changed to ${lang === "ar" ? "Arabic" : "English"}`],
+    [/^تغيير وضع القراءة إلى: (.*)$/, (_, theme) => `Reading theme changed to ${theme}`],
+    [/^تغيير لون النظام إلى: (.*)$/, (_, color) => `Accent color changed to ${color}`],
+    [/^تحديث إعدادات الراحة \(قصيرة كل (\d+)د، طويلة كل (\d+)د\)$/, (_, shortEvery, longEvery) => `Updated break settings (short every ${shortEvery} min, long every ${longEvery} min)`],
+    [/^إتمام استراحة رئيسية$/, () => "Completed a long break"],
+    [/^إتمام استراحة قصيرة$/, () => "Completed a short break"],
+    [/^تعديل تصنيف: (.*)$/, (_, name) => `Edited category: ${name}`],
+    [/^إضافة تصنيف: (.*)$/, (_, name) => `Added category: ${name}`],
+    [/^حذف تصنيف: (.*)$/, (_, name) => `Deleted category: ${name}`],
+    [/^إضافة نوع مخصص: (.*)$/, (_, name) => `Added custom type: ${name}`],
+    [/^تحديث الملف الشخصي \((.*)\)$/, (_, name) => `Updated profile (${name})`],
+    [/^تنبيه قبل ساعة: (.*)$/, (_, title) => `One-hour reminder: ${title}`],
+    [/^تأكيد قبل 30 دقيقة: (.*)$/, (_, title) => `30-minute reminder: ${title}`],
+    [/^تنبيه صوتي قبل 10 دقائق: (.*)$/, (_, title) => `10-minute alarm: ${title}`],
+    [/^انطلاق تنبيه: (.*)$/, (_, title) => `Alert started: ${title}`]
+  ];
+  for (const [pattern, render] of rules) {
+    const match = value.match(pattern);
+    if (match) return render(...match);
+  }
+  return translateUiText(value, "en");
+}
+
 async function syncWorkspace() {
   if (!appState.user || !appState.token) return;
+  if (!appState.workspace.profile) appState.workspace.profile = {};
+  const profile = { ...appState.workspace.profile };
+  delete profile.updatedAt;
+  const profileSnapshot = JSON.stringify(profile);
+  if (lastProfileSyncSnapshot !== null && profileSnapshot !== lastProfileSyncSnapshot) {
+    appState.workspace.profile.updatedAt = new Date().toISOString();
+  }
+  lastProfileSyncSnapshot = profileSnapshot;
   saveWorkspaceToCache(appState.user.userId, appState.workspace);
   renderAll();
   setStatusDot("syncing");
@@ -249,6 +612,8 @@ async function syncWorkspace() {
     return;
   }
 
+  const pendingKey = "miqat_cloud_pending_" + appState.user.userId;
+  safeStorageSet(pendingKey, "1");
   try {
     const res = await cloudPost({
       action: "sync_push",
@@ -257,16 +622,108 @@ async function syncWorkspace() {
       workspace: appState.workspace,
       alarms: appState.alarms
     });
+    if (res.success && res.workspace) {
+      const pushedWorkspace = normalizeWorkspace(res.workspace);
+      const mergedWorkspace = mergeWorkspaceSnapshot(pushedWorkspace, normalizeWorkspace(appState.workspace));
+      const pushedAlarms = normalizeAlarms(res.alarms);
+      const mergedAlarms = mergeAlarmSnapshots(pushedAlarms, appState.alarms, mergedWorkspace.deletedIds);
+      const hasNewerLocalChanges =
+        JSON.stringify(mergedWorkspace) !== JSON.stringify(pushedWorkspace) ||
+        JSON.stringify(mergedAlarms) !== JSON.stringify(pushedAlarms);
+      appState.workspace = mergedWorkspace;
+      rememberProfileSyncSnapshot();
+      if (Array.isArray(res.alarms)) {
+        appState.alarms = mergedAlarms;
+        safeStorageSet("miqat_alarms", JSON.stringify(appState.alarms));
+      }
+      saveWorkspaceToCache(appState.user.userId, appState.workspace);
+      if (appState.workspace.timerState) applyRemoteTimerState(appState.workspace.timerState);
+      renderAll();
+      if (hasNewerLocalChanges) {
+        safeStorageSet(pendingKey, "1");
+        setTimeout(() => syncWorkspace(), 0);
+      } else {
+        safeStorageRemove(pendingKey);
+      }
+    } else {
+      safeStorageSet(pendingKey, "1");
+    }
     setStatusDot(res.success ? "ok" : "offline");
   } catch (e) {
+    safeStorageSet(pendingKey, "1");
     setStatusDot("offline");
   }
 }
 
+function mergeWorkspaceSnapshot(cloud, local) {
+  const merged = { ...cloud };
+  const deletedMap = new Map();
+  [...(cloud.deletedIds || []), ...(local.deletedIds || [])].forEach(deletion => {
+    if (!deletion || !deletion.id || !deletion.deletedAt) return;
+    const key = `${deletion.type || ""}:${deletion.id}`;
+    const previous = deletedMap.get(key);
+    if (!previous || Date.parse(deletion.deletedAt) > Date.parse(previous.deletedAt)) {
+      deletedMap.set(key, deletion);
+    }
+  });
+  merged.deletedIds = [...deletedMap.values()];
+
+  const newer = (candidate, existing) => {
+    if (!existing) return true;
+    const candidateAt = Date.parse(candidate?.updatedAt || "") || 0;
+    const existingAt = Date.parse(existing?.updatedAt || "") || 0;
+    return candidateAt > existingAt;
+  };
+  ["profile", "timerState", "layout", "preferences"].forEach(key => {
+    if (newer(local[key], cloud[key])) merged[key] = local[key];
+  });
+  ["tasks", "categories", "focusLogs"].forEach(key => {
+    const byId = new Map();
+    [...(cloud[key] || []), ...(local[key] || [])].forEach(item => {
+      if (!item?.id) return;
+      const current = byId.get(String(item.id));
+      if (newer(item, current)) byId.set(String(item.id), item);
+    });
+    const type = { tasks: "task", categories: "category", focusLogs: "focusLog" }[key];
+    merged[key] = [...byId.values()].filter(item => {
+      const deletion = merged.deletedIds.find(entry =>
+        entry.id === item.id && (!entry.type || entry.type === type)
+      );
+      return !deletion || Date.parse(deletion.deletedAt) < (Date.parse(item.updatedAt || "") || 0);
+    });
+  });
+  const logs = new Map();
+  [...(cloud.activityLogs || []), ...(local.activityLogs || [])].forEach(log => {
+    if (log?.id) logs.set(String(log.id), log);
+  });
+  merged.activityLogs = [...logs.values()]
+    .sort((a, b) => Date.parse(b.timestamp || "") - Date.parse(a.timestamp || ""))
+    .slice(0, 200);
+  return merged;
+}
+
+function mergeAlarmSnapshots(cloudAlarms, localAlarms, deletedIds) {
+  const byId = new Map();
+  [...(cloudAlarms || []), ...(localAlarms || [])].forEach(alarm => {
+    if (!alarm?.id) return;
+    const current = byId.get(String(alarm.id));
+    if (!current || (Date.parse(alarm.updatedAt || "") || 0) > (Date.parse(current.updatedAt || "") || 0)) {
+      byId.set(String(alarm.id), alarm);
+    }
+  });
+  return [...byId.values()].filter(alarm => {
+    const deletion = (deletedIds || []).find(entry =>
+      entry.id === alarm.id && (!entry.type || entry.type === "alarm")
+    );
+    return !deletion || Date.parse(deletion.deletedAt) < (Date.parse(alarm.updatedAt || "") || 0);
+  });
+}
+
 async function silentCloudPull(logLogin = false) {
-  if (!appState.user || !appState.token) return;
+  if (!appState.user || !appState.token || appState.isBackgroundSyncing) return;
   appState.isBackgroundSyncing = true;
   setStatusDot("syncing");
+  let shouldPushMergedState = false;
   try {
     const data = await cloudPost({
       action: "sync_pull",
@@ -275,43 +732,47 @@ async function silentCloudPull(logLogin = false) {
       logLogin
     });
     if (data.success && data.workspace) {
-      appState.workspace = normalizeWorkspace(data.workspace);
+      const cloudWorkspace = normalizeWorkspace(data.workspace);
+      const localWorkspace = normalizeWorkspace(appState.workspace);
+      const mergedWorkspace = mergeWorkspaceSnapshot(cloudWorkspace, localWorkspace);
+      const cloudAlarms = normalizeAlarms(data.alarms);
+      const mergedAlarms = mergeAlarmSnapshots(cloudAlarms, appState.alarms, mergedWorkspace.deletedIds);
+      shouldPushMergedState =
+        safeStorageGet("miqat_cloud_pending_" + appState.user.userId) === "1" ||
+        JSON.stringify(mergedWorkspace) !== JSON.stringify(cloudWorkspace) ||
+        JSON.stringify(mergedAlarms) !== JSON.stringify(cloudAlarms);
+      appState.workspace = mergedWorkspace;
+      rememberProfileSyncSnapshot();
       if (data.user) {
         appState.user = data.user;
         saveSession(appState.token, data.user);
       }
       if (Array.isArray(data.alarms)) {
-        appState.alarms = data.alarms;
-        localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+        appState.alarms = mergedAlarms;
+        safeStorageSet("miqat_alarms", JSON.stringify(appState.alarms));
       }
 
       const prof = appState.workspace.profile;
       if (prof.theme && prof.theme !== appState.theme) {
         appState.theme = prof.theme;
-        localStorage.setItem("miqat_theme", prof.theme);
+        safeStorageSet("miqat_theme", prof.theme);
         applyTheme(prof.theme);
       }
       if (prof.accent && prof.accent !== appState.accent) {
         appState.accent = prof.accent;
-        localStorage.setItem("miqat_accent", prof.accent);
+        safeStorageSet("miqat_accent", prof.accent);
         applyAccentColor(prof.accent, appState.theme);
       }
       if (prof.lang && prof.lang !== appState.lang) {
         appState.lang = prof.lang;
-        localStorage.setItem("miqat_lang", prof.lang);
+        safeStorageSet("miqat_lang", prof.lang);
         applyLanguage(prof.lang);
       }
       if (typeof prof.soundEnabled === "boolean") {
         setSoundEnabled(prof.soundEnabled);
       }
       if (appState.workspace.timerState && appState.user) {
-        const localRaw = localStorage.getItem("miqat_focus_runtime_" + appState.user.userId);
-        const localSaved = localRaw ? JSON.parse(localRaw) : null;
-        const remoteTimer = appState.workspace.timerState;
-        if (!localSaved || (remoteTimer.savedAt && remoteTimer.savedAt > (localSaved.savedAt || 0))) {
-          localStorage.setItem("miqat_focus_runtime_" + appState.user.userId, JSON.stringify(remoteTimer));
-          restoreFocusTimerState();
-        }
+        applyRemoteTimerState(appState.workspace.timerState);
       }
 
       saveWorkspaceToCache(appState.user.userId, appState.workspace);
@@ -327,10 +788,28 @@ async function silentCloudPull(logLogin = false) {
     appState.isBackgroundSyncing = false;
     setStatusDot("offline");
   }
+  if (shouldPushMergedState && !appState.isBackgroundSyncing) {
+    safeStorageSet("miqat_cloud_pending_" + appState.user.userId, "1");
+    syncWorkspace();
+  }
 }
 
-function logoutUser() {
+async function logoutUser() {
   window.miqatAllowUnload = true;
+  const sess = getSession();
+  if (sess && sess.token && sess.user) {
+    try {
+      await Promise.race([
+        cloudPost({
+          action: "logout",
+          keepalive: true,
+          userId: sess.user.userId,
+          token: sess.token
+        }),
+        new Promise(resolve => setTimeout(resolve, 5000))
+      ]);
+    } catch (e) {}
+  }
   clearSession();
   window.location.replace("login.html");
 }
@@ -351,7 +830,10 @@ function clearProfileDirty() {
 
 function switchView(viewId) {
   if (hasUnsavedProfileChanges && viewId !== "profile") {
-    if (!confirm("لديك تغييرات غير محفوظة في بيانات الحساب. هل أنت متأكد من المغادرة بدون حفظ؟")) {
+    const confirmMessage = appState.lang === "en"
+      ? "You have unsaved account changes. Leave without saving?"
+      : "لديك تغييرات غير محفوظة في بيانات الحساب. هل أنت متأكد من المغادرة بدون حفظ؟";
+    if (!confirm(confirmMessage)) {
       return;
     }
     clearProfileDirty();
@@ -389,13 +871,20 @@ function switchView(viewId) {
 }
 
 function toggleDrawer(open) {
-  document.getElementById("sidebarPanel").classList.toggle("drawer-open", open);
-  document.getElementById("mobileDrawerOverlay").classList.toggle("drawer-open", open);
+  if (window.innerWidth > 900) open = false;
+  const sidebar = document.getElementById("sidebarPanel");
+  const backdrop = document.getElementById("mobileDrawerOverlay");
+  sidebar?.classList.toggle("mobile-open", Boolean(open));
+  backdrop?.classList.toggle("mobile-open", Boolean(open));
+}
+
+function closeMobileDrawer() {
+  toggleDrawer(false);
 }
 
 function toggleSidebarOrDrawer() {
   if (window.innerWidth <= 900) {
-    const isOpen = document.getElementById("sidebarPanel").classList.contains("drawer-open");
+    const isOpen = document.getElementById("sidebarPanel").classList.contains("mobile-open");
     toggleDrawer(!isOpen);
   } else {
     document.getElementById("workspaceShell").classList.toggle("sidebar-collapsed");
@@ -422,7 +911,7 @@ function initMobileSwipeDrawer() {
     if (Math.abs(dx) < 55 || Math.abs(dy) > Math.abs(dx) * 0.75) return;
 
     const isRtl = document.documentElement.dir === "rtl";
-    const isOpen = document.getElementById("sidebarPanel").classList.contains("drawer-open");
+    const isOpen = document.getElementById("sidebarPanel").classList.contains("mobile-open");
 
     if (isRtl) {
       // RTL: sidebar is on the right -> swipe left (dx < -55) from right edge opens; swipe right (dx > 55) closes
@@ -484,7 +973,7 @@ function exitLiveLayoutEdit(save) {
   isEditingLayout = false;
   document.getElementById("view-dashboard").classList.remove("dash-edit-mode");
   if (!save && layoutBackupSnapshot) {
-    appState.workspace.profile.uiPrefs = JSON.parse(layoutBackupSnapshot);
+    appState.workspace.profile.uiPrefs = safeJsonParse(layoutBackupSnapshot, appState.workspace.profile.uiPrefs);
     applyUiCustomization();
     toast("تم إلغاء التعديلات");
   } else if (save) {
@@ -703,7 +1192,7 @@ function populateTaskTypeDropdowns() {
   if (mSel) {
     const prev = mSel.value;
     mSel.innerHTML = allTypes.map(tp =>
-      `<option value="${tp.id}">${appState.lang === "ar" ? tp.ar : tp.en}</option>`
+      `<option value="${escapeHtml(tp.id)}">${escapeHtml(appState.lang === "ar" ? tp.ar : tp.en)}</option>`
     ).join("") + `<option value="other">${appState.lang === "ar" ? "أخرى — كتابة نوع مخصص..." : "Other — Custom type..."}</option>`;
     if (prev && [...mSel.options].some(o => o.value === prev)) mSel.value = prev;
   }
@@ -713,7 +1202,7 @@ function populateTaskTypeDropdowns() {
     const prevF = fSel.value || "all";
     const allOpt = `<option value="all">${appState.lang === "ar" ? "كل الأنواع" : "All Types"}</option>`;
     fSel.innerHTML = allOpt + allTypes.map(tp =>
-      `<option value="${tp.id}">${appState.lang === "ar" ? tp.ar : tp.en}</option>`
+      `<option value="${escapeHtml(tp.id)}">${escapeHtml(appState.lang === "ar" ? tp.ar : tp.en)}</option>`
     ).join("");
     fSel.value = [...fSel.options].some(o => o.value === prevF) ? prevF : "all";
   }
@@ -754,7 +1243,9 @@ function renderDashboardPane() {
     const hello = appState.lang === "ar"
       ? (hr < 12 ? "صباح الخير" : hr < 18 ? "مساء الخير" : "مساء النور")
       : (hr < 12 ? "Good Morning" : hr < 18 ? "Good Afternoon" : "Good Evening");
-    greetTitle.textContent = `${hello}، ${appState.user.name}`;
+    greetTitle.textContent = appState.lang === "ar"
+      ? `${hello}، ${appState.user.name}`
+      : `${hello}, ${appState.user.name}`;
   }
   if (greetGoal) {
     const goal = appState.workspace.profile?.goal;
@@ -775,7 +1266,7 @@ function renderDashboardPane() {
   document.getElementById("kpiDonePercent").textContent = pct + "%";
   document.getElementById("kpiDoneRatio").textContent =
     appState.lang === "ar" ? `${doneCount} من ${tasks.length} مكتمل` : `${doneCount} of ${tasks.length} done`;
-  document.getElementById("kpiFocusMins").textContent = totalFocus + "m";
+  document.getElementById("kpiFocusMins").textContent = formatFocusMinutes(totalFocus);
 
   document.getElementById("navTodayBadge").textContent = todayList.length;
   document.getElementById("navPendingBadge").textContent = tasks.filter(t => !t.completed).length;
@@ -808,7 +1299,7 @@ function renderDashboardPane() {
           <span class="mono">${cnt} (${barPct}%)</span>
         </div>
         <div style="height:7px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
-          <div style="width:${barPct}%;height:100%;background:${c.color};border-radius:99px;transition:width 0.6s var(--spring-ease);"></div>
+          <div style="width:${barPct}%;height:100%;background:${safeHexColor(c.color)};border-radius:99px;transition:width 0.6s var(--spring-ease);"></div>
         </div>
       </div>
     `;
@@ -837,9 +1328,9 @@ function buildAgendaCardHTML(t, idx = 0) {
   const delay = Math.min(idx * 0.04, 0.3);
 
   return `
-    <div class="agenda-card cascade-item ${t.completed ? "is-done" : ""}" id="task_row_${t.id}" style="border-top-color:${cardColor}; border-inline-start-color:${cardColor}; animation-delay:${delay}s;">
+    <div class="agenda-card cascade-item ${t.completed ? "is-done" : ""}" id="task_row_${escapeHtml(t.id)}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
       <div style="display:flex; gap:10px; align-items:flex-start; flex:1; min-width:0;">
-        <button type="button" class="check-circle ${t.completed ? "checked" : ""}" onclick="toggleTaskDone(event, '${t.id}')" aria-label="إتمام">
+        <button type="button" class="check-circle ${t.completed ? "checked" : ""}" data-action="toggle-task" data-id="${escapeHtml(t.id)}" aria-label="إتمام">
           ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
         </button>
         <div style="min-width:0; flex:1;">
@@ -850,26 +1341,26 @@ function buildAgendaCardHTML(t, idx = 0) {
 
       <div>
         <div class="agenda-tags" style="margin-bottom:0.65rem;">
-          <span class="chip" style="background:${cardColor}22;color:${cardColor};">${escapeHtml(catLabel)}</span>
+          <span class="chip" style="background:${safeHexColor(cardColor)}22;color:${safeHexColor(cardColor)};">${escapeHtml(catLabel)}</span>
           <span class="chip" style="background:var(--bg-subtle);">${escapeHtml(typeLabel)}</span>
           ${prioBadge ? `<span class="chip" style="background:${prioBadge.bg};color:${prioBadge.col};">${prioBadge.label}</span>` : ""}
           ${isOverdue ? `<span class="chip" style="background:var(--danger-soft);color:var(--danger);">متأخر</span>` : ""}
           <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
-            <i data-lucide="calendar" style="width:12px;height:12px;"></i> ${dateDisplay}
+            <i data-lucide="calendar" style="width:12px;height:12px;"></i> ${escapeHtml(dateDisplay)}
           </span>
           <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
-            <i data-lucide="${t.alertEnabled === false ? "bell-off" : "bell"}" style="width:12px;height:12px;color:${t.alertEnabled === false ? "var(--text-muted)" : "var(--warning)"};"></i> ${format12Hour(t.time, appState.lang)}
+            <i data-lucide="${t.alertEnabled === false ? "bell-off" : "bell"}" style="width:12px;height:12px;color:${t.alertEnabled === false ? "var(--text-muted)" : "var(--warning)"};"></i> ${escapeHtml(format12Hour(t.time, appState.lang))}
           </span>
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:4px; border-top:1px solid var(--border-subtle); padding-top:0.5rem;">
-          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" onclick="focusTaskNow('${t.id}')" title="بدء التركيز">
+          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" data-action="focus-task" data-id="${escapeHtml(t.id)}" title="بدء التركيز" aria-label="بدء التركيز">
             <i data-lucide="play" style="width:15px;height:15px;color:var(--success);"></i>
           </button>
-          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" onclick="openTaskModal('${t.id}')" title="تعديل">
+          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" data-action="edit-task" data-id="${escapeHtml(t.id)}" title="تعديل" aria-label="تعديل">
             <i data-lucide="edit-3" style="width:15px;height:15px;"></i>
           </button>
-          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" onclick="removeTask('${t.id}')" title="حذف">
+          <button type="button" class="btn btn-ghost" style="padding:5px 8px; min-height:34px;" data-action="remove-task" data-id="${escapeHtml(t.id)}" title="حذف">
             <i data-lucide="trash-2" style="width:15px;height:15px;color:var(--danger);"></i>
           </button>
         </div>
@@ -923,11 +1414,11 @@ function renderCalendarPane() {
     const pills = events.map(ev => {
       const cat = findCategory(ev.categoryId);
       const col = ev.color || cat.color;
-      return `<div class="cal-pill" style="background:${col};" title="${ev.time} ${escapeHtml(ev.title)}">${ev.time} ${escapeHtml(ev.title)}</div>`;
+      return `<div class="cal-pill" style="background:${safeHexColor(col)};" title="${escapeHtml(ev.time)} ${escapeHtml(ev.title)}">${escapeHtml(ev.time)} ${escapeHtml(ev.title)}</div>`;
     }).join("");
 
     cellsHtml += `
-      <div class="cal-day-box ${iso === tdy ? "is-today" : ""}" onclick="openTaskModalOnDate('${iso}')">
+      <div class="cal-day-box ${iso === tdy ? "is-today" : ""}" data-action="open-calendar-day" data-date="${iso}" role="button" tabindex="0" aria-label="${appState.lang === "ar" ? "إضافة موعد بتاريخ" : "Add event on"} ${iso}">
         <div class="cal-num mono">${d}</div>
         ${pills}
       </div>
@@ -968,13 +1459,13 @@ function renderColorSwatches() {
     const selected = document.getElementById("mTaskColorInput")?.value || "";
     const isCustomTask = selected && !SWATCH_COLORS.some(c => c.toLowerCase() === selected.toLowerCase());
     taskRow.innerHTML = `
-      <button type="button" class="quick-pill ${!selected ? "active" : ""}" onclick="selectTaskColor('')">لون التصنيف</button>
+      <button type="button" class="quick-pill ${!selected ? "active" : ""}" data-action="select-task-color" data-color="">لون التصنيف</button>
     ` + SWATCH_COLORS.map(c => `
-      <button type="button" class="color-swatch ${selected.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" onclick="selectTaskColor('${c}')"></button>
+      <button type="button" class="color-swatch ${selected.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" data-action="select-task-color" data-color="${escapeHtml(c)}" aria-label="اختيار اللون ${escapeHtml(c)}"></button>
     `).join("") + `
       <label class="color-swatch ${isCustomTask ? "active" : ""}" title="اختر لوناً مخصصاً" style="background:${isCustomTask ? selected : "var(--bg-subtle)"}; border:2px dashed ${isCustomTask ? "var(--text-primary)" : "var(--border-strong)"}; color:${isCustomTask ? "#fff" : "var(--text-primary)"}; display:grid; place-items:center; overflow:hidden; position:relative; font-weight:800; font-size:0.95rem;">
         <span style="pointer-events:none; line-height:1;">${isCustomTask ? "✓" : "+"}</span>
-        <input type="color" value="${selected || "#4F46E5"}" onchange="selectTaskColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
+        <input type="color" value="${selected || "#4F46E5"}" data-color-picker="task" aria-label="اختر لون المهمة" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
       </label>
     `;
   }
@@ -984,11 +1475,11 @@ function renderColorSwatches() {
     const cVal = document.getElementById("catColorField")?.value || "#4F46E5";
     const isCustomCat = !SWATCH_COLORS.some(c => c.toLowerCase() === cVal.toLowerCase());
     catRow.innerHTML = SWATCH_COLORS.map(c => `
-      <button type="button" class="color-swatch ${cVal.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" onclick="selectCategoryColor('${c}')"></button>
+      <button type="button" class="color-swatch ${cVal.toLowerCase() === c.toLowerCase() ? "active" : ""}" style="background:${c};" data-action="select-category-color" data-color="${escapeHtml(c)}" aria-label="اختيار اللون ${escapeHtml(c)}"></button>
     `).join("") + `
       <label class="color-swatch ${isCustomCat ? "active" : ""}" title="اختر لوناً مخصصاً" style="background:${isCustomCat ? cVal : "var(--bg-subtle)"}; border:2px dashed ${isCustomCat ? "var(--text-primary)" : "var(--border-strong)"}; color:${isCustomCat ? "#fff" : "var(--text-primary)"}; display:grid; place-items:center; overflow:hidden; position:relative; font-weight:800; font-size:0.95rem;">
         <span style="pointer-events:none; line-height:1;">${isCustomCat ? "✓" : "+"}</span>
-        <input type="color" value="${cVal}" onchange="selectCategoryColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
+        <input type="color" value="${cVal}" data-color-picker="category" aria-label="اختر لون التصنيف" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
       </label>
     `;
   }
@@ -1139,7 +1630,8 @@ function handleSaveTask(e) {
     alertEnabled: document.getElementById("mAlertEnabledCheck").checked,
     reminderOffset: Number(document.getElementById("mReminderOffsetSelect").value) || 0,
     notes: document.getElementById("mNotesInput").value.trim(),
-    completed: false
+    completed: false,
+    updatedAt: new Date().toISOString()
   };
 
   if (id) {
@@ -1164,6 +1656,7 @@ function toggleTaskDone(event, id) {
   if (!t) return;
   const becomingDone = !t.completed;
   t.completed = becomingDone;
+  t.updatedAt = new Date().toISOString();
 
   if (becomingDone && event) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -1182,6 +1675,7 @@ function toggleTaskDone(event, id) {
 function removeTask(id) {
   const t = appState.workspace.tasks.find(x => x.id === id);
   appState.workspace.tasks = appState.workspace.tasks.filter(x => x.id !== id);
+  recordDeletedId(id, "task");
   logActivity("TASK_DELETE", `حذف موعد: ${t ? t.title : id}`);
   syncWorkspace();
   toast(appState.lang === "ar" ? "تم حذف الموعد" : "Item removed");
@@ -1214,12 +1708,12 @@ function renderSmartAiPreview() {
   list.innerHTML = appState.extractedAiTasks.map((t, idx) => {
     const cat = findCategory(t.categoryId);
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0.55rem 0.75rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-inline-start:3px solid ${cat.color}; border-radius:9px; font-size:0.8rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0.55rem 0.75rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-inline-start:3px solid ${safeHexColor(cat.color)}; border-radius:9px; font-size:0.8rem;">
         <div style="min-width:0; flex:1;">
           <div style="font-weight:700;">${escapeHtml(t.title)}</div>
-          <div class="mono" style="font-size:0.74rem; color:var(--text-muted);">${t.date} • ${format12Hour(t.time, appState.lang)} • ${escapeHtml(cat.nameAr)}</div>
+          <div class="mono" style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(t.date)} • ${escapeHtml(format12Hour(t.time, appState.lang))} • ${escapeHtml(cat.nameAr)}</div>
         </div>
-        <button type="button" class="btn btn-ghost" style="padding:4px; min-height:28px; color:var(--danger);" onclick="appState.extractedAiTasks.splice(${idx}, 1); renderSmartAiPreview();">×</button>
+        <button type="button" class="btn btn-ghost" style="padding:4px; min-height:28px; color:var(--danger);" data-action="remove-ai-task" data-index="${idx}" aria-label="حذف">×</button>
       </div>
     `;
   }).join("");
@@ -1228,6 +1722,10 @@ function renderSmartAiPreview() {
 function confirmSmartAiImport() {
   if (!appState.extractedAiTasks.length) return;
   const count = appState.extractedAiTasks.length;
+  appState.extractedAiTasks.forEach(task => {
+    task.id = task.id || "t_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
+    task.updatedAt = new Date().toISOString();
+  });
   appState.workspace.tasks.push(...appState.extractedAiTasks);
   logActivity("SMART_IMPORT", `استيراد ذكي لعدد ${count} موعد`);
   appState.extractedAiTasks = [];
@@ -1303,7 +1801,9 @@ function applyTimerPreset(mins) {
   pauseFocusTimer();
   timerObj.remainingSec = mins * 60;
   timerObj.initialSec = mins * 60;
+  timerObj.pausedRemainingSec = mins * 60;
   timerObj.elapsedSec = 0;
+  timerObj.accumulatedElapsedSec = 0;
   refreshClockNumbers();
   saveFocusTimerState(true);
 }
@@ -1320,12 +1820,15 @@ function saveFocusTimerState(pushCloud = false) {
     const stateObj = {
       mode: timerObj.mode,
       running: timerObj.running,
-      remainingSec: timerObj.remainingSec,
       initialSec: timerObj.initialSec,
-      elapsedSec: timerObj.elapsedSec,
-      savedAt: Date.now()
+      targetEndMs: timerObj.running && timerObj.mode === "pomodoro" ? timerObj.targetEndMs : null,
+      startedAtMs: timerObj.running && timerObj.mode === "stopwatch" ? timerObj.startedAtMs : null,
+      pausedRemainingSec: timerObj.mode === "pomodoro" ? timerObj.pausedRemainingSec : timerObj.initialSec,
+      accumulatedElapsedSec: timerObj.mode === "stopwatch" ? timerObj.accumulatedElapsedSec : 0,
+      selectedTaskId: document.getElementById("focusTaskDropdown")?.value || timerObj.selectedTaskId || "",
+      updatedAt: new Date().toISOString()
     };
-    localStorage.setItem("miqat_focus_runtime_" + appState.user.userId, JSON.stringify(stateObj));
+    safeStorageSet("miqat_focus_runtime_" + appState.user.userId, JSON.stringify(stateObj));
     if (appState.workspace) {
       appState.workspace.timerState = stateObj;
     }
@@ -1336,35 +1839,55 @@ function saveFocusTimerState(pushCloud = false) {
 }
 
 function restoreFocusTimerState() {
-  if (!appState.user) return;
   try {
-    const raw = localStorage.getItem("miqat_focus_runtime_" + appState.user.userId);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-    timerObj.mode = saved.mode || "pomodoro";
-    timerObj.initialSec = Number(saved.initialSec) || 25 * 60;
-    timerObj.remainingSec = Number(saved.remainingSec) ?? timerObj.initialSec;
-    timerObj.elapsedSec = Number(saved.elapsedSec) || 0;
-
-    if (saved.running && saved.savedAt) {
-      const diff = Math.max(0, Math.floor((Date.now() - saved.savedAt) / 1000));
-      if (diff <= 3600) {
-        if (timerObj.mode === "pomodoro") {
-          const take = Math.min(timerObj.remainingSec, diff);
-          timerObj.remainingSec -= take;
-          timerObj.elapsedSec += take;
-        } else {
-          timerObj.elapsedSec += diff;
-        }
-      }
-      refreshClockNumbers();
-      if (timerObj.mode === "stopwatch" || timerObj.remainingSec > 0) {
-        setTimeout(() => startFocusTimer(), 250);
-      }
-    } else {
-      refreshClockNumbers();
-    }
+    const state = appState.workspace?.timerState;
+    if (state) applyRemoteTimerState(state);
   } catch (e) {}
+}
+
+function applyRemoteTimerState(saved) {
+  if (!saved) return;
+  timerObj.mode = saved.mode === "stopwatch" ? "stopwatch" : "pomodoro";
+  timerObj.initialSec = Number(saved.initialSec) || 1500;
+  timerObj.pausedRemainingSec = Number(saved.pausedRemainingSec) || timerObj.initialSec;
+  timerObj.accumulatedElapsedSec = Number(saved.accumulatedElapsedSec) || 0;
+  timerObj.running = Boolean(saved.running);
+  timerObj.targetEndMs = timerObj.running && timerObj.mode === "pomodoro" ? Number(saved.targetEndMs) : null;
+  timerObj.startedAtMs = timerObj.running && timerObj.mode === "stopwatch" ? Number(saved.startedAtMs) : null;
+  timerObj.selectedTaskId = String(saved.selectedTaskId || "");
+
+  if (timerObj.mode === "pomodoro") {
+    timerObj.remainingSec = timerObj.running && timerObj.targetEndMs
+      ? Math.max(0, Math.ceil((timerObj.targetEndMs - Date.now()) / 1000))
+      : timerObj.pausedRemainingSec;
+  } else {
+    timerObj.elapsedSec = timerObj.running && timerObj.startedAtMs
+      ? Math.max(0, Math.floor((Date.now() - timerObj.startedAtMs) / 1000))
+      : timerObj.accumulatedElapsedSec;
+  }
+
+  const dropdown = document.getElementById("focusTaskDropdown");
+  if (dropdown && timerObj.selectedTaskId) dropdown.value = timerObj.selectedTaskId;
+  if (timerObj.running) requestFocusWakeLock();
+  else releaseFocusWakeLock();
+  refreshClockNumbers();
+  saveFocusTimerState(false);
+  if (saved.updatedAt && appState.workspace?.timerState) {
+    appState.workspace.timerState.updatedAt = saved.updatedAt;
+  }
+}
+
+async function requestFocusWakeLock() {
+  if (!("wakeLock" in navigator)) return;
+  try {
+    if (!focusWakeLock) focusWakeLock = await navigator.wakeLock.request("screen");
+  } catch (e) {}
+}
+
+async function releaseFocusWakeLock() {
+  if (!focusWakeLock) return;
+  try { await focusWakeLock.release(); } catch (e) {}
+  focusWakeLock = null;
 }
 
 function updateLiveFocusNotification(force = false) {
@@ -1412,9 +1935,18 @@ if ("serviceWorker" in navigator) {
 
 function startFocusTimer() {
   if (timerObj.running) return;
+  if ("Notification" in window && Notification.permission === "default") {
+    try { Notification.requestPermission().catch(() => {}); } catch (e) {}
+  }
   timerObj.running = true;
+  if (timerObj.mode === "pomodoro") {
+    timerObj.targetEndMs = Date.now() + (timerObj.pausedRemainingSec * 1000);
+  } else {
+    timerObj.startedAtMs = Date.now() - (timerObj.accumulatedElapsedSec * 1000);
+  }
   const st = document.getElementById("focusStateText");
   if (st) st.textContent = appState.lang === "ar" ? "جلسة التركيز قيد التشغيل..." : "Focus session running...";
+  requestFocusWakeLock();
   saveFocusTimerState(true);
   updateLiveFocusNotification(true);
 }
@@ -1422,27 +1954,37 @@ function startFocusTimer() {
 function tickFocusTimerOneSecond() {
   if (!timerObj.running) return;
   if (timerObj.mode === "pomodoro") {
-    if (timerObj.remainingSec > 0) {
-      timerObj.remainingSec--;
-      timerObj.elapsedSec++;
-    } else {
+    timerObj.remainingSec = Math.max(0, Math.ceil((timerObj.targetEndMs - Date.now()) / 1000));
+    if (timerObj.remainingSec === 0) {
       pauseFocusTimer();
       triggerChimeSound();
+      sendMiqatNotification("ميقات — انتهت جلسة التركيز", {
+        body: appState.lang === "ar" ? "انتهى وقت الجلسة! أحسنت" : "Focus session complete!",
+        icon: "./miqat-logo.png"
+      });
       toast(appState.lang === "ar" ? "انتهى وقت الجلسة! أحسنت 👏" : "Session complete!");
     }
   } else {
-    timerObj.elapsedSec++;
+    timerObj.elapsedSec = Math.max(0, Math.floor((Date.now() - timerObj.startedAtMs) / 1000));
   }
   refreshClockNumbers();
-  saveFocusTimerState();
   updateLiveFocusNotification(false);
 }
 
 function pauseFocusTimer() {
+  if (timerObj.mode === "pomodoro" && timerObj.running && timerObj.targetEndMs) {
+    timerObj.pausedRemainingSec = Math.max(0, Math.ceil((timerObj.targetEndMs - Date.now()) / 1000));
+  }
+  if (timerObj.mode === "stopwatch" && timerObj.running && timerObj.startedAtMs) {
+    timerObj.accumulatedElapsedSec = Math.max(0, Math.floor((Date.now() - timerObj.startedAtMs) / 1000));
+  }
   timerObj.running = false;
+  timerObj.targetEndMs = null;
+  timerObj.startedAtMs = null;
   if (timerObj.handle) clearInterval(timerObj.handle);
   const el = document.getElementById("focusStateText");
   if (el) el.textContent = appState.lang === "ar" ? "متوقف مؤقتاً" : "Paused";
+  releaseFocusWakeLock();
   saveFocusTimerState(true);
   updateLiveFocusNotification(true);
 }
@@ -1451,6 +1993,10 @@ function resetFocusTimer() {
   pauseFocusTimer();
   timerObj.remainingSec = timerObj.initialSec;
   timerObj.elapsedSec = 0;
+  timerObj.pausedRemainingSec = timerObj.initialSec;
+  timerObj.accumulatedElapsedSec = 0;
+  timerObj.targetEndMs = null;
+  timerObj.startedAtMs = null;
   const el = document.getElementById("focusStateText");
   if (el) el.textContent = appState.lang === "ar" ? "جاهز للبدء" : "Ready";
   refreshClockNumbers();
@@ -1493,7 +2039,8 @@ function recordFocusSession() {
     taskTitle: title,
     minutes: mins,
     date: todayISO(),
-    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    updatedAt: new Date().toISOString()
   });
 
   logActivity("FOCUS_LOG", `تسجيل ${mins} دقيقة تركيز (${title})`);
@@ -1506,8 +2053,12 @@ function renderFocusPane() {
   const sel = document.getElementById("focusTaskDropdown");
   const curr = sel.value;
   sel.innerHTML = `<option value="">${appState.lang === "ar" ? "-- جلسة تركيز عامة --" : "-- General Focus --"}</option>` +
-    appState.workspace.tasks.filter(t => !t.completed).map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join("");
+    appState.workspace.tasks.filter(t => !t.completed).map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)}</option>`).join("");
   if (curr) sel.value = curr;
+  sel.onchange = () => {
+    timerObj.selectedTaskId = sel.value;
+    saveFocusTimerState(true);
+  };
 
   const box = document.getElementById("focusLogsBox");
   box.innerHTML = appState.workspace.focusLogs.length
@@ -1515,9 +2066,9 @@ function renderFocusPane() {
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0.85rem;background:var(--bg-subtle);border-radius:10px;font-size:0.85rem;">
           <div>
             <div style="font-weight:700;">${escapeHtml(l.taskTitle)}</div>
-            <div style="font-size:0.75rem;color:var(--text-muted);">${l.date} • ${l.timestamp}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(l.date)} • ${escapeHtml(l.timestamp)}</div>
           </div>
-          <span class="chip mono" style="background:var(--success-soft);color:var(--success);">+${l.minutes}m</span>
+          <span class="chip mono" style="background:var(--success-soft);color:var(--success);">+${escapeHtml(formatFocusMinutes(l.minutes))}</span>
         </div>
       `).join("")
     : `<div style="text-align:center;color:var(--text-muted);font-size:0.85rem;padding:1rem;">${
@@ -1533,8 +2084,11 @@ function createCustomAlarm() {
   const label = document.getElementById("alarmNoteField").value.trim() || "تنبيه ميقات";
   const sound = document.getElementById("alarmSoundSelect")?.value || getSelectedAlarmSound();
   if (!time) return;
-  appState.alarms.push({ id: "al_" + Date.now(), time, label, sound });
-  localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+  appState.alarms.push({ id: "al_" + Date.now(), time, label, sound, updatedAt: new Date().toISOString() });
+  if ("Notification" in window && Notification.permission === "default") {
+    try { Notification.requestPermission().catch(() => {}); } catch (e) {}
+  }
+  safeStorageSet("miqat_alarms", JSON.stringify(appState.alarms));
   document.getElementById("alarmNoteField").value = "";
   logActivity("ALARM_SET", `ضبط منبه على ${time} (${label})`);
   syncWorkspace();
@@ -1588,15 +2142,16 @@ function snoozeRingingAlarm(mins = 5) {
   if (!info) return;
   const d = new Date(Date.now() + mins * 60000);
   const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  appState.alarms.push({ id: "al_snz_" + Date.now(), time: hhmm, label: info.title + " (غفوة)", sound: info.soundId });
-  localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+  appState.alarms.push({ id: "al_snz_" + Date.now(), time: hhmm, label: info.title + " (غفوة)", sound: info.soundId, updatedAt: new Date().toISOString() });
+  safeStorageSet("miqat_alarms", JSON.stringify(appState.alarms));
   renderAlarmsBox();
   toast(`تم تأجيل المنبه ${mins} دقائق (${format12Hour(hhmm, appState.lang)})`);
 }
 
 function deleteCustomAlarm(id) {
+  recordDeletedId(id, "alarm");
   appState.alarms = appState.alarms.filter(a => a.id !== id);
-  localStorage.setItem("miqat_alarms", JSON.stringify(appState.alarms));
+  safeStorageSet("miqat_alarms", JSON.stringify(appState.alarms));
   syncWorkspace();
 }
 
@@ -1608,8 +2163,8 @@ function renderAlarmsBox() {
   if (selSet) selSet.value = snd;
   document.getElementById("alarmsListBox").innerHTML = appState.alarms.map(a => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.84rem;">
-      <span><strong class="mono">${format12Hour(a.time, appState.lang)}</strong> — ${escapeHtml(a.label)}</span>
-      <button type="button" onclick="deleteCustomAlarm('${a.id}')" style="color:var(--danger);font-weight:700;">×</button>
+      <span><strong class="mono">${escapeHtml(format12Hour(a.time, appState.lang))}</strong> — ${escapeHtml(a.label)}</span>
+      <button type="button" data-action="delete-alarm" data-id="${escapeHtml(a.id)}" style="color:var(--danger);font-weight:700;">×</button>
     </div>
   `).join("");
 }
@@ -1628,9 +2183,10 @@ function runClockSecondTick() {
   const now = new Date();
   const hdr = document.getElementById("liveHeaderClock");
   if (hdr) {
-    hdr.textContent = now.toLocaleDateString(appState.lang === "ar" ? "ar-EG" : "en-US", {
+    const locale = appState.lang === "ar" ? "ar-EG" : "en-US";
+    hdr.textContent = now.toLocaleDateString(locale, {
       weekday: "long", year: "numeric", month: "short", day: "numeric"
-    }) + " • " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }) + " • " + now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   }
 
   const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -1725,7 +2281,13 @@ function startClockLoop() {
   // Use a Web Worker timer so Chrome does NOT throttle alarms or break countdowns in background tabs
   try {
     const blob = new Blob(["setInterval(() => postMessage(1), 1000);"], { type: "application/javascript" });
-    const worker = new Worker(URL.createObjectURL(blob));
+    const workerUrl = URL.createObjectURL(blob);
+    let worker;
+    try {
+      worker = new Worker(workerUrl);
+    } finally {
+      URL.revokeObjectURL(workerUrl);
+    }
     worker.onmessage = () => runClockSecondTick();
     return;
   } catch (e) {}
@@ -1769,7 +2331,7 @@ let notifyRuntime = {
 function saveNotifyRuntimeState() {
   if (!appState.user) return;
   try {
-    localStorage.setItem("miqat_notify_runtime_" + appState.user.userId, JSON.stringify({
+    safeStorageSet("miqat_notify_runtime_" + appState.user.userId, JSON.stringify({
       paused: notifyRuntime.paused,
       microRemSec: notifyRuntime.microRemSec,
       restRemSec: notifyRuntime.restRemSec,
@@ -1786,7 +2348,7 @@ function restoreNotifyRuntimeState() {
   const defMicro = (cfg.microEveryMin || 20) * 60;
   const defRest = (cfg.restEveryMin || 50) * 60;
   try {
-    const raw = localStorage.getItem("miqat_notify_runtime_" + appState.user.userId);
+    const raw = safeStorageGet("miqat_notify_runtime_" + appState.user.userId);
     if (!raw) {
       notifyRuntime.microRemSec = defMicro;
       notifyRuntime.restRemSec = defRest;
@@ -1841,7 +2403,7 @@ function renderNotifyControls() {
   const doneEl = document.getElementById("notifyBreaksDoneLabel");
   if (doneEl) doneEl.textContent = appState.workspace.notifyStats?.breaksDone || 0;
   const actEl = document.getElementById("notifyActiveMinsLabel");
-  if (actEl) actEl.textContent = `(${Math.floor((appState.workspace.notifyStats?.activeSec || 0) / 60)}m)`;
+  if (actEl) actEl.textContent = `(${formatFocusMinutes(Math.floor((appState.workspace.notifyStats?.activeSec || 0) / 60))})`;
 
   const pauseLabel = notifyRuntime.paused ? "استئناف" : "إيقاف مؤقت";
   const pBtn = document.getElementById("notifyPauseBtn");
@@ -1983,7 +2545,7 @@ function triggerBreakModal(type, resumeRemSec = null) {
   lucide.createIcons();
 
   // In Chrome/PWA, enter Fullscreen if user granted screen permission
-  if (!window.chrome?.webview && localStorage.getItem("miqat_break_fullscreen") === "1") {
+  if (!window.chrome?.webview && safeStorageGet("miqat_break_fullscreen") === "1") {
     try {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen().catch(() => {});
@@ -2073,7 +2635,7 @@ function closeBreakModal(completed) {
 // ==========================================
 function maybeShowPermissionsPrompt() {
   if (window.chrome?.webview) return; // Desktop exe already grants permissions natively
-  if (localStorage.getItem("miqat_perms_prompted") === "1") return;
+  if (safeStorageGet("miqat_perms_prompted") === "1") return;
   const modal = document.getElementById("miqatPermissionsModal");
   if (modal) {
     modal.classList.add("open");
@@ -2082,7 +2644,7 @@ function maybeShowPermissionsPrompt() {
 }
 
 function dismissPermissionsPrompt() {
-  localStorage.setItem("miqat_perms_prompted", "1");
+  safeStorageSet("miqat_perms_prompted", "1");
   document.getElementById("miqatPermissionsModal")?.classList.remove("open");
 }
 
@@ -2091,8 +2653,8 @@ async function grantMiqatWebPermissions() {
   if ("Notification" in window && Notification.permission === "default") {
     try { await Notification.requestPermission(); } catch (e) {}
   }
-  localStorage.setItem("miqat_break_fullscreen", "1");
-  localStorage.setItem("miqat_perms_prompted", "1");
+  safeStorageSet("miqat_break_fullscreen", "1");
+  safeStorageSet("miqat_perms_prompted", "1");
   if ("wakeLock" in navigator) {
     try { await navigator.wakeLock.request("screen"); } catch (e) {}
   }
@@ -2106,7 +2668,7 @@ async function grantMiqatWebPermissions() {
 function populateCategoryDropdowns() {
   const cats = appState.workspace.categories;
   const html = cats.map(c =>
-    `<option value="${c.id}">${escapeHtml(appState.lang === "ar" ? c.nameAr : c.nameEn)}</option>`
+    `<option value="${escapeHtml(c.id)}">${escapeHtml(appState.lang === "ar" ? c.nameAr : c.nameEn)}</option>`
   ).join("");
 
   document.getElementById("mCatSelect").innerHTML = html;
@@ -2153,11 +2715,11 @@ function handleSaveCategory(e) {
   if (editId) {
     const idx = appState.workspace.categories.findIndex(c => c.id === editId);
     if (idx > -1) {
-      appState.workspace.categories[idx] = { id: editId, nameAr, nameEn, color };
+      appState.workspace.categories[idx] = { id: editId, nameAr, nameEn, color, updatedAt: new Date().toISOString() };
       logActivity("CATEGORY_EDIT", `تعديل تصنيف: ${nameAr}`);
     }
   } else {
-    appState.workspace.categories.push({ id: "cat_" + Date.now(), nameAr, nameEn, color });
+    appState.workspace.categories.push({ id: "cat_" + Date.now(), nameAr, nameEn, color, updatedAt: new Date().toISOString() });
     logActivity("CATEGORY_ADD", `إضافة تصنيف: ${nameAr}`);
   }
 
@@ -2169,6 +2731,7 @@ function handleSaveCategory(e) {
 function removeCategory(id) {
   if (appState.workspace.categories.length <= 1) return;
   appState.workspace.categories = appState.workspace.categories.filter(c => c.id !== id);
+  recordDeletedId(id, "category");
   logActivity("CATEGORY_DELETE", `حذف تصنيف: ${id}`);
   syncWorkspace();
 }
@@ -2193,19 +2756,18 @@ function removeCustomTaskType(val) {
 function renderCategoriesPane() {
   renderColorSwatches();
   document.getElementById("categoriesListBox").innerHTML = appState.workspace.categories.map(c => `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0.8rem 1rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-inline-start:4px solid ${c.color};border-radius:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0.8rem 1rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-inline-start:4px solid ${safeHexColor(c.color)};border-radius:12px;">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-        <span style="width:14px;height:14px;border-radius:50%;background:${c.color};flex-shrink:0;"></span>
+        <span style="width:14px;height:14px;border-radius:50%;background:${safeHexColor(c.color)};flex-shrink:0;"></span>
         <div style="min-width:0;flex:1;">
-          <div style="font-weight:700;word-break:break-word;">${escapeHtml(c.nameAr)}</div>
-          <div style="font-size:0.79rem;color:var(--text-secondary);word-break:break-word;">${escapeHtml(c.nameEn)}</div>
+          <div style="font-weight:700;word-break:break-word;">${escapeHtml(appState.lang === "ar" ? c.nameAr : c.nameEn)}</div>
         </div>
       </div>
       <div style="display:flex;gap:4px;flex-shrink:0;">
-        <button type="button" class="btn btn-ghost" onclick="editCategory('${c.id}')" title="تعديل">
+        <button type="button" class="btn btn-ghost" data-action="edit-category" data-id="${escapeHtml(c.id)}" title="تعديل">
           <i data-lucide="edit-3" style="width:15px;height:15px;"></i>
         </button>
-        <button type="button" class="btn btn-ghost" onclick="removeCategory('${c.id}')" title="حذف">
+        <button type="button" class="btn btn-ghost" data-action="remove-category" data-id="${escapeHtml(c.id)}" title="حذف">
           <i data-lucide="trash-2" style="width:15px;height:15px;color:var(--danger);"></i>
         </button>
       </div>
@@ -2217,7 +2779,7 @@ function renderCategoriesPane() {
     ? customTypes.map(ct => `
         <span class="chip" style="background:var(--accent-soft);color:var(--accent-text);padding:5px 10px;">
           ${escapeHtml(ct)}
-          <button type="button" onclick="removeCustomTaskType('${escapeHtml(ct)}')" style="color:var(--danger);font-weight:800;margin-inline-start:4px;">×</button>
+          <button type="button" data-action="remove-custom-type" data-value="${escapeHtml(ct)}" style="color:var(--danger);font-weight:800;margin-inline-start:4px;">×</button>
         </span>
       `).join("")
     : `<span style="font-size:0.81rem;color:var(--text-muted);">لا توجد أنواع مخصصة بعد</span>`;
@@ -2228,7 +2790,7 @@ function renderCategoriesPane() {
 // ==========================================
 function setTheme(theme) {
   appState.theme = theme;
-  localStorage.setItem("miqat_theme", theme);
+  safeStorageSet("miqat_theme", theme);
   applyTheme(theme);
   applyAccentColor(appState.accent, theme);
   appState.workspace.profile.theme = theme;
@@ -2239,7 +2801,7 @@ function setTheme(theme) {
 
 function setLanguage(lang) {
   appState.lang = lang;
-  localStorage.setItem("miqat_lang", lang);
+  safeStorageSet("miqat_lang", lang);
   applyLanguage(lang);
   appState.workspace.profile.lang = lang;
   logActivity("SETTINGS", "تغيير اللغة إلى: " + lang);
@@ -2248,7 +2810,7 @@ function setLanguage(lang) {
 
 function setAccentColor(hex, save = true) {
   appState.accent = hex;
-  localStorage.setItem("miqat_accent", hex);
+  safeStorageSet("miqat_accent", hex);
   applyAccentColor(hex, appState.theme);
   renderAccentPalettes();
   if (save) {
@@ -2264,7 +2826,7 @@ function renderAccentPalettes() {
   grid.innerHTML = ACCENT_PALETTES.map(p => {
     const active = appState.accent.toLowerCase() === p.primary.toLowerCase() || appState.accent.toLowerCase() === p.darkPrimary.toLowerCase();
     return `
-      <button type="button" class="theme-palette-btn ${active ? "active" : ""}" onclick="setAccentColor('${p.primary}', true)">
+      <button type="button" class="theme-palette-btn ${active ? "active" : ""}" data-action="set-accent-color" data-color="${escapeHtml(p.primary)}">
         <span style="width:16px;height:16px;border-radius:50%;background:${p.primary};flex-shrink:0;"></span>
         <span>${appState.lang === "ar" ? p.nameAr : p.nameEn}</span>
       </button>
@@ -2274,7 +2836,10 @@ function renderAccentPalettes() {
 
 function switchSettingsTab(tab) {
   if (hasUnsavedProfileChanges && tab !== "account") {
-    if (!confirm("لديك تغييرات غير محفوظة في بيانات الحساب. هل أنت متأكد من الانتقال بدون حفظ؟")) {
+    const confirmMessage = appState.lang === "en"
+      ? "You have unsaved account changes. Leave without saving?"
+      : "لديك تغييرات غير محفوظة في بيانات الحساب. هل أنت متأكد من الانتقال بدون حفظ؟";
+    if (!confirm(confirmMessage)) {
       return;
     }
     clearProfileDirty();
@@ -2311,6 +2876,8 @@ function enableBrowserNotifications() {
       toast("يرجى السماح بالإشعارات من إعدادات المتصفح", "warning");
     }
     renderProfilePane();
+  }).catch(() => {
+    toast("تعذر تفعيل إشعارات المتصفح", "warning");
   });
 }
 
@@ -2349,10 +2916,10 @@ function renderProfilePane() {
       ? logs.slice(0, 30).map(l => `
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:0.55rem 0.75rem;background:var(--bg-subtle);border-radius:8px;font-size:0.8rem;">
             <div>
-              <span class="chip" style="background:var(--accent-soft);color:var(--accent-text);font-size:0.7rem;">${escapeHtml(l.action)}</span>
-              <span style="margin-inline-start:5px;">${escapeHtml(l.details)}</span>
+              <span class="chip" style="background:var(--accent-soft);color:var(--accent-text);font-size:0.7rem;">${escapeHtml(localizeActivityAction(l.action))}</span>
+              <span style="margin-inline-start:5px;">${escapeHtml(localizeActivityDetails(l.details))}</span>
             </div>
-            <span class="mono" style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;">${(l.timestamp || "").slice(11, 16)}</span>
+            <span class="mono" style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;">${escapeHtml(String(l.timestamp || "").slice(11, 16))}</span>
           </div>
         `).join("")
       : `<div style="text-align:center;color:var(--text-muted);font-size:0.83rem;padding:1rem;">لا توجد حركات مسجلة</div>`;
@@ -2510,14 +3077,30 @@ async function loadAdminUsersList() {
       token: appState.token
     });
     if (res.success && Array.isArray(res.users)) {
-      appState.adminUsersCache = res.users;
+      appState.adminUsersCache = Array.isArray(res.users) ? res.users
+        .filter(user => user && typeof user === "object")
+        .map(user => ({
+          ...user,
+          userId: String(user.userId || ""),
+          name: String(user.name || ""),
+          phone: String(user.phone || ""),
+          dataSheet: String(user.dataSheet || ""),
+          role: String(user.role || "user"),
+          stats: {
+            tasksDone: Number(user.stats?.tasksDone) || 0,
+            tasksTotal: Number(user.stats?.tasksTotal) || 0,
+            focusMins: Number(user.stats?.focusMins) || 0,
+            alarmsCount: Number(user.stats?.alarmsCount) || 0,
+            logsCount: Number(user.stats?.logsCount) || 0
+          }
+        })) : [];
       renderAdminClientsList();
     } else {
       const msg = res.message || "تعذر جلب المستخدمين";
       const isExpired = msg.includes("جلسة") || msg.includes("صلاحية");
       box.innerHTML = `<div style="color:var(--danger);padding:1rem;display:flex;flex-direction:column;gap:0.75rem;align-items:flex-start;">
         <span>${escapeHtml(msg)}</span>
-        ${isExpired ? `<button type="button" class="btn btn-primary" onclick="logoutUser()">إعادة تسجيل الدخول لتنشيط صلاحية المشرف</button>` : ""}
+        ${isExpired ? `<button type="button" class="btn btn-primary" data-action="logout-user">إعادة تسجيل الدخول لتنشيط صلاحية المشرف</button>` : ""}
       </div>`;
     }
   } catch (err) {
@@ -2531,7 +3114,7 @@ function renderAdminClientsList() {
 
   document.getElementById("adminKpiUsers").textContent = users.length;
   document.getElementById("adminKpiTasks").textContent = users.reduce((s, u) => s + (u.stats?.tasksTotal || 0), 0);
-  document.getElementById("adminKpiFocus").textContent = users.reduce((s, u) => s + (u.stats?.focusMins || 0), 0) + "m";
+  document.getElementById("adminKpiFocus").textContent = formatFocusMinutes(users.reduce((s, u) => s + (u.stats?.focusMins || 0), 0));
 
   const filtered = users.filter(u =>
     (u.name || "").toLowerCase().includes(q) ||
@@ -2546,22 +3129,22 @@ function renderAdminClientsList() {
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="chip mono" style="background:var(--accent-soft);color:var(--accent-text);">${escapeHtml(u.userId)}</span>
               <strong style="font-size:0.95rem;">${escapeHtml(u.name)}</strong>
-              <span class="chip" style="background:var(--bg-subtle);">${u.role}</span>
+              <span class="chip" style="background:var(--bg-subtle);">${escapeHtml(u.role)}</span>
             </div>
             <div class="mono" style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">
               ${escapeHtml(u.phone)} • ${escapeHtml(u.dataSheet)}
             </div>
             <div style="display:flex;gap:10px;font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">
               <span>المهام: <strong>${u.stats?.tasksDone || 0}/${u.stats?.tasksTotal || 0}</strong></span>
-              <span>التركيز: <strong>${u.stats?.focusMins || 0}m</strong></span>
+              <span>التركيز: <strong>${escapeHtml(formatFocusMinutes(u.stats?.focusMins))}</strong></span>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.78rem;min-height:36px;font-size:0.8rem;" onclick="inspectClient('${u.userId}')">
+            <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.78rem;min-height:36px;font-size:0.8rem;" data-action="inspect-client" data-id="${escapeHtml(u.userId)}">
               <i data-lucide="search" style="width:14px;height:14px;"></i>
               <span>معاينة</span>
             </button>
-            <button type="button" class="btn btn-primary" style="padding:0.42rem 0.82rem;min-height:36px;font-size:0.8rem;" onclick="enterClientLiveMode('${u.userId}')">
+            <button type="button" class="btn btn-primary" style="padding:0.42rem 0.82rem;min-height:36px;font-size:0.8rem;" data-action="enter-client-live" data-id="${escapeHtml(u.userId)}">
               <i data-lucide="edit" style="width:14px;height:14px;"></i>
               <span>دخول وتعديل</span>
             </button>
@@ -2607,12 +3190,12 @@ function renderInspectedClientPanel() {
         <div style="font-weight:800;font-size:1rem;">${escapeHtml(u.name)} (${escapeHtml(u.userId)})</div>
         <div class="mono" style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(u.phone)} • ${escapeHtml(u.dataSheet)}</div>
       </div>
-      <button type="button" class="btn btn-primary" style="padding:0.45rem 0.85rem;min-height:36px;font-size:0.8rem;" onclick="enterClientLiveMode('${u.userId}')">
+      <button type="button" class="btn btn-primary" style="padding:0.45rem 0.85rem;min-height:36px;font-size:0.8rem;" data-action="enter-client-live" data-id="${escapeHtml(u.userId)}">
         <span>فتح المساحة الكاملة</span>
       </button>
     </div>
 
-    <form onsubmit="saveClientAccountCreds(event, '${u.userId}')" style="background:var(--bg-subtle);padding:0.85rem;border-radius:var(--radius-md);margin-bottom:1rem;">
+    <form data-action="save-client-account" data-id="${escapeHtml(u.userId)}" style="background:var(--bg-subtle);padding:0.85rem;border-radius:var(--radius-md);margin-bottom:1rem;">
       <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.55rem;">تعديل بيانات الحساب (كلمة المرور تُشفّر تلقائياً):</div>
       <div class="two-col">
         <input type="text" id="admEditName" class="form-control plain" value="${escapeHtml(u.name)}" placeholder="الاسم" />
@@ -2632,7 +3215,7 @@ function renderInspectedClientPanel() {
       ${ws.activityLogs.length ? ws.activityLogs.slice(0, 25).map(a => `
         <div style="padding:0.45rem 0.65rem;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:8px;font-size:0.78rem;display:flex;justify-content:space-between;gap:6px;">
           <span><strong>${escapeHtml(a.action)}</strong>: ${escapeHtml(a.details)}</span>
-          <span class="mono" style="color:var(--text-muted);white-space:nowrap;">${(a.timestamp || "").slice(0, 16).replace("T", " ")}</span>
+          <span class="mono" style="color:var(--text-muted);white-space:nowrap;">${escapeHtml(String(a.timestamp || "").slice(0, 16).replace("T", " "))}</span>
         </div>
       `).join("") : `<div style="color:var(--text-muted);font-size:0.8rem;">لا توجد نشاطات بعد</div>`}
     </div>
@@ -2687,7 +3270,8 @@ async function enterClientLiveMode(targetUserId) {
     }
     appState.user = res.targetUser;
     appState.workspace = normalizeWorkspace(res.workspace);
-    appState.alarms = Array.isArray(res.alarms) ? res.alarms : [];
+    rememberProfileSyncSnapshot();
+    appState.alarms = normalizeAlarms(res.alarms);
 
     document.getElementById("supervisionBanner").classList.add("active");
     document.getElementById("supervisionBannerText").textContent =
@@ -2707,6 +3291,7 @@ function exitAdminImpersonation() {
   if (!appState.supervisingUser) return;
   appState.user = appState.supervisingUser.adminUserBackup;
   appState.workspace = appState.supervisingUser.adminWorkspaceBackup;
+  rememberProfileSyncSnapshot();
   appState.alarms = appState.supervisingUser.adminAlarmsBackup;
   appState.supervisingUser = null;
 
@@ -2744,7 +3329,7 @@ function selectGuideTopic(topic) {
         <li><strong>طي القائمة الجانبية:</strong> اضغط أيقونة القائمة (☰) في الأعلى لإخفاء أو إظهار القائمة، وعلى الهاتف اسحب من الحافة لفتحها.</li>
       </ul>
       <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); enterLiveLayoutEdit();">جرّب تخصيص الواجهة الآن</button>
+        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" data-guide-action="layout">جرّب تخصيص الواجهة الآن</button>
       </div>
     `,
     events: `
@@ -2755,8 +3340,8 @@ function selectGuideTopic(topic) {
         <li><strong>التصدير والـ AI الخارجي:</strong> يمكنك تنزيل نسخة JSON من جدولك أو نسخ البرومبت الجاهز لأي ذكاء اصطناعي.</li>
       </ul>
       <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); openTaskModal(null); enterModalMode('ai');">جرّب الاستيراد الذكي الآن</button>
-        <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); openTaskModal(null); enterModalMode('manual');">إضافة موعد يدوي</button>
+        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" data-guide-action="ai-import">جرّب الاستيراد الذكي الآن</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" data-guide-action="manual-task">إضافة موعد يدوي</button>
       </div>
     `,
     focus: `
@@ -2768,9 +3353,9 @@ function selectGuideTopic(topic) {
         <li><strong>المنبه السريع والتنبيهات:</strong> اضبط منبهات حقيقية بنغمات متعددة مع خيار الغفوة 5 دقائق أو الإيقاف ودعم إشعارات المتصفح.</li>
       </ul>
       <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); switchView('focus');">افتح استوديو التركيز</button>
-        <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); triggerBreakModal('micro');">تجربة استراحة العين الآن</button>
-        <button type="button" class="btn btn-ghost" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="playSoftBreakSound('micro')">اختبر صوت الراحة الهادئ</button>
+        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" data-guide-action="focus">افتح استوديو التركيز</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" data-guide-action="break">تجربة استراحة العين الآن</button>
+        <button type="button" class="btn btn-ghost" style="padding:0.45rem 0.9rem; font-size:0.82rem;" data-guide-action="break-sound">اختبر صوت الراحة الهادئ</button>
       </div>
     `,
     categories: `
@@ -2781,7 +3366,7 @@ function selectGuideTopic(topic) {
         <li><strong>أنواع المواعيد المخصصة:</strong> أضف أنواعك الخاصة لتظهر دائماً في قائمة إضافة المواعيد والفلاتر.</li>
       </ul>
       <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" onclick="closeInteractiveGuide(); switchView('categories');">انتقل إلى التصنيفات والمواد</button>
+        <button type="button" class="btn btn-primary" style="padding:0.45rem 0.9rem; font-size:0.82rem;" data-guide-action="categories">انتقل إلى التصنيفات والمواد</button>
       </div>
     `,
     settings: `
@@ -2792,10 +3377,10 @@ function selectGuideTopic(topic) {
         <li><strong>حماية التغييرات:</strong> ينبهك النظام إذا نسيت حفظ تعديلات حسابك قبل الانتقال لصفحة أخرى.</li>
       </ul>
       <div style="margin-top:1rem; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" onclick="setTheme('soft-light')">معاينة نهاري هادئ</button>
-        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" onclick="setTheme('dim')">معاينة متوسط دافئ</button>
-        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" onclick="setTheme('soft-dark')">معاينة داكن مريح</button>
-        <button type="button" class="btn btn-primary" style="padding:0.42rem 0.85rem; font-size:0.8rem;" onclick="closeInteractiveGuide(); switchView('profile');">فتح الإعدادات</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" data-guide-action="theme-soft-light">معاينة نهاري هادئ</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" data-guide-action="theme-dim">معاينة متوسط دافئ</button>
+        <button type="button" class="btn btn-secondary" style="padding:0.42rem 0.8rem; font-size:0.8rem;" data-guide-action="theme-soft-dark">معاينة داكن مريح</button>
+        <button type="button" class="btn btn-primary" style="padding:0.42rem 0.85rem; font-size:0.8rem;" data-guide-action="profile">فتح الإعدادات</button>
       </div>
     `
   };

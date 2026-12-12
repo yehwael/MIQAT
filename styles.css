@@ -970,7 +970,9 @@ html[dir="ltr"] .nav-link.active {
     overscroll-behavior: contain;
     z-index: 120;
     transform: translateX(105%);
-    transition: transform 0.35s var(--spring-ease);
+    transition: transform 0.35s var(--spring-ease), visibility 0s linear 0.35s;
+    visibility: hidden;
+    pointer-events: none;
   }
   .sidebar-panel .nav-menu {
     margin-top: 0.55rem;
@@ -982,8 +984,13 @@ html[dir="ltr"] .nav-link.active {
     font-size: 0.86rem;
   }
   html[dir="ltr"] .sidebar-panel { transform: translateX(-105%); }
-  .sidebar-panel.drawer-open { transform: translateX(0) !important; }
-  .mobile-drawer-overlay.drawer-open {
+  .sidebar-panel.mobile-open {
+    transform: translateX(0) !important;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+  .mobile-drawer-overlay.mobile-open {
     display: block;
     position: fixed;
     inset: 0;
@@ -1835,6 +1842,20 @@ html[dir="ltr"] .nav-link.active {
 @keyframes chickWingRight {
   0%, 100% { transform: rotate(-20deg); }
   50% { transform: rotate(-8deg); }
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .pass-toggle-wrap {

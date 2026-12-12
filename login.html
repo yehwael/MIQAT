@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ميقات — تسجيل الدخول</title>
+  <meta name="description" content="سجّل الدخول إلى ميقات لتنظيم وقتك ومهامك وجلسات تركيزك." />
+  <meta property="og:title" content="ميقات — تسجيل الدخول" />
+  <meta property="og:description" content="سجّل الدخول إلى مساحتك في ميقات لإدارة الوقت والمهام." />
+  <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="./miqat-logo.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="theme-color" content="#3730A3" />
@@ -28,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=7.8" />
+  <link rel="stylesheet" href="./styles.css?v=8.1" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -97,7 +101,7 @@
 
       <div style="position:relative; z-index:2; font-size:0.8rem; color:#94A3B8; display:flex; justify-content:space-between;">
         <span>ميقات</span>
-        <span>v5.0</span>
+        <span>v8.1</span>
       </div>
     </div>
 
@@ -129,7 +133,7 @@
                   <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
                   <div class="input-icon-box">
                     <i data-lucide="phone" class="field-icon"></i>
-                    <input type="tel" id="loginPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
+                    <input type="tel" id="loginPhone" class="form-control mono" placeholder="٠١٠••••••••" required />
                   </div>
                 </div>
 
@@ -171,7 +175,7 @@
                   <label class="form-label" data-i18n="phoneLabel">رقم الهاتف</label>
                   <div class="input-icon-box">
                     <i data-lucide="phone" class="field-icon"></i>
-                    <input type="tel" id="regPhone" class="form-control mono" placeholder="010XXXXXXXX" required />
+                    <input type="tel" id="regPhone" class="form-control mono" placeholder="٠١٠••••••••" required />
                   </div>
                 </div>
 
@@ -211,7 +215,7 @@
 
         <div class="support-strip">
           <span data-i18n="needHelp">تحتاج مساعدة في الدخول؟</span>
-          <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
+          <a href="https://wa.me/201155102419" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
             <i data-lucide="headphones" style="width:14px;height:14px;"></i>
             <span data-i18n="contactSupport">الدعم الفني</span>
           </a>
@@ -231,7 +235,7 @@
         لحماية خصوصية حسابك، يمكنك طلب إعادة تعيين كلمة المرور مباشرة عبر فريق الدعم.
       </p>
       <div style="display:flex; flex-direction:column; gap:0.6rem;">
-        <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9%20%D9%81%D9%8A%20%D8%A7%D8%B3%D8%AA%D8%B9%D8%A7%D8%AF%D8%A9%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D9%88%D8%B1%20%D9%81%D9%8A%20%D9%85%D9%8A%D9%82%D8%A7%D8%AA" target="_blank" class="btn btn-primary btn-full">
+        <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9%20%D9%81%D9%8A%20%D8%A7%D8%B3%D8%AA%D8%B9%D8%A7%D8%AF%D8%A9%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D9%88%D8%B1%20%D9%81%D9%8A%20%D9%85%D9%8A%D9%82%D8%A7%D8%AA" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full">
           <i data-lucide="message-circle" style="width:17px;height:17px;"></i>
           <span data-i18n="whatsappSupportBtn">مراسلة الدعم عبر واتساب</span>
         </a>
@@ -242,7 +246,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=7.8"></script>
+  <script src="./core.js?v=8.1"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const theme = getPreferredTheme();
@@ -307,7 +311,7 @@
         }
 
         if (data.workspace) {
-          localStorage.setItem("miqat_ws_" + data.user.userId, JSON.stringify(data.workspace));
+          safeStorageSet("miqat_ws_" + data.user.userId, JSON.stringify(data.workspace));
         }
 
         if (mode === "register" || data.user.profileData?.onboardingCompleted === false) {

@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ميقات — تنظيم الوقت والإنتاجية</title>
+  <meta name="description" content="ميقات يساعدك على تنظيم المهام والمواعيد والتقويم وجلسات التركيز والاستراحات الذكية." />
+  <meta property="og:title" content="ميقات | تنظيم الوقت والإنتاجية" />
+  <meta property="og:description" content="نظّم مهامك ومواعيدك وجلسات تركيزك في مساحة واحدة." />
+  <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="./miqat-logo.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="theme-color" content="#3730A3" />
@@ -37,7 +41,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=7.8" />
+  <link rel="stylesheet" href="./styles.css?v=8.1" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -90,6 +94,13 @@
               <span data-i18n="navTasks">المهام والمواعيد</span>
             </span>
             <span class="nav-counter" id="navPendingBadge">0</span>
+          </button>
+
+          <button type="button" class="nav-link" data-view="calendar" onclick="switchView('calendar')">
+            <span class="nav-link-main">
+              <i data-lucide="calendar-days" style="width:18px;height:18px;"></i>
+              <span data-i18n="navCalendar">التقويم</span>
+            </span>
           </button>
 
           <button type="button" class="nav-link" data-view="focus" onclick="switchView('focus')">
@@ -393,7 +404,7 @@
                       <i data-lucide="clock" style="width:18px;height:18px;"></i>
                     </div>
                   </div>
-                  <div class="stat-number mono" id="kpiFocusMins">0m</div>
+                  <div class="stat-number mono" id="kpiFocusMins">0 دقيقة</div>
                   <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;" data-i18n="kpiFocusSub">إجمالي الجلسات المسجلة</div>
                 </div>
               </div>
@@ -866,7 +877,7 @@
                   </div>
                   <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0.85rem;">
                     <div style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">استراحات اليوم / النشاط</div>
-                    <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--warning); margin-top:4px;"><span id="notifyBreaksDoneLabel">0</span> <span style="font-size:0.82rem; color:var(--text-muted);" id="notifyActiveMinsLabel">(0m)</span></div>
+                    <div class="mono" style="font-size:1.35rem; font-weight:800; color:var(--warning); margin-top:4px;"><span id="notifyBreaksDoneLabel">0</span> <span style="font-size:0.82rem; color:var(--text-muted);" id="notifyActiveMinsLabel">(0 دقيقة)</span></div>
                   </div>
                 </div>
 
@@ -932,7 +943,7 @@
 
                 <div class="support-strip" style="margin-top:1.25rem;">
                   <span data-i18n="needHelp">تحتاج مساعدة في حسابك؟</span>
-                  <a href="https://wa.me/201155102419" target="_blank" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
+                  <a href="https://wa.me/201155102419" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--accent-text);">
                     <i data-lucide="headphones" style="width:15px;height:15px;"></i>
                     <span data-i18n="contactSupport">تواصل مع الدعم</span>
                   </a>
@@ -980,7 +991,7 @@
                   <i data-lucide="clock" style="width:18px;height:18px;"></i>
                 </div>
               </div>
-              <div class="stat-number mono" id="adminKpiFocus">0m</div>
+              <div class="stat-number mono" id="adminKpiFocus">0 دقيقة</div>
             </div>
           </div>
 
@@ -992,7 +1003,7 @@
                   <span data-i18n="adminClientsDir">دليل المستخدمين</span>
                 </h3>
                 <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                  <input type="text" id="adminSearchClient" class="form-control plain" style="max-width:200px;" placeholder="بحث بالاسم أو ID..." oninput="renderAdminClientsList()" />
+                  <input type="text" id="adminSearchClient" class="form-control plain" style="max-width:200px;" placeholder="ابحث بالاسم أو المعرّف..." oninput="renderAdminClientsList()" />
                   <button type="button" class="btn btn-primary" onclick="loadAdminUsersList()">
                     <i data-lucide="refresh-cw" style="width:15px;height:15px;"></i>
                     <span data-i18n="refreshBtn">تحديث</span>
@@ -1023,23 +1034,23 @@
   <nav class="mobile-bottom-nav" id="mobileBottomNav">
     <button type="button" class="bottom-nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
       <i data-lucide="layout-dashboard" style="width:20px;height:20px;"></i>
-      <span>الرئيسية</span>
+      <span data-i18n="navDashboard">الرئيسية</span>
     </button>
     <button type="button" class="bottom-nav-btn" data-view="calendar" onclick="switchView('calendar')">
       <i data-lucide="calendar-days" style="width:20px;height:20px;"></i>
-      <span>التقويم</span>
+      <span data-i18n="navCalendar">التقويم</span>
     </button>
     <button type="button" class="bottom-nav-btn" data-view="tasks" onclick="switchView('tasks')">
       <i data-lucide="check-square" style="width:20px;height:20px;"></i>
-      <span>المهام</span>
+      <span data-i18n="navTasks">المهام</span>
     </button>
     <button type="button" class="bottom-nav-btn" data-view="focus" onclick="switchView('focus')">
       <i data-lucide="timer" style="width:20px;height:20px;"></i>
-      <span>التركيز</span>
+      <span data-i18n="navFocus">التركيز</span>
     </button>
     <button type="button" class="bottom-nav-btn" data-view="profile" onclick="switchView('profile')">
       <i data-lucide="settings" style="width:20px;height:20px;"></i>
-      <span>الإعدادات</span>
+      <span data-i18n="navSettings">الإعدادات</span>
     </button>
   </nav>
 
@@ -1267,7 +1278,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" data-i18n="catNameEn">اسم التصنيف بالإنجليزية (اختياري)</label>
-          <input type="text" id="catEnField" class="form-control plain" placeholder="e.g. Physics" />
+          <input type="text" id="catEnField" class="form-control plain" placeholder="مثال: الفيزياء" />
         </div>
         <div class="form-group">
           <label class="form-label" data-i18n="catColor">اختر لون التمييز أو لوناً مخصصاً</label>
@@ -1426,7 +1437,7 @@
           <span>🔔</span><span>إشعارات النظام لتنبيهك بالمواعيد والراحات حتى في الخلفية</span>
         </div>
         <div style="display:flex; align-items:center; gap:0.6rem; padding:0.6rem 0.75rem; background:var(--bg-subtle); border-radius:var(--radius-sm);">
-          <span>🖥️</span><span>الدخول في وضع ملء الشاشة (Fullscreen) تلقائياً عند حلول وقت الراحة</span>
+          <span>🖥️</span><span>الدخول في وضع ملء الشاشة تلقائياً عند حلول وقت الراحة</span>
         </div>
         <div style="display:flex; align-items:center; gap:0.6rem; padding:0.6rem 0.75rem; background:var(--bg-subtle); border-radius:var(--radius-sm);">
           <span>🔊</span><span>تشغيل أصوات المنبهات والنغمات مباشرة دون حظر من المتصفح</span>
@@ -1506,7 +1517,7 @@
             <strong class="mono" style="color:var(--text-primary); direction:ltr; display:inline-block;">01155102419</strong>
           </div>
           <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-            <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%8A%D8%AD%D9%8A%D9%89%D8%8C%20%D8%A3%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%D9%85%D8%B9%D9%83%20%D8%A8%D8%AE%D8%B5%D9%88%D8%B5%20%D9%85%D9%8A%D9%82%D8%A7%D8%AA" target="_blank" class="btn btn-primary" style="flex:1; min-width:150px;">
+            <a href="https://wa.me/201155102419?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%8A%D8%AD%D9%8A%D9%89%D8%8C%20%D8%A3%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%D9%85%D8%B9%D9%83%20%D8%A8%D8%AE%D8%B5%D9%88%D8%B5%20%D9%85%D9%8A%D9%82%D8%A7%D8%AA" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1; min-width:150px;">
               <i data-lucide="message-circle" style="width:16px;height:16px;"></i>
               <span>تواصل واتساب</span>
             </a>
@@ -1530,7 +1541,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=7.8"></script>
-  <script src="./app.js?v=7.7"></script>
+  <script src="./core.js?v=8.1"></script>
+  <script src="./app.js?v=8.1"></script>
 </body>
 </html>

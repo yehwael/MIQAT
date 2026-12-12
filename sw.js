@@ -1,13 +1,14 @@
-const CACHE_NAME = "miqat-pwa-v7.8";
+const CACHE_NAME = "miqat-pwa-v8.1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./login.html",
   "./onboarding.html",
-  "./styles.css?v=7.8",
-  "./core.js?v=7.8",
-  "./app.js?v=7.7",
+  "./styles.css?v=8.1",
+  "./core.js?v=8.1",
+  "./app.js?v=8.1",
   "./miqat-logo.png",
+  "./miqat-icon-192.png",
   "./manifest.webmanifest"
 ];
 
@@ -37,7 +38,7 @@ self.addEventListener("fetch", (event) => {
       .then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
         }
         return res;
       })

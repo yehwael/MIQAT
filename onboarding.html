@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ميقات — إعداد مساحتك الشخصية</title>
+  <meta name="description" content="أكمل إعداد مساحتك في ميقات باختيار الدولة والمسار والتصنيفات المناسبة لك." />
+  <meta property="og:title" content="ميقات — الإعداد الأولي" />
+  <meta property="og:description" content="خصص مساحة ميقات بما يناسب مهامك وأهدافك." />
+  <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="./miqat-logo.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="theme-color" content="#3730A3" />
@@ -29,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6.4" />
+  <link rel="stylesheet" href="./styles.css?v=8.1" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -150,7 +154,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=6.4"></script>
+  <script src="./core.js?v=8.1"></script>
   <script>
     let wizardState = {
       step: 1,
@@ -168,11 +172,14 @@
 
       const sess = getSession();
       if (sess && sess.user) {
-        document.getElementById("welcomeUserSub").textContent = `أهلاً بك يا ${sess.user.name}! لنجهّز مساحتك في 3 خطوات`;
+        document.getElementById("welcomeUserSub").textContent = getPreferredLang() === "en"
+          ? `Welcome, ${sess.user.name}! Set up your workspace in 3 steps`
+          : `أهلاً بك يا ${sess.user.name}! لنجهّز مساحتك في 3 خطوات`;
       }
 
       renderCountries();
       selectRoleTrack("school");
+      goToStep(1);
       lucide.createIcons();
     });
 
@@ -181,7 +188,7 @@
       grid.innerHTML = COUNTRIES.map(c => `
         <button type="button" class="choice-tile ${wizardState.country === c.code ? "selected" : ""}" onclick="selectCountry('${c.code}')">
           <span style="font-size:1.75rem;">${c.flag}</span>
-          <strong>${c.nameAr}</strong>
+          <strong>${getPreferredLang() === "en" ? c.nameEn : c.nameAr}</strong>
         </button>
       `).join("");
     }
@@ -207,7 +214,9 @@
 
       if (wizardState.roleTrack === "school") {
         sec.style.display = "block";
-        title.textContent = "اختر المرحلة / الصف الدراسي:";
+        title.textContent = getPreferredLang() === "en"
+          ? "Choose your grade or study level:"
+          : "اختر المرحلة / الصف الدراسي:";
         const stages = getSchoolStagesForCountry(wizardState.country);
         if (!stages.some(s => s.id === wizardState.subTrack)) {
           wizardState.subTrack = stages[stages.length - 1].id;
@@ -219,14 +228,16 @@
         `).join("");
       } else if (wizardState.roleTrack === "university") {
         sec.style.display = "block";
-        title.textContent = "اختر الكلية أو التخصص:";
+        title.textContent = getPreferredLang() === "en"
+          ? "Choose your faculty or major:"
+          : "اختر الكلية أو التخصص:";
         if (!UNI_MAJORS.some(m => m.id === wizardState.subTrack)) {
           wizardState.subTrack = UNI_MAJORS[0].id;
         }
         grid.innerHTML = UNI_MAJORS.map(m => `
           <button type="button" class="choice-tile ${wizardState.subTrack === m.id ? "selected" : ""}" style="min-height:84px;" onclick="selectSubTrack('${m.id}')">
             <i data-lucide="${m.icon}" style="width:20px;height:20px;color:var(--accent-primary);"></i>
-            <strong style="font-size:0.83rem;">${m.label}</strong>
+            <strong style="font-size:0.83rem;">${getPreferredLang() === "en" ? m.labelEn : m.labelAr}</strong>
           </button>
         `).join("");
       } else {
@@ -250,7 +261,9 @@
         if (n < stepNum) pill.classList.add("done");
         if (n === stepNum) pill.classList.add("active");
       });
-      document.getElementById("stepIndicatorBadge").textContent = `الخطوة ${stepNum} من 3`;
+      document.getElementById("stepIndicatorBadge").textContent = getPreferredLang() === "en"
+        ? `Step ${stepNum} of 3`
+        : `الخطوة ${stepNum} من 3`;
 
       if (stepNum === 3) {
         wizardState.categories = generateOnboardingCategories(wizardState.roleTrack, wizardState.subTrack);
@@ -264,13 +277,20 @@
       box.innerHTML = wizardState.categories.map((c, idx) => `
         <div style="display:flex; align-items:center; gap:8px; padding:0.55rem 0.75rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md);">
           <input type="color" value="${c.color}" onchange="wizardState.categories[${idx}].color = this.value" style="width:32px; height:32px; border:none; border-radius:8px; cursor:pointer; flex-shrink:0;" />
-          <input type="text" class="form-control plain" value="${escapeHtml(c.nameAr)}" onchange="wizardState.categories[${idx}].nameAr = this.value; wizardState.categories[${idx}].nameEn = this.value;" style="min-height:38px; padding:0.4rem 0.7rem;" />
+          <input type="text" class="form-control plain" value="${escapeHtml(getPreferredLang() === "en" ? c.nameEn : c.nameAr)}" aria-label="${getPreferredLang() === "en" ? "Category name" : "اسم التصنيف"}" onchange="updateOnboardingCategoryName(${idx}, this.value)" style="min-height:38px; padding:0.4rem 0.7rem;" />
           <button type="button" class="btn btn-ghost" onclick="removeOnboardingCategory(${idx})" style="color:var(--danger); padding:6px;">
             <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
           </button>
         </div>
       `).join("");
       lucide.createIcons();
+    }
+
+    function updateOnboardingCategoryName(index, value) {
+      const category = wizardState.categories[index];
+      if (!category) return;
+      if (getPreferredLang() === "en") category.nameEn = value;
+      else category.nameAr = value;
     }
 
     function addOnboardingCategory() {
@@ -321,7 +341,7 @@
         if (res.success) {
           saveSession(sess.token, res.user);
           if (res.workspace) {
-            localStorage.setItem("miqat_ws_" + res.user.userId, JSON.stringify(res.workspace));
+            safeStorageSet("miqat_ws_" + res.user.userId, JSON.stringify(res.workspace));
           }
           window.location.replace("index.html?tour=1");
         } else {
