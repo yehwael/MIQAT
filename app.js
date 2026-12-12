@@ -50,6 +50,9 @@ let timerObj = {
 let focusWakeLock = null;
 let cloudPushDebounceHandle = null;
 let lastProfileSyncSnapshot = null;
+let isApplyingRemoteState = false;
+let cloudPushInFlight = false;
+let cloudPushRequested = false;
 
 let tourState = {
   active: false,
@@ -114,16 +117,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-    const taskDoneButton = target.closest("[data-action='toggle-task']");
-    if (taskDoneButton) {
-      toggleTaskDone({ currentTarget: taskDoneButton }, taskDoneButton.dataset.id || "");
-      return;
-    }
-    const taskRemoveButton = target.closest("[data-action='remove-task']");
-    if (taskRemoveButton) {
-      removeTask(taskRemoveButton.dataset.id || "");
-      return;
-    }
     const categoryEditButton = target.closest("[data-action='edit-category']");
     if (categoryEditButton) {
       editCategory(categoryEditButton.dataset.id || "");
@@ -142,16 +135,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const alarmButton = target.closest("[data-action='delete-alarm']");
     if (alarmButton) {
       deleteCustomAlarm(alarmButton.dataset.id || "");
-      return;
-    }
-    const focusTaskButton = target.closest("[data-action='focus-task']");
-    if (focusTaskButton) {
-      focusTaskNow(focusTaskButton.dataset.id || "");
-      return;
-    }
-    const editTaskButton = target.closest("[data-action='edit-task']");
-    if (editTaskButton) {
-      openTaskModal(editTaskButton.dataset.id || "");
       return;
     }
     const calendarDayButton = target.closest("[data-action='open-calendar-day']");
@@ -359,7 +342,8 @@ function normalizeWorkspace(ws) {
         item.priority = String(item.priority || "");
         item.duration = Number(item.duration) || 0;
         item.color = item.color ? safeHexColor(item.color, "") : "";
-        item.completed = Boolean(item.completed);
+        item.completed = Boolean(item.completed || item.status === "done");
+        item.status = item.completed ? "done" : "todo";
       } else {
         item.taskTitle = String(item.taskTitle || "");
         item.minutes = Number(item.minutes) || 0;
@@ -460,6 +444,8 @@ function scheduleCloudPush(delay = 800) {
 }
 
 function initWorkspaceView() {
+  bindTaskActionDelegation("dashboardAgendaContainer");
+  bindTaskActionDelegation("allTasksContainer");
   const adminBtn = document.getElementById("navAdminBtn");
   if (adminBtn) {
     const isAdmin = appState.user && appState.user.role === "admin" && !appState.supervisingUser;
@@ -477,6 +463,24 @@ function initWorkspaceView() {
     notifyRuntime.restRemSec = (nCfg.restEveryMin || 50) * 60;
   }
   renderAll();
+}
+
+function bindTaskActionDelegation(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container || container.dataset.taskActionsBound === "true") return;
+  container.dataset.taskActionsBound = "true";
+  container.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target.closest("[data-action]") : null;
+    if (!target || !container.contains(target)) return;
+    const action = target.dataset.action;
+    if (!["toggle-task", "remove-task", "focus-task", "edit-task"].includes(action)) return;
+    event.stopPropagation();
+    const id = target.dataset.id || "";
+    if (action === "toggle-task") toggleTaskDone({ currentTarget: target }, id);
+    else if (action === "remove-task") removeTask(id);
+    else if (action === "focus-task") focusTaskNow(id);
+    else if (action === "edit-task") openTaskModal(id);
+  });
 }
 
 function logActivity(action, details) {
@@ -581,7 +585,7 @@ function localizeActivityDetails(details) {
 }
 
 async function syncWorkspace() {
-  if (!appState.user || !appState.token) return;
+  if (!appState.user || !appState.token || isApplyingRemoteState) return;
   if (!appState.workspace.profile) appState.workspace.profile = {};
   const profile = { ...appState.workspace.profile };
   delete profile.updatedAt;
@@ -655,6 +659,104 @@ async function syncWorkspace() {
   }
 }
 
+async function pushCloudNow() {
+  if (!appState.user || !appState.token || isApplyingRemoteState) return;
+  if (cloudPushInFlight) {
+    cloudPushRequested = true;
+    return;
+  }
+  cloudPushInFlight = true;
+  const userId = appState.user.userId;
+  const pendingKey = "miqat_cloud_pending_" + userId;
+  try {
+    if (!appState.workspace.profile) appState.workspace.profile = {};
+    const profile = { ...appState.workspace.profile };
+    delete profile.updatedAt;
+    const profileSnapshot = JSON.stringify(profile);
+    if (lastProfileSyncSnapshot !== null && profileSnapshot !== lastProfileSyncSnapshot) {
+      appState.workspace.profile.updatedAt = new Date().toISOString();
+    }
+    lastProfileSyncSnapshot = profileSnapshot;
+    saveWorkspaceToCache(userId, appState.workspace);
+    safeStorageSet(pendingKey, "1");
+    setStatusDot("syncing");
+
+    if (appState.supervisingUser) {
+      const res = await cloudPost({
+        action: "admin_update_user_workspace",
+        adminUserId: appState.supervisingUser.adminUserBackup.userId,
+        token: appState.token,
+        targetUserId: userId,
+        workspace: appState.workspace,
+        alarms: appState.alarms,
+        note: "تعديل مباشر من المشرف"
+      });
+      if (!res.success) throw new Error(res.message || "Workspace push failed");
+      safeStorageRemove(pendingKey);
+      setStatusDot("ok");
+      return;
+    }
+
+    const pushedWorkspace = JSON.parse(JSON.stringify(appState.workspace));
+    const pushedAlarms = JSON.parse(JSON.stringify(appState.alarms));
+    const res = await cloudPost({
+      action: "sync_push",
+      userId,
+      token: appState.token,
+      workspace: pushedWorkspace,
+      alarms: pushedAlarms
+    });
+    if (!res.success || !res.workspace) {
+      throw new Error(res.message || "Workspace push failed");
+    }
+
+    const beforeTasks = JSON.stringify(appState.workspace.tasks);
+    isApplyingRemoteState = true;
+    try {
+      const cloudWorkspace = normalizeWorkspace(res.workspace);
+      const mergedWorkspace = mergeWorkspaceSnapshot(cloudWorkspace, normalizeWorkspace(appState.workspace));
+      const cloudAlarms = normalizeAlarms(res.alarms);
+      const mergedAlarms = mergeAlarmSnapshots(cloudAlarms, appState.alarms, mergedWorkspace.deletedIds);
+      appState.workspace = mergedWorkspace;
+      if (Array.isArray(res.alarms)) appState.alarms = mergedAlarms;
+      rememberProfileSyncSnapshot();
+      saveWorkspaceToCache(userId, appState.workspace);
+      if (Array.isArray(res.alarms)) safeStorageSet("miqat_alarms", JSON.stringify(appState.alarms));
+    } finally {
+      isApplyingRemoteState = false;
+    }
+
+    if (beforeTasks !== JSON.stringify(appState.workspace.tasks)) {
+      renderDashboardPane();
+      renderTasksPane();
+      renderCalendarPane();
+      lucide.createIcons();
+    }
+    const cloudWorkspaceSnapshot = normalizeWorkspace(res.workspace);
+    const mergedAgainstCloud = mergeWorkspaceSnapshot(cloudWorkspaceSnapshot, normalizeWorkspace(appState.workspace));
+    const newerLocalChanges =
+      snapshotFingerprint(mergedAgainstCloud) !== snapshotFingerprint(cloudWorkspaceSnapshot) ||
+      snapshotFingerprint(mergeAlarmSnapshots(cloudAlarms, appState.alarms, appState.workspace.deletedIds)) !==
+        snapshotFingerprint(cloudAlarms);
+    if (newerLocalChanges) {
+      safeStorageSet(pendingKey, "1");
+      cloudPushRequested = true;
+    } else {
+      safeStorageRemove(pendingKey);
+    }
+    setStatusDot("ok");
+  } catch (e) {
+    safeStorageSet(pendingKey, "1");
+    setStatusDot("offline");
+  } finally {
+    cloudPushInFlight = false;
+    if (cloudPushRequested) {
+      cloudPushRequested = false;
+      setTimeout(pushCloudNow, 0);
+    }
+  }
+}
+
 function mergeWorkspaceSnapshot(cloud, local) {
   const merged = { ...cloud };
   const deletedMap = new Map();
@@ -722,8 +824,13 @@ function mergeAlarmSnapshots(cloudAlarms, localAlarms, deletedIds) {
 async function silentCloudPull(logLogin = false) {
   if (!appState.user || !appState.token || appState.isBackgroundSyncing) return;
   appState.isBackgroundSyncing = true;
-  setStatusDot("syncing");
-  let shouldPushMergedState = false;
+  const previousTasks = snapshotFingerprint(appState.workspace.tasks);
+  const previousOtherState = snapshotFingerprint({
+    ...appState.workspace,
+    tasks: undefined,
+    alarms: appState.alarms,
+    user: appState.user
+  });
   try {
     const data = await cloudPost({
       action: "sync_pull",
@@ -732,66 +839,96 @@ async function silentCloudPull(logLogin = false) {
       logLogin
     });
     if (data.success && data.workspace) {
-      const cloudWorkspace = normalizeWorkspace(data.workspace);
-      const localWorkspace = normalizeWorkspace(appState.workspace);
-      const mergedWorkspace = mergeWorkspaceSnapshot(cloudWorkspace, localWorkspace);
-      const cloudAlarms = normalizeAlarms(data.alarms);
-      const mergedAlarms = mergeAlarmSnapshots(cloudAlarms, appState.alarms, mergedWorkspace.deletedIds);
-      shouldPushMergedState =
-        safeStorageGet("miqat_cloud_pending_" + appState.user.userId) === "1" ||
-        JSON.stringify(mergedWorkspace) !== JSON.stringify(cloudWorkspace) ||
-        JSON.stringify(mergedAlarms) !== JSON.stringify(cloudAlarms);
-      appState.workspace = mergedWorkspace;
-      rememberProfileSyncSnapshot();
-      if (data.user) {
-        appState.user = data.user;
-        saveSession(appState.token, data.user);
-      }
-      if (Array.isArray(data.alarms)) {
-        appState.alarms = mergedAlarms;
-        safeStorageSet("miqat_alarms", JSON.stringify(appState.alarms));
+      isApplyingRemoteState = true;
+      try {
+        const cloudWorkspace = normalizeWorkspace(data.workspace);
+        const localWorkspace = normalizeWorkspace(appState.workspace);
+        const mergedWorkspace = mergeWorkspaceSnapshot(cloudWorkspace, localWorkspace);
+        const cloudAlarms = normalizeAlarms(data.alarms);
+        const mergedAlarms = mergeAlarmSnapshots(cloudAlarms, appState.alarms, mergedWorkspace.deletedIds);
+        appState.workspace = mergedWorkspace;
+        rememberProfileSyncSnapshot();
+        if (data.user) {
+          appState.user = data.user;
+          saveSession(appState.token, data.user);
+        }
+        if (Array.isArray(data.alarms)) {
+          appState.alarms = mergedAlarms;
+          safeStorageSet("miqat_alarms", JSON.stringify(appState.alarms));
+        }
+
+        const prof = appState.workspace.profile;
+        if (prof.theme && prof.theme !== appState.theme) {
+          appState.theme = prof.theme;
+          safeStorageSet("miqat_theme", prof.theme);
+          applyTheme(prof.theme);
+        }
+        if (prof.accent && prof.accent !== appState.accent) {
+          appState.accent = prof.accent;
+          safeStorageSet("miqat_accent", prof.accent);
+          applyAccentColor(prof.accent, appState.theme);
+        }
+        if (prof.lang && prof.lang !== appState.lang) {
+          appState.lang = prof.lang;
+          safeStorageSet("miqat_lang", prof.lang);
+          applyLanguage(prof.lang);
+        }
+        if (typeof prof.soundEnabled === "boolean") setSoundEnabled(prof.soundEnabled);
+        if (appState.workspace.timerState && appState.user) {
+          applyRemoteTimerState(appState.workspace.timerState);
+        }
+        saveWorkspaceToCache(appState.user.userId, appState.workspace);
+      } finally {
+        isApplyingRemoteState = false;
       }
 
-      const prof = appState.workspace.profile;
-      if (prof.theme && prof.theme !== appState.theme) {
-        appState.theme = prof.theme;
-        safeStorageSet("miqat_theme", prof.theme);
-        applyTheme(prof.theme);
-      }
-      if (prof.accent && prof.accent !== appState.accent) {
-        appState.accent = prof.accent;
-        safeStorageSet("miqat_accent", prof.accent);
-        applyAccentColor(prof.accent, appState.theme);
-      }
-      if (prof.lang && prof.lang !== appState.lang) {
-        appState.lang = prof.lang;
-        safeStorageSet("miqat_lang", prof.lang);
-        applyLanguage(prof.lang);
-      }
-      if (typeof prof.soundEnabled === "boolean") {
-        setSoundEnabled(prof.soundEnabled);
-      }
-      if (appState.workspace.timerState && appState.user) {
-        applyRemoteTimerState(appState.workspace.timerState);
-      }
-
-      saveWorkspaceToCache(appState.user.userId, appState.workspace);
       appState.isBackgroundSyncing = false;
-      renderAll();
-      setStatusDot("ok");
+      const currentTasks = snapshotFingerprint(appState.workspace.tasks);
+      const currentOtherState = snapshotFingerprint({
+        ...appState.workspace,
+        tasks: undefined,
+        alarms: appState.alarms,
+        user: appState.user
+      });
+      if (previousOtherState !== currentOtherState) {
+        renderAll();
+        setStatusDot("ok");
+      } else if (previousTasks !== currentTasks) {
+        renderDashboardPane();
+        renderTasksPane();
+        renderCalendarPane();
+        lucide.createIcons();
+        setStatusDot("ok");
+      }
     } else {
       // Keep user logged in locally even if cloud token expired; only explicit sign-out clears session
-      appState.isBackgroundSyncing = false;
       setStatusDot("offline");
     }
   } catch (e) {
-    appState.isBackgroundSyncing = false;
     setStatusDot("offline");
+  } finally {
+    appState.isBackgroundSyncing = false;
   }
-  if (shouldPushMergedState && !appState.isBackgroundSyncing) {
-    safeStorageSet("miqat_cloud_pending_" + appState.user.userId, "1");
-    syncWorkspace();
-  }
+}
+
+function snapshotFingerprint(value) {
+  const canonicalize = input => {
+    if (Array.isArray(input)) {
+      const values = input.map(canonicalize);
+      if (values.every(item => item && typeof item === "object" && !Array.isArray(item) && item.id)) {
+        values.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      }
+      return values;
+    }
+    if (input && typeof input === "object") {
+      return Object.keys(input).sort().reduce((result, key) => {
+        result[key] = canonicalize(input[key]);
+        return result;
+      }, {});
+    }
+    return input;
+  };
+  return JSON.stringify(canonicalize(value));
 }
 
 async function logoutUser() {
@@ -1226,6 +1363,47 @@ function renderDashboardPane() {
   wkEndObj.setDate(wkEndObj.getDate() + 7);
   const wkEnd = toLocalISO(wkEndObj);
 
+  renderDashboardStats();
+
+  let list = [...tasks].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  if (appState.agendaFilter === "today") list = list.filter(t => t.date === tdy);
+  if (appState.agendaFilter === "tomorrow") list = list.filter(t => t.date === tmr);
+  if (appState.agendaFilter === "week") list = list.filter(t => t.date >= tdy && t.date <= wkEnd);
+
+  const container = document.getElementById("dashboardAgendaContainer");
+  if (appState.isBackgroundSyncing && !list.length) {
+    container.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line"></div>`;
+  } else {
+    container.innerHTML = list.length
+      ? list.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
+      : `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">${
+          appState.lang === "ar" ? "لا توجد مواعيد في هذا النطاق — اضغط «إضافة موعد» للبدء" : "No scheduled items here"
+        }</div>`;
+  }
+
+  const barsEl = document.getElementById("dashCategoryBars");
+  barsEl.innerHTML = appState.workspace.categories.map(c => {
+    const cnt = tasks.filter(t => t.categoryId === c.id).length;
+    const barPct = tasks.length ? Math.round((cnt / tasks.length) * 100) : 0;
+    const title = appState.lang === "ar" ? c.nameAr : c.nameEn;
+    return `
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:0.83rem;font-weight:600;margin-bottom:4px;">
+          <span>${escapeHtml(title)}</span>
+          <span class="mono">${cnt} (${barPct}%)</span>
+        </div>
+        <div style="height:7px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
+          <div style="width:${barPct}%;height:100%;background:${safeHexColor(c.color)};border-radius:99px;transition:width 0.6s var(--spring-ease);"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderDashboardStats() {
+  const tasks = appState.workspace.tasks;
+  const tdy = todayISO();
+  const tmr = tomorrowISO();
   const todayList = tasks.filter(t => t.date === tdy);
   const todayDone = todayList.filter(t => t.completed).length;
   const tmrList = tasks.filter(t => t.date === tmr);
@@ -1233,7 +1411,6 @@ function renderDashboardPane() {
   const doneCount = tasks.filter(t => t.completed).length;
   const totalFocus = appState.workspace.focusLogs.reduce((s, x) => s + (x.minutes || 0), 0);
 
-  // Greeting strip & daily progress
   const greetTitle = document.getElementById("dashGreetingTitle");
   const greetGoal = document.getElementById("dashGreetingGoal");
   const progTxt = document.getElementById("dashTodayProgressText");
@@ -1271,39 +1448,6 @@ function renderDashboardPane() {
   document.getElementById("navTodayBadge").textContent = todayList.length;
   document.getElementById("navPendingBadge").textContent = tasks.filter(t => !t.completed).length;
 
-  let list = [...tasks].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  if (appState.agendaFilter === "today") list = list.filter(t => t.date === tdy);
-  if (appState.agendaFilter === "tomorrow") list = list.filter(t => t.date === tmr);
-  if (appState.agendaFilter === "week") list = list.filter(t => t.date >= tdy && t.date <= wkEnd);
-
-  const container = document.getElementById("dashboardAgendaContainer");
-  if (appState.isBackgroundSyncing && !list.length) {
-    container.innerHTML = `<div class="skeleton-line"></div><div class="skeleton-line"></div>`;
-  } else {
-    container.innerHTML = list.length
-      ? list.map((t, idx) => buildAgendaCardHTML(t, idx)).join("")
-      : `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">${
-          appState.lang === "ar" ? "لا توجد مواعيد في هذا النطاق — اضغط «إضافة موعد» للبدء" : "No scheduled items here"
-        }</div>`;
-  }
-
-  const barsEl = document.getElementById("dashCategoryBars");
-  barsEl.innerHTML = appState.workspace.categories.map(c => {
-    const cnt = tasks.filter(t => t.categoryId === c.id).length;
-    const barPct = tasks.length ? Math.round((cnt / tasks.length) * 100) : 0;
-    const title = appState.lang === "ar" ? c.nameAr : c.nameEn;
-    return `
-      <div>
-        <div style="display:flex;justify-content:space-between;font-size:0.83rem;font-weight:600;margin-bottom:4px;">
-          <span>${escapeHtml(title)}</span>
-          <span class="mono">${cnt} (${barPct}%)</span>
-        </div>
-        <div style="height:7px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
-          <div style="width:${barPct}%;height:100%;background:${safeHexColor(c.color)};border-radius:99px;transition:width 0.6s var(--spring-ease);"></div>
-        </div>
-      </div>
-    `;
-  }).join("");
 }
 
 function buildAgendaCardHTML(t, idx = 0) {
@@ -1328,9 +1472,9 @@ function buildAgendaCardHTML(t, idx = 0) {
   const delay = Math.min(idx * 0.04, 0.3);
 
   return `
-    <div class="agenda-card cascade-item ${t.completed ? "is-done" : ""}" id="task_row_${escapeHtml(t.id)}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
+    <div class="agenda-card cascade-item ${t.completed ? "is-done task-completed" : ""}" id="task_row_${escapeHtml(t.id)}" data-task-row="${escapeHtml(t.id)}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
       <div style="display:flex; gap:10px; align-items:flex-start; flex:1; min-width:0;">
-        <button type="button" class="check-circle ${t.completed ? "checked" : ""}" data-action="toggle-task" data-id="${escapeHtml(t.id)}" aria-label="إتمام">
+        <button type="button" class="check-circle ${t.completed ? "checked" : ""}" data-action="toggle-task" data-id="${escapeHtml(t.id)}" aria-label="إتمام" aria-pressed="${t.completed}">
           ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
         </button>
         <div style="min-width:0; flex:1;">
@@ -1344,7 +1488,7 @@ function buildAgendaCardHTML(t, idx = 0) {
           <span class="chip" style="background:${safeHexColor(cardColor)}22;color:${safeHexColor(cardColor)};">${escapeHtml(catLabel)}</span>
           <span class="chip" style="background:var(--bg-subtle);">${escapeHtml(typeLabel)}</span>
           ${prioBadge ? `<span class="chip" style="background:${prioBadge.bg};color:${prioBadge.col};">${prioBadge.label}</span>` : ""}
-          ${isOverdue ? `<span class="chip" style="background:var(--danger-soft);color:var(--danger);">متأخر</span>` : ""}
+          ${isOverdue ? `<span class="chip" data-task-overdue style="background:var(--danger-soft);color:var(--danger);">متأخر</span>` : ""}
           <span class="mono" style="display:inline-flex;align-items:center;gap:4px;">
             <i data-lucide="calendar" style="width:12px;height:12px;"></i> ${escapeHtml(dateDisplay)}
           </span>
@@ -1631,6 +1775,8 @@ function handleSaveTask(e) {
     reminderOffset: Number(document.getElementById("mReminderOffsetSelect").value) || 0,
     notes: document.getElementById("mNotesInput").value.trim(),
     completed: false,
+    status: "todo",
+    completedAt: null,
     updatedAt: new Date().toISOString()
   };
 
@@ -1638,6 +1784,8 @@ function handleSaveTask(e) {
     const idx = appState.workspace.tasks.findIndex(x => x.id === id);
     if (idx > -1) {
       obj.completed = appState.workspace.tasks[idx].completed;
+      obj.status = appState.workspace.tasks[idx].status || (obj.completed ? "done" : "todo");
+      obj.completedAt = appState.workspace.tasks[idx].completedAt || null;
       appState.workspace.tasks[idx] = obj;
     }
     logActivity("TASK_EDIT", `تعديل موعد: ${obj.title}`);
@@ -1647,7 +1795,8 @@ function handleSaveTask(e) {
   }
 
   closeTaskModal();
-  syncWorkspace();
+  refreshTaskViews();
+  pushCloudNow();
   toast(appState.lang === "ar" ? "تم حفظ الموعد بنجاح" : "Event saved");
 }
 
@@ -1655,8 +1804,11 @@ function toggleTaskDone(event, id) {
   const t = appState.workspace.tasks.find(x => x.id === id);
   if (!t) return;
   const becomingDone = !t.completed;
+  const updatedAt = new Date().toISOString();
   t.completed = becomingDone;
-  t.updatedAt = new Date().toISOString();
+  t.status = becomingDone ? "done" : "todo";
+  t.completedAt = becomingDone ? updatedAt : null;
+  t.updatedAt = updatedAt;
 
   if (becomingDone && event) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -1664,12 +1816,40 @@ function toggleTaskDone(event, id) {
   }
 
   logActivity(becomingDone ? "TASK_DONE" : "TASK_REOPEN", `${becomingDone ? "إتمام" : "إعادة فتح"}: ${t.title}`);
-  syncWorkspace();
+  updateTaskCardState(t, becomingDone);
+  renderDashboardStats();
+  saveWorkspaceToCache(appState.user.userId, appState.workspace);
+  pushCloudNow();
+}
 
-  if (becomingDone) {
-    const row = document.getElementById("task_row_" + id);
-    if (row) row.classList.add("just-completed");
-  }
+function updateTaskCardState(task, completed) {
+  document.querySelectorAll("[data-task-row]").forEach(row => {
+    if (row.dataset.taskRow !== task.id) return;
+    row.classList.toggle("is-done", completed);
+    row.classList.toggle("task-completed", completed);
+    if (completed) row.classList.add("just-completed");
+    const tagContainer = row.querySelector(".agenda-tags");
+    const overdueTag = row.querySelector("[data-task-overdue]");
+    const isOverdue = !completed && task.date < todayISO();
+    if (isOverdue && !overdueTag && tagContainer) {
+      tagContainer.insertAdjacentHTML("beforeend", '<span class="chip" data-task-overdue style="background:var(--danger-soft);color:var(--danger);">متأخر</span>');
+    } else if (!isOverdue && overdueTag) {
+      overdueTag.remove();
+    }
+    const button = row.querySelector("[data-action='toggle-task']");
+    if (!button) return;
+    button.classList.toggle("checked", completed);
+    button.setAttribute("aria-pressed", String(completed));
+    button.innerHTML = completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : "";
+  });
+  lucide.createIcons();
+}
+
+function refreshTaskViews() {
+  renderDashboardPane();
+  renderTasksPane();
+  renderCalendarPane();
+  lucide.createIcons();
 }
 
 function removeTask(id) {
@@ -1677,7 +1857,8 @@ function removeTask(id) {
   appState.workspace.tasks = appState.workspace.tasks.filter(x => x.id !== id);
   recordDeletedId(id, "task");
   logActivity("TASK_DELETE", `حذف موعد: ${t ? t.title : id}`);
-  syncWorkspace();
+  refreshTaskViews();
+  pushCloudNow();
   toast(appState.lang === "ar" ? "تم حذف الموعد" : "Item removed");
 }
 
@@ -1731,7 +1912,8 @@ function confirmSmartAiImport() {
   appState.extractedAiTasks = [];
   document.getElementById("smartAiTextInput").value = "";
   closeTaskModal();
-  syncWorkspace();
+  refreshTaskViews();
+  pushCloudNow();
   burstTaskConfetti(window.innerWidth / 2, window.innerHeight / 2);
   toast(`تم استيراد ${count} موعد وتصنيفها تلقائياً!`);
 }
