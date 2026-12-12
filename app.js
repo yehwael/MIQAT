@@ -1512,7 +1512,8 @@ function taskCardFingerprint(task) {
     task,
     category: findCategory(task.categoryId),
     lang: appState.lang,
-    overdue: isTaskOverdue(task)
+    overdue: isTaskOverdue(task),
+    archived: isTaskArchived(task)
   });
 }
 
@@ -1642,6 +1643,7 @@ function buildAgendaCardHTML(t, idx = 0) {
   const cardColor = t.color || cat.color;
   const tdy = todayISO();
   const tmr = tomorrowISO();
+  const isArchived = isTaskArchived(t);
 
   let dateDisplay = t.date;
   if (t.date === tdy) dateDisplay = (appState.lang === "ar" ? "اليوم • " : "Today • ") + t.date;
@@ -1658,7 +1660,7 @@ function buildAgendaCardHTML(t, idx = 0) {
   const delay = Math.min(idx * 0.04, 0.3);
 
   return `
-    <div class="agenda-card cascade-item ${t.completed ? "is-done task-completed" : ""} ${t.skipped || t.status === "skipped" ? "is-done task-skipped" : ""}" id="task_row_${escapeHtml(t.id)}" data-task-row="${escapeHtml(t.id)}" data-task-id="${escapeHtml(t.id)}" data-task-snapshot="${escapeHtml(taskCardFingerprint(t))}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
+    <div class="agenda-card cascade-item ${t.completed ? "task-completed is-done" : ""} ${t.skipped || t.status === "skipped" ? "is-done task-skipped" : ""} ${isArchived ? "is-archived" : ""}" id="task_row_${escapeHtml(t.id)}" data-task-row="${escapeHtml(t.id)}" data-task-id="${escapeHtml(t.id)}" data-task-snapshot="${escapeHtml(taskCardFingerprint(t))}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
       <div style="display:flex; gap:10px; align-items:flex-start; flex:1; min-width:0;">
         <button type="button" class="check-circle ${t.completed ? "checked" : ""}" data-action="toggle-task" data-id="${escapeHtml(t.id)}" aria-label="${appState.lang === "ar" ? "إتمام" : "Complete"}" aria-pressed="${t.completed}">
           ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
@@ -1987,6 +1989,7 @@ function toggleTaskDone(event, id) {
   t.completedAt = becomingDone ? updatedAt : null;
   t.skipped = false;
   t.updatedAt = updatedAt;
+  if (!becomingDone) appState.tasksPaneView = "active";
 
   if (becomingDone && event) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -2003,10 +2006,17 @@ function toggleTaskDone(event, id) {
 function updateTaskCardState(task, completed) {
   document.querySelectorAll("[data-task-id]").forEach(row => {
     if (row.dataset.taskId !== String(task.id)) return;
-    row.classList.toggle("is-done", completed);
+    const skipped = task.skipped || task.status === "skipped";
+    const archived = isTaskArchived(task);
+    row.classList.toggle("is-done", completed || skipped);
     row.classList.toggle("task-completed", completed);
-    row.classList.remove("task-skipped");
-    if (completed) row.classList.add("just-completed");
+    row.classList.toggle("task-skipped", skipped);
+    row.classList.toggle("is-archived", archived);
+    if (!completed) {
+      row.style.display = "";
+      row.style.opacity = "";
+    }
+    row.classList.toggle("just-completed", completed);
     const tagContainer = row.querySelector(".agenda-tags");
     const overdueTag = row.querySelector("[data-task-overdue]");
     const isOverdue = isTaskOverdue(task);

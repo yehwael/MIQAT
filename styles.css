@@ -1246,7 +1246,11 @@ html[dir="ltr"] .nav-link.active {
   box-shadow: var(--shadow-sm);
 }
 
-.agenda-card.is-done { opacity: 0.58; }
+.agenda-card.task-completed,
+.agenda-card.is-done {
+  opacity: 0.58 !important;
+  transition: opacity 0.25s ease;
+}
 .agenda-card.is-done .agenda-name { text-decoration: line-through; }
 
 .check-circle {
