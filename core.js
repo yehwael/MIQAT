@@ -1712,6 +1712,7 @@ function normalizeExtractedTask(item, categories, idx) {
     color: item.color || "",
     alertEnabled: item.alertEnabled !== false,
     reminderOffset: Number(item.reminderOffset) || 0,
+    isImportant: Boolean(item.isImportant),
     notes: String(item.notes || "").trim(),
     completed: Boolean(item.completed)
   };
