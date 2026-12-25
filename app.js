@@ -2019,6 +2019,8 @@ function openTaskModal(id = null) {
     document.getElementById("mNotesInput").value = t.notes || "";
     const impCheck = document.getElementById("mIsImportantCheck");
     if (impCheck) impCheck.checked = Boolean(t.isImportant);
+    const delBtn = document.getElementById("mDeleteTaskBtn");
+    if (delBtn) delBtn.style.display = "inline-flex";
   } else {
     document.getElementById("modalBackToChoiceWrap").style.display = "block";
     document.getElementById("taskModalHeading").textContent = "إضافة موعد / مهمة";
@@ -2033,6 +2035,8 @@ function openTaskModal(id = null) {
     document.getElementById("mNotesInput").value = "";
     const impCheck = document.getElementById("mIsImportantCheck");
     if (impCheck) impCheck.checked = false;
+    const delBtn = document.getElementById("mDeleteTaskBtn");
+    if (delBtn) delBtn.style.display = "none";
     showModalChooser();
   }
 
@@ -2049,6 +2053,13 @@ function openTaskModalOnDate(iso) {
 
 function closeTaskModal() {
   document.getElementById("taskModal").classList.remove("open");
+}
+
+function deleteTaskFromModal() {
+  const id = document.getElementById("editTaskIdField")?.value;
+  if (!id) return;
+  closeTaskModal();
+  removeTask(id);
 }
 
 function handleSaveTask(e) {
@@ -4024,6 +4035,16 @@ function setImportantDisplayStyle(style) {
   renderImportantEventsSection();
 }
 
+function getImportantDisplayScope() {
+  return localStorage.getItem("miqat_important_scope") || "nearest";
+}
+
+function setImportantDisplayScope(scope) {
+  const valid = scope === "all" ? "all" : "nearest";
+  localStorage.setItem("miqat_important_scope", valid);
+  renderImportantEventsSection();
+}
+
 function computeCountdownParts(dateStr, timeStr) {
   const targetMs = new Date(`${dateStr}T${timeStr || "00:00"}:00`).getTime();
   if (Number.isNaN(targetMs)) return { passed: true, d: 0, h: 0, m: 0, s: 0 };
@@ -4043,14 +4064,21 @@ function renderImportantEventsSection() {
   const style = getImportantDisplayStyle();
   const sel = document.getElementById("importantStyleSelect");
   if (sel) sel.value = style;
+  const scope = getImportantDisplayScope();
+  const scopeSel = document.getElementById("importantScopeSelect");
+  if (scopeSel) scopeSel.value = scope;
 
   container.className = style === "strip"
     ? "important-events-strip"
     : (style === "minimal" ? "important-events-minimal" : "important-events-grid");
 
-  const items = (appState.workspace.tasks || [])
+  let items = (appState.workspace.tasks || [])
     .filter(t => !t.completed && !t.skipped && t.status !== "skipped" && t.isImportant)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+  if (scope === "nearest" && items.length > 1) {
+    items = [items[0]];
+  }
 
   if (!items.length) {
     container.innerHTML = `<div style="text-align:center; padding:1.15rem; color:var(--text-muted); font-size:0.86rem; grid-column:1 / -1;">

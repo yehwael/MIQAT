@@ -349,6 +349,10 @@
                   <span>المواعيد المهمة</span>
                 </h3>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <select id="importantScopeSelect" class="form-control plain" style="width:auto; min-height:34px; padding:0.25rem 0.6rem; font-size:0.78rem;" onchange="setImportantDisplayScope(this.value)">
+                    <option value="nearest">أقرب موعد فقط</option>
+                    <option value="all">عرض الكل</option>
+                  </select>
                   <select id="importantStyleSelect" class="form-control plain" style="width:auto; min-height:34px; padding:0.25rem 0.6rem; font-size:0.78rem;" onchange="setImportantDisplayStyle(this.value)">
                     <option value="grid">بطاقات عداد</option>
                     <option value="strip">شريط أفقي</option>
@@ -1246,9 +1250,15 @@
             <textarea id="mNotesInput" class="form-control plain fixed-notes-area" placeholder="أضف تفاصيل إضافية هنا..."></textarea>
           </div>
 
-          <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:1.1rem;">
-            <button type="button" class="btn btn-secondary" onclick="closeTaskModal()">إلغاء</button>
-            <button type="submit" class="btn btn-primary">حفظ الموعد</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.65rem; margin-top:1.1rem; flex-wrap:wrap;">
+            <button type="button" id="mDeleteTaskBtn" class="btn btn-ghost" style="display:none; color:var(--danger); border-color:rgba(239,68,68,0.35);" onclick="deleteTaskFromModal()">
+              <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
+              <span>حذف الموعد</span>
+            </button>
+            <div style="display:flex; gap:0.65rem; margin-inline-start:auto;">
+              <button type="button" class="btn btn-secondary" onclick="closeTaskModal()">إلغاء</button>
+              <button type="submit" class="btn btn-primary">حفظ الموعد</button>
+            </div>
           </div>
         </form>
       </div>
@@ -1593,7 +1603,7 @@
 
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="./core.js?v=8.3"></script>
-  <script src="./app.js?v=8.3"></script>
+  <script src="./core.js?v=8.4"></script>
+  <script src="./app.js?v=8.4"></script>
 </body>
 </html>
