@@ -1546,10 +1546,26 @@ function smartParseScheduleText(rawInput, categories) {
   }
 
   // 2) Natural Language Arabic / English Parser (WhatsApp messages, exam schedules, task lists)
-  const lines = text
+  const rawLines = text
     .split(/\r?\n+/)
     .map(l => l.replace(/^[\s\-•*✔✅📌📅⏰🔹🔸0-9.)]+(?=\s)/, "").trim())
-    .filter(l => l.length >= 3);
+    .filter(l => l.length >= 2);
+
+  // Smart multi-line grouping: merge a date/time-only line with its adjacent title line
+  const dateOrTimeOnlyRe = /^(?:(?:يوم|بتاريخ|تاريخ|في|الساعة|ساعة|الوقت|وقت|من|إلى|الى|صباحا|صباحاً|مساء|مساءً|ص|م|am|pm|today|tomorrow|اليوم|غدا|غداً|بكرة|بكره|الأحد|الاحد|الإثنين|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت)\b|\d{1,4}[\/:\-\.]\d{1,2}(?:[\/:\-\.]\d{2,4})?|\d{1,2}|\s|[,،•\-–—:])+$/i;
+  const lines = [];
+  for (let i = 0; i < rawLines.length; i++) {
+    const cur = rawLines[i];
+    if (dateOrTimeOnlyRe.test(cur)) {
+      if (lines.length > 0) {
+        lines[lines.length - 1] += " " + cur;
+      } else if (i + 1 < rawLines.length) {
+        rawLines[i + 1] = cur + " " + rawLines[i + 1];
+      }
+    } else {
+      lines.push(cur);
+    }
+  }
 
   const now = new Date();
   const weekdaysMap = [

@@ -2281,7 +2281,8 @@ function refreshAiPromptTemplate() {
   const catsList = appState.workspace.categories.map(c => `{"id":"${c.id}","name":"${c.nameAr}"}`).join(", ");
   const typesList = BUILTIN_TASK_TYPES.map(t => t.id).join(", ");
   const prompt = `حوّل المواعيد التالية إلى JSON فقط بهذه الصيغة لنظام ميقات:
-{"tasks":[{"title":"العنوان","type":"${typesList}","categoryId":"اختر id من التصنيفات","date":"YYYY-MM-DD","time":"HH:MM","duration":60,"priority":"urgent|high|medium|low","notes":""}]}
+{"tasks":[{"title":"العنوان","type":"${typesList}","categoryId":"اختر id من التصنيفات","date":"YYYY-MM-DD","time":"HH:MM","duration":60,"priority":"urgent|high|medium|low","isImportant":false,"notes":""}]}
+ملاحظة: اجعل "isImportant": true لأي موعد مهم (امتحان نهائي، مناسبة، خطوبة، أو هدف بعداد تنازلي في الرئيسية).
 تصنيفاتي: [${catsList}]
 تاريخ اليوم: ${todayISO()}`;
   const box = document.getElementById("aiPromptCodeBox");
