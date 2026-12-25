@@ -4123,17 +4123,17 @@ function renderImportantEventsSection() {
 
     return `
       <div class="important-countdown-card" style="border-top-color:${accent}; border-inline-start-color:${accent};">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-          <div style="min-width:0;">
+        <div class="imp-card-header">
+          <div class="imp-card-info">
             <span class="important-badge-pulse">⭐ موعد مهم</span>
-            <div style="font-weight:800; font-size:0.96rem; margin-top:4px;">${escapeHtml(t.title)}</div>
-            <div class="mono" style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+            <div class="imp-card-title">${escapeHtml(t.title)}</div>
+            <div class="mono imp-card-meta">
               ${t.date} • ${format12Hour(t.time, appState.lang)}
             </div>
           </div>
-          <div style="display:flex; gap:4px; flex-shrink:0;">
-            <button type="button" class="edit-mini-btn" onclick="toggleTaskDone(event, '${escapeHtml(t.id)}')" title="تم">✓</button>
-            <button type="button" class="edit-mini-btn" onclick="openTaskModal('${escapeHtml(t.id)}')" title="تعديل">✎</button>
+          <div class="imp-card-actions">
+            <button type="button" class="edit-mini-btn imp-action-btn" onclick="toggleTaskDone(event, '${escapeHtml(t.id)}')" title="تم">✓</button>
+            <button type="button" class="edit-mini-btn imp-action-btn" onclick="openTaskModal('${escapeHtml(t.id)}')" title="تعديل">✎</button>
           </div>
         </div>
 
