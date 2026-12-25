@@ -2081,3 +2081,9 @@ html[dir="ltr"] .nav-link.active {
   50% { transform: scale(1.04); }
 }
 
+.agenda-card.is-important-agenda {
+  background: linear-gradient(135deg, var(--bg-elevated) 0%, rgba(239, 68, 68, 0.05) 100%);
+  border-color: rgba(239, 68, 68, 0.32);
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.08);
+}
+

@@ -1777,13 +1777,13 @@ function buildAgendaCardHTML(t, idx = 0) {
   const delay = Math.min(idx * 0.04, 0.3);
 
   return `
-    <div class="agenda-card cascade-item ${t.completed ? "task-completed is-done" : ""} ${t.skipped || t.status === "skipped" ? "is-done task-skipped" : ""} ${isArchived ? "is-archived" : ""}" id="task_row_${escapeHtml(t.id)}" data-task-row="${escapeHtml(t.id)}" data-task-id="${escapeHtml(t.id)}" data-task-snapshot="${escapeHtml(taskCardFingerprint(t))}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
+    <div class="agenda-card cascade-item ${t.isImportant ? "is-important-agenda" : ""} ${t.completed ? "task-completed is-done" : ""} ${t.skipped || t.status === "skipped" ? "is-done task-skipped" : ""} ${isArchived ? "is-archived" : ""}" id="task_row_${escapeHtml(t.id)}" data-task-row="${escapeHtml(t.id)}" data-task-id="${escapeHtml(t.id)}" data-task-snapshot="${escapeHtml(taskCardFingerprint(t))}" style="border-top-color:${safeHexColor(cardColor)}; border-inline-start-color:${safeHexColor(cardColor)}; animation-delay:${delay}s;">
       <div style="display:flex; gap:10px; align-items:flex-start; flex:1; min-width:0;">
         <button type="button" class="check-circle ${t.completed ? "checked" : ""}" data-action="toggle-task" data-id="${escapeHtml(t.id)}" aria-label="${appState.lang === "ar" ? "إتمام" : "Complete"}" aria-pressed="${t.completed}">
           ${t.completed ? '<i data-lucide="check" style="width:14px;height:14px;"></i>' : ""}
         </button>
         <div style="min-width:0; flex:1;">
-          <div class="agenda-name" style="font-weight:700; font-size:0.95rem; word-break:break-word;">${escapeHtml(t.title)}</div>
+          <div class="agenda-name" style="font-weight:700; font-size:0.95rem; word-break:break-word;">${t.isImportant ? '<span class="important-badge-pulse" style="margin-inline-end:6px;">⭐ موعد مهم</span>' : ''}${escapeHtml(t.title)}</div>
           ${t.notes ? `<div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(t.notes)}</div>` : ""}
         </div>
       </div>
@@ -2240,8 +2240,8 @@ function renderSmartAiPreview() {
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0.55rem 0.75rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-inline-start:3px solid ${safeHexColor(cat.color)}; border-radius:9px; font-size:0.8rem;">
         <div style="min-width:0; flex:1;">
-          <div style="font-weight:700;">${escapeHtml(t.title)}</div>
-          <div class="mono" style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(t.date)} • ${escapeHtml(format12Hour(t.time, appState.lang))} • ${escapeHtml(cat.nameAr)}</div>
+          <div style="font-weight:700;">${t.isImportant ? '⭐ ' : ''}${escapeHtml(t.title)}</div>
+          <div class="mono" style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(t.date)} • ${escapeHtml(format12Hour(t.time, appState.lang))} • ${escapeHtml(cat.nameAr)}${t.isImportant ? ' • <span style="color:var(--danger);font-weight:700;">موعد مهم (عداد تنازلي)</span>' : ''}</div>
         </div>
         <button type="button" class="btn btn-ghost" style="padding:4px; min-height:28px; color:var(--danger);" data-action="remove-ai-task" data-index="${idx}" aria-label="حذف">×</button>
       </div>
