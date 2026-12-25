@@ -2184,6 +2184,7 @@ function updateTaskCardState(task, completed) {
 
 function refreshTaskViews() {
   refreshTaskCollections();
+  renderImportantEventsSection();
   renderCalendarPane();
   lucide.createIcons();
 }
@@ -4059,7 +4060,7 @@ function renderImportantEventsSection() {
   }
 
   container.innerHTML = items.map(t => {
-    const cat = getCategoryObj(t.categoryId);
+    const cat = findCategory(t.categoryId);
     const accent = t.color || cat.color || "var(--accent-primary)";
     const p = computeCountdownParts(t.date, t.time);
     const pad = (n) => String(n).padStart(2, "0");
