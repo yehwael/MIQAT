@@ -4132,8 +4132,8 @@ function renderImportantEventsSection() {
             </div>
           </div>
           <div class="imp-card-actions">
-            <button type="button" class="edit-mini-btn imp-action-btn" onclick="toggleTaskDone(event, '${escapeHtml(t.id)}')" title="تم">✓</button>
             <button type="button" class="edit-mini-btn imp-action-btn" onclick="openTaskModal('${escapeHtml(t.id)}')" title="تعديل">✎</button>
+            <button type="button" class="edit-mini-btn imp-action-btn" style="color:var(--danger);" onclick="removeTask('${escapeHtml(t.id)}')" title="حذف">🗑</button>
           </div>
         </div>
 
