@@ -353,6 +353,7 @@ function normalizeWorkspace(ws) {
         item.color = item.color ? safeHexColor(item.color, "") : "";
         item.completed = Boolean(item.completed || item.status === "done");
         item.skipped = Boolean(item.skipped || item.status === "skipped");
+        item.isImportant = Boolean(item.isImportant);
         item.status = item.skipped ? "skipped" : item.completed ? "done" : "todo";
       } else {
         item.taskTitle = String(item.taskTitle || "");
@@ -701,6 +702,10 @@ async function syncWorkspace() {
 
 async function pushCloudNow() {
   if (!appState.user || !appState.token || isApplyingRemoteState) return;
+  const userId = appState.user.userId;
+  const pendingKey = "miqat_cloud_pending_" + userId;
+  saveWorkspaceToCache(userId, appState.workspace);
+  safeStorageSet(pendingKey, "1");
   if (syncWorkspaceInFlight || appState.isBackgroundSyncing) {
     cloudPushRequested = true;
     return;
@@ -710,8 +715,6 @@ async function pushCloudNow() {
     return;
   }
   cloudPushInFlight = true;
-  const userId = appState.user.userId;
-  const pendingKey = "miqat_cloud_pending_" + userId;
   try {
     if (!appState.workspace.profile) appState.workspace.profile = {};
     const profile = { ...appState.workspace.profile };
@@ -995,6 +998,7 @@ async function silentCloudPull(logLogin = false) {
       }
       if (tasksChanged || categoriesChanged || languageChanged || previous.customTypes !== current.customTypes) {
         refreshTaskCollections();
+        renderImportantEventsSection();
       }
       if (tasksChanged || categoriesChanged) {
         renderCalendarPane();
@@ -1687,7 +1691,7 @@ function renderDashboardPane() {
 
   renderDashboardStats();
 
-  let list = getUpcomingTasks();
+  let list = getUpcomingTasks().filter(t => !t.isImportant);
   list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (appState.agendaFilter === "today") list = list.filter(t => t.date === tdy);
   if (appState.agendaFilter === "tomorrow") list = list.filter(t => t.date === tmr);
@@ -2122,6 +2126,8 @@ function handleSaveTask(e) {
   }
 
   closeTaskModal();
+  saveWorkspaceToCache(appState.user.userId, appState.workspace);
+  safeStorageSet("miqat_cloud_pending_" + appState.user.userId, "1");
   refreshTaskViews();
   pushCloudNow();
   toast(appState.lang === "ar" ? "تم حفظ الموعد بنجاح" : "Event saved");
@@ -2217,6 +2223,8 @@ function removeTask(id) {
   appState.workspace.tasks = appState.workspace.tasks.filter(x => x.id !== id);
   recordDeletedId(id, "task");
   logActivity("TASK_DELETE", `حذف موعد: ${t ? t.title : id}`);
+  saveWorkspaceToCache(appState.user.userId, appState.workspace);
+  safeStorageSet("miqat_cloud_pending_" + appState.user.userId, "1");
   refreshTaskViews();
   pushCloudNow();
   toast(appState.lang === "ar" ? "تم حذف الموعد" : "Item removed");
@@ -2252,7 +2260,7 @@ function renderSmartAiPreview() {
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0.55rem 0.75rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-inline-start:3px solid ${safeHexColor(cat.color)}; border-radius:9px; font-size:0.8rem;">
         <div style="min-width:0; flex:1;">
           <div style="font-weight:700;">${t.isImportant ? '⭐ ' : ''}${escapeHtml(t.title)}</div>
-          <div class="mono" style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(t.date)} • ${escapeHtml(format12Hour(t.time, appState.lang))} • ${escapeHtml(cat.nameAr)}${t.isImportant ? ' • <span style="color:var(--danger);font-weight:700;">موعد مهم (عداد تنازلي)</span>' : ''}</div>
+          <div class="mono" style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(t.date)} • ${escapeHtml(format12Hour(t.time, appState.lang))} • ${escapeHtml(cat.nameAr)} • ${t.isImportant ? '<span style="color:var(--danger);font-weight:700;">موعد مهم (عداد تنازلي بالأعلى)</span>' : '<span style="color:var(--accent-text);font-weight:600;">مهمة (في جدول المهام بالأسفل)</span>'}</div>
         </div>
         <button type="button" class="btn btn-ghost" style="padding:4px; min-height:28px; color:var(--danger);" data-action="remove-ai-task" data-index="${idx}" aria-label="حذف">×</button>
       </div>
@@ -2263,15 +2271,19 @@ function renderSmartAiPreview() {
 function confirmSmartAiImport() {
   if (!appState.extractedAiTasks.length) return;
   const count = appState.extractedAiTasks.length;
-  appState.extractedAiTasks.forEach(task => {
-    task.id = task.id || "t_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
-    task.updatedAt = new Date().toISOString();
+  const nowIso = new Date().toISOString();
+  appState.extractedAiTasks.forEach((task, i) => {
+    task.id = task.id || "t_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 9999);
+    task.isImportant = Boolean(task.isImportant);
+    task.updatedAt = nowIso;
   });
   appState.workspace.tasks.push(...appState.extractedAiTasks);
-  logActivity("SMART_IMPORT", `استيراد ذكي لعدد ${count} موعد`);
+  logActivity("SMART_IMPORT", `استيراد ذكي لعدد ${count} عنصر`);
   appState.extractedAiTasks = [];
   document.getElementById("smartAiTextInput").value = "";
   closeTaskModal();
+  saveWorkspaceToCache(appState.user.userId, appState.workspace);
+  safeStorageSet("miqat_cloud_pending_" + appState.user.userId, "1");
   refreshTaskViews();
   pushCloudNow();
   burstTaskConfetti(window.innerWidth / 2, window.innerHeight / 2);
@@ -2292,9 +2304,11 @@ function handleImportFileUpload(event) {
 function refreshAiPromptTemplate() {
   const catsList = appState.workspace.categories.map(c => `{"id":"${c.id}","name":"${c.nameAr}"}`).join(", ");
   const typesList = BUILTIN_TASK_TYPES.map(t => t.id).join(", ");
-  const prompt = `حوّل المواعيد التالية إلى JSON فقط بهذه الصيغة لنظام ميقات:
+  const prompt = `حوّل القائمة التالية إلى JSON فقط بهذه الصيغة لنظام ميقات:
 {"tasks":[{"title":"العنوان","type":"${typesList}","categoryId":"اختر id من التصنيفات","date":"YYYY-MM-DD","time":"HH:MM","duration":60,"priority":"urgent|high|medium|low","isImportant":false,"notes":""}]}
-ملاحظة: اجعل "isImportant": true لأي موعد مهم (امتحان نهائي، مناسبة، خطوبة، أو هدف بعداد تنازلي في الرئيسية).
+قواعد التصنيف:
+- إذا كان العنصر (مهمة / مذاكرة / واجب / متابعة يومية) اجعل "isImportant": false (يظهر في جدول المهام بالأسفل).
+- إذا كان العنصر (موعد مهم / امتحان نهائي / مناسبة / خطوبة / هدف بعداد تنازلي) اجعل "isImportant": true (يظهر في قسم المواعيد المهمة بالعداد التنازلي في الأعلى).
 تصنيفاتي: [${catsList}]
 تاريخ اليوم: ${todayISO()}`;
   const box = document.getElementById("aiPromptCodeBox");
@@ -4118,8 +4132,8 @@ function renderImportantEventsSection() {
             </div>
           </div>
           <div style="display:flex; gap:4px; flex-shrink:0;">
-            <button type="button" class="edit-mini-btn" onclick="toggleTaskComplete('${t.id}', event)" title="تم">✓</button>
-            <button type="button" class="edit-mini-btn" onclick="openTaskModal('${t.id}')" title="تعديل">✎</button>
+            <button type="button" class="edit-mini-btn" onclick="toggleTaskDone(event, '${escapeHtml(t.id)}')" title="تم">✓</button>
+            <button type="button" class="edit-mini-btn" onclick="openTaskModal('${escapeHtml(t.id)}')" title="تعديل">✎</button>
           </div>
         </div>
 
