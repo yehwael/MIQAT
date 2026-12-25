@@ -1192,6 +1192,7 @@ function renderAll() {
   populateCategoryDropdowns();
   populateTaskTypeDropdowns();
   renderDashboardPane();
+  renderImportantEventsSection();
   renderCalendarPane();
   renderTasksPane();
   renderFocusPane();
@@ -1940,10 +1941,25 @@ function showModalChooser() {
 
 function enterModalMode(mode) {
   document.getElementById("modalModeChooser").style.display = "none";
-  document.getElementById("modalManualPane").style.display = mode === "manual" ? "block" : "none";
+  const isManualLike = mode === "manual" || mode === "important";
+  document.getElementById("modalManualPane").style.display = isManualLike ? "block" : "none";
   document.getElementById("modalAiPane").style.display = mode === "ai" ? "block" : "none";
+  const impCheck = document.getElementById("mIsImportantCheck");
+  if (mode === "important") {
+    if (impCheck) impCheck.checked = true;
+    const prio = document.getElementById("mPrioritySelect");
+    if (prio) prio.value = "urgent";
+    document.getElementById("taskModalHeading").textContent = "إضافة موعد مهم (عداد تنازلي)";
+  } else if (mode === "manual") {
+    document.getElementById("taskModalHeading").textContent = "إضافة موعد / مهمة";
+  }
   if (mode === "ai") refreshAiPromptTemplate();
   lucide.createIcons();
+}
+
+function openImportantEventModal() {
+  openTaskModal(null);
+  enterModalMode("important");
 }
 
 function onTaskTypeChange() {
@@ -2001,6 +2017,8 @@ function openTaskModal(id = null) {
     document.getElementById("mReminderOffsetSelect").value = String(t.reminderOffset || 0);
     document.getElementById("mTaskColorInput").value = t.color || "";
     document.getElementById("mNotesInput").value = t.notes || "";
+    const impCheck = document.getElementById("mIsImportantCheck");
+    if (impCheck) impCheck.checked = Boolean(t.isImportant);
   } else {
     document.getElementById("modalBackToChoiceWrap").style.display = "block";
     document.getElementById("taskModalHeading").textContent = "إضافة موعد / مهمة";
@@ -2013,6 +2031,8 @@ function openTaskModal(id = null) {
     document.getElementById("mReminderOffsetSelect").value = "0";
     document.getElementById("mTaskColorInput").value = "";
     document.getElementById("mNotesInput").value = "";
+    const impCheck = document.getElementById("mIsImportantCheck");
+    if (impCheck) impCheck.checked = false;
     showModalChooser();
   }
 
@@ -2065,6 +2085,7 @@ function handleSaveTask(e) {
     color: document.getElementById("mTaskColorInput").value || "",
     alertEnabled: document.getElementById("mAlertEnabledCheck").checked,
     reminderOffset: Number(document.getElementById("mReminderOffsetSelect").value) || 0,
+    isImportant: Boolean(document.getElementById("mIsImportantCheck")?.checked),
     notes: document.getElementById("mNotesInput").value.trim(),
     completed: false,
     status: "todo",
@@ -2853,6 +2874,7 @@ function runClockSecondTick() {
 
   tickFocusTimerOneSecond();
   tickNotifyBreakEngine();
+  updateImportantCountdownsLive();
 }
 
 function startClockLoop() {
@@ -3985,5 +4007,119 @@ function copySupportPhone() {
   } else {
     toast("رقم الدعم: " + num);
   }
+}
+
+// ==========================================
+// IMPORTANT EVENTS & LIVE COUNTDOWNS
+// ==========================================
+function getImportantDisplayStyle() {
+  return localStorage.getItem("miqat_important_style") || "grid";
+}
+
+function setImportantDisplayStyle(style) {
+  const valid = ["grid", "strip", "minimal"].includes(style) ? style : "grid";
+  localStorage.setItem("miqat_important_style", valid);
+  renderImportantEventsSection();
+}
+
+function computeCountdownParts(dateStr, timeStr) {
+  const targetMs = new Date(`${dateStr}T${timeStr || "00:00"}:00`).getTime();
+  if (Number.isNaN(targetMs)) return { passed: true, d: 0, h: 0, m: 0, s: 0 };
+  const diffSec = Math.floor((targetMs - Date.now()) / 1000);
+  if (diffSec <= 0) return { passed: true, d: 0, h: 0, m: 0, s: 0 };
+  const d = Math.floor(diffSec / 86400);
+  const h = Math.floor((diffSec % 86400) / 3600);
+  const m = Math.floor((diffSec % 3600) / 60);
+  const s = diffSec % 60;
+  return { passed: false, d, h, m, s };
+}
+
+function renderImportantEventsSection() {
+  const container = document.getElementById("importantEventsContainer");
+  if (!container || !appState.workspace) return;
+
+  const style = getImportantDisplayStyle();
+  const sel = document.getElementById("importantStyleSelect");
+  if (sel) sel.value = style;
+
+  container.className = style === "strip"
+    ? "important-events-strip"
+    : (style === "minimal" ? "important-events-minimal" : "important-events-grid");
+
+  const items = (appState.workspace.tasks || [])
+    .filter(t => !t.completed && !t.skipped && t.status !== "skipped" && t.isImportant)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+  if (!items.length) {
+    container.innerHTML = `<div style="text-align:center; padding:1.15rem; color:var(--text-muted); font-size:0.86rem; grid-column:1 / -1;">
+      لا توجد مواعيد مهمة حالياً — أضف امتحاناً نهائياً أو مناسبة مهمة ليظهر لها عداد تنازلي حي هنا ⏳
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = items.map(t => {
+    const cat = getCategoryObj(t.categoryId);
+    const accent = t.color || cat.color || "var(--accent-primary)";
+    const p = computeCountdownParts(t.date, t.time);
+    const pad = (n) => String(n).padStart(2, "0");
+
+    if (style === "minimal") {
+      return `
+        <div class="important-countdown-card" style="border-top-color:${accent}; padding:0.75rem 0.85rem; gap:0.4rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <strong style="font-size:0.88rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(t.title)}</strong>
+            <button type="button" class="edit-mini-btn" onclick="openTaskModal('${t.id}')" title="تعديل">✎</button>
+          </div>
+          <div class="mono" data-imp-cd="${t.id}" data-date="${t.date}" data-time="${t.time}" style="font-size:0.95rem; font-weight:800; color:${accent};">
+            ${p.passed ? "حان الموعد!" : `${p.d}ي : ${pad(p.h)}س : ${pad(p.m)}د : ${pad(p.s)}ث`}
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="important-countdown-card" style="border-top-color:${accent}; border-inline-start-color:${accent};">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div style="min-width:0;">
+            <span class="important-badge-pulse">⭐ موعد مهم</span>
+            <div style="font-weight:800; font-size:0.96rem; margin-top:4px;">${escapeHtml(t.title)}</div>
+            <div class="mono" style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+              ${t.date} • ${format12Hour(t.time, appState.lang)}
+            </div>
+          </div>
+          <div style="display:flex; gap:4px; flex-shrink:0;">
+            <button type="button" class="edit-mini-btn" onclick="toggleTaskComplete('${t.id}', event)" title="تم">✓</button>
+            <button type="button" class="edit-mini-btn" onclick="openTaskModal('${t.id}')" title="تعديل">✎</button>
+          </div>
+        </div>
+
+        <div class="countdown-boxes" data-imp-cd-grid="${t.id}" data-date="${t.date}" data-time="${t.time}">
+          <div class="countdown-unit"><div class="countdown-num mono" data-u="d">${p.d}</div><div class="countdown-lbl">يوم</div></div>
+          <div class="countdown-unit"><div class="countdown-num mono" data-u="h">${pad(p.h)}</div><div class="countdown-lbl">ساعة</div></div>
+          <div class="countdown-unit"><div class="countdown-num mono" data-u="m">${pad(p.m)}</div><div class="countdown-lbl">دقيقة</div></div>
+          <div class="countdown-unit"><div class="countdown-num mono" data-u="s">${pad(p.s)}</div><div class="countdown-lbl">ثانية</div></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function updateImportantCountdownsLive() {
+  const pad = (n) => String(n).padStart(2, "0");
+  document.querySelectorAll("[data-imp-cd-grid]").forEach(el => {
+    const p = computeCountdownParts(el.dataset.date, el.dataset.time);
+    const dEl = el.querySelector('[data-u="d"]');
+    const hEl = el.querySelector('[data-u="h"]');
+    const mEl = el.querySelector('[data-u="m"]');
+    const sEl = el.querySelector('[data-u="s"]');
+    if (dEl) dEl.textContent = p.d;
+    if (hEl) hEl.textContent = pad(p.h);
+    if (mEl) mEl.textContent = pad(p.m);
+    if (sEl) sEl.textContent = pad(p.s);
+  });
+  document.querySelectorAll("[data-imp-cd]").forEach(el => {
+    const p = computeCountdownParts(el.dataset.date, el.dataset.time);
+    el.textContent = p.passed ? "حان الموعد!" : `${p.d}ي : ${pad(p.h)}س : ${pad(p.m)}د : ${pad(p.s)}ث`;
+  });
 }
 

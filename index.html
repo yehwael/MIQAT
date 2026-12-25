@@ -333,6 +333,36 @@
               </div>
             </div>
 
+            <!-- SECTION: IMPORTANT EVENTS & LIVE COUNTDOWNS -->
+            <div id="dashSec-important" class="dash-section-block surface-card" draggable="true" data-sec="important">
+              <div class="live-edit-controls">
+                <span>المواعيد المهمة والعدادات التنازلية</span>
+                <div style="display:flex; gap:4px;">
+                  <button type="button" class="edit-mini-btn" onclick="moveSection('important', -1)" title="تحريك لأعلى">▲</button>
+                  <button type="button" class="edit-mini-btn" onclick="moveSection('important', 1)" title="تحريك لأسفل">▼</button>
+                  <button type="button" class="edit-mini-btn" onclick="toggleSectionVisibility('important')" id="visBtn-important" title="إظهار / إخفاء">👁</button>
+                </div>
+              </div>
+              <div class="card-header">
+                <h3 class="card-title">
+                  <i data-lucide="sparkles" style="width:19px;height:19px;color:var(--danger);"></i>
+                  <span>المواعيد المهمة</span>
+                </h3>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <select id="importantStyleSelect" class="form-control plain" style="width:auto; min-height:34px; padding:0.25rem 0.6rem; font-size:0.78rem;" onchange="setImportantDisplayStyle(this.value)">
+                    <option value="grid">بطاقات عداد</option>
+                    <option value="strip">شريط أفقي</option>
+                    <option value="minimal">عرض مضغوط</option>
+                  </select>
+                  <button type="button" class="btn btn-primary" style="padding:0.36rem 0.75rem; min-height:34px; font-size:0.79rem;" onclick="openImportantEventModal()">
+                    <i data-lucide="plus" style="width:14px;height:14px;"></i>
+                    <span>إضافة موعد مهم</span>
+                  </button>
+                </div>
+              </div>
+              <div id="importantEventsContainer" class="important-events-grid"></div>
+            </div>
+
             <!-- SECTION: KPI -->
             <div id="dashSec-kpi" class="dash-section-block" draggable="true" data-sec="kpi">
               <div class="live-edit-controls">
@@ -1071,24 +1101,32 @@
         </button>
       </div>
 
-      <!-- STEP 0: TWO CLEAR OPTIONS (Manual vs Smart AI Import) -->
+      <!-- STEP 0: THREE CLEAR OPTIONS (Manual vs Important Countdown vs Smart AI Import) -->
       <div id="modalModeChooser">
         <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:1rem;">اختر طريقة إضافة الموعد المناسبة لك:</p>
-        <div class="two-col">
-          <button type="button" class="choice-tile" onclick="enterModalMode('manual')" style="min-height:135px;">
-            <div style="width:46px;height:46px;border-radius:14px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;">
-              <i data-lucide="pen-line" style="width:22px;height:22px;"></i>
+        <div class="two-col" style="gap:0.75rem;">
+          <button type="button" class="choice-tile" onclick="enterModalMode('manual')" style="min-height:125px;">
+            <div style="width:44px;height:44px;border-radius:14px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;">
+              <i data-lucide="pen-line" style="width:21px;height:21px;"></i>
             </div>
             <strong>الإضافة اليدوية</strong>
-            <span style="font-size:0.78rem; color:var(--text-muted);">أدخل العنوان، التصنيف، التاريخ، والوقت بنفسك</span>
+            <span style="font-size:0.77rem; color:var(--text-muted);">أدخل العنوان، التصنيف، التاريخ، والوقت بنفسك</span>
           </button>
 
-          <button type="button" class="choice-tile" onclick="enterModalMode('ai')" style="min-height:135px;">
-            <div style="width:46px;height:46px;border-radius:14px;background:var(--success-soft);color:var(--success);display:grid;place-items:center;">
-              <i data-lucide="sparkles" style="width:22px;height:22px;"></i>
+          <button type="button" class="choice-tile" onclick="enterModalMode('important')" style="min-height:125px; border-color:rgba(239,68,68,0.35);">
+            <div style="width:44px;height:44px;border-radius:14px;background:var(--danger-soft, rgba(239,68,68,0.12));color:var(--danger);display:grid;place-items:center;">
+              <i data-lucide="alarm-clock" style="width:21px;height:21px;"></i>
+            </div>
+            <strong>موعد مهم (عداد تنازلي)</strong>
+            <span style="font-size:0.77rem; color:var(--text-muted);">امتحان نهائي، مناسبة، أو هدف يظهر بعداد حي في الرئيسية</span>
+          </button>
+
+          <button type="button" class="choice-tile" onclick="enterModalMode('ai')" style="min-height:125px; grid-column:1 / -1;">
+            <div style="width:44px;height:44px;border-radius:14px;background:var(--success-soft);color:var(--success);display:grid;place-items:center;">
+              <i data-lucide="sparkles" style="width:21px;height:21px;"></i>
             </div>
             <strong>الاستيراد الذكي عبر AI</strong>
-            <span style="font-size:0.78rem; color:var(--text-muted);">الصق نصاً أو رسالة واتساب لاستخراج المواعيد تلقائياً</span>
+            <span style="font-size:0.77rem; color:var(--text-muted);">الصق نصاً أو رسالة واتساب لاستخراج المواعيد والمواعيد المهمة تلقائياً</span>
           </button>
         </div>
       </div>
@@ -1194,6 +1232,13 @@
             <label class="form-label">لون البطاقة المميز</label>
             <input type="hidden" id="mTaskColorInput" value="" />
             <div class="color-swatch-row" id="taskColorSwatches"></div>
+          </div>
+
+          <div class="form-group">
+            <label style="display:flex; align-items:center; gap:8px; padding:0.65rem 0.85rem; background:var(--bg-subtle); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); cursor:pointer; font-weight:700; font-size:0.84rem;">
+              <input type="checkbox" id="mIsImportantCheck" />
+              <span>⭐ تثبيت كموعد مهم (يظهر بعداد تنازلي حي في الرئيسية)</span>
+            </label>
           </div>
 
           <div class="form-group">
